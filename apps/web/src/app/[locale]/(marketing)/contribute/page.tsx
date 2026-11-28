@@ -117,6 +117,10 @@ function IdlePanel() {
 }
 
 function restorePendingState() {
+  // Runs during render: on the server it used to throw (even from the catch
+  // below), so crawlers got the error page. A restored Pix makes the client
+  // differ from the server HTML; React recovers by re-rendering on the client.
+  if (typeof window === "undefined") return null;
   try {
     const raw = sessionStorage.getItem(STORAGE_KEY);
     if (!raw) return null;

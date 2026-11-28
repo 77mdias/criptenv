@@ -12,6 +12,8 @@ import {
 } from "@/components/legal";
 
 export const metadata: Metadata = {
+  // pt-BR only: every locale prefix points at the same document.
+  alternates: { canonical: "/termos-de-uso" },
   title: "Termos de Uso · CriptEnv",
   description:
     "Termos de Uso do CriptEnv: plano Free e assinaturas Pro e Max, arquitetura Zero-Knowledge, serviço fornecido como está e sem SLA, cobrança, cancelamento e reembolso, regras de equipes e doações voluntárias.",

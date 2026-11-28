@@ -12,6 +12,8 @@ import {
 } from "@/components/legal";
 
 export const metadata: Metadata = {
+  // pt-BR only: every locale prefix points at the same document.
+  alternates: { canonical: "/politica-de-privacidade" },
   title: "Política de Privacidade · CriptEnv",
   description:
     "Política de Privacidade do CriptEnv (LGPD): coleta mínima via OAuth, dados para nota fiscal das assinaturas, arquitetura Zero-Knowledge, não comercialização de dados, transferência internacional, retenção e exclusão definitiva da conta.",

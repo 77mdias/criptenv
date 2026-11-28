@@ -3,6 +3,15 @@ import { MarketingHeader } from "@/components/layout/marketing-header";
 import { FloatingBar } from "@/components/floating-bar/floating-bar";
 import { SupportChat } from "@/components/support/support-chat";
 
+// Fixed production URL on purpose: structured data must name the public site
+// even in preview builds. sameAs ties the brand to the profiles Google already
+// ranks for "criptenv" (GitHub, PyPI).
+const SITE_URL = "https://criptenv.77mdevseven.tech";
+const SAME_AS = [
+  "https://github.com/77mdias/criptenv",
+  "https://pypi.org/project/criptenv/",
+];
+
 export default async function MarketingLayout({
   children,
 }: {
@@ -28,19 +37,32 @@ export default async function MarketingLayout({
             "@context": "https://schema.org",
             "@graph": [
               {
+                "@type": "WebSite",
+                "@id": `${SITE_URL}/#website`,
+                name: "CriptEnv",
+                alternateName: ["criptenv", "Cript Env"],
+                url: `${SITE_URL}/`,
+                publisher: { "@id": `${SITE_URL}/#organization` },
+              },
+              {
                 "@type": "SoftwareApplication",
+                "@id": `${SITE_URL}/#software`,
                 name: "CriptEnv",
                 applicationCategory: "DeveloperApplication",
                 operatingSystem: "Web, macOS, Linux, Windows",
                 description: t("meta.description"),
-                url: "https://criptenv.77mdevseven.tech",
+                url: `${SITE_URL}/`,
+                sameAs: SAME_AS,
+                publisher: { "@id": `${SITE_URL}/#organization` },
                 offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
               },
               {
                 "@type": "Organization",
+                "@id": `${SITE_URL}/#organization`,
                 name: "CriptEnv",
-                url: "https://criptenv.77mdevseven.tech",
-                logo: "https://criptenv.77mdevseven.tech/images/logocriptenv.png",
+                url: `${SITE_URL}/`,
+                logo: `${SITE_URL}/images/logocriptenv.png`,
+                sameAs: SAME_AS,
               },
             ],
           }),

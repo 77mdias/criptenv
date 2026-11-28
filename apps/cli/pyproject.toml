@@ -39,10 +39,10 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/77mdias/criptenv"
+Homepage = "https://criptenv.77mdevseven.tech"
 Repository = "https://github.com/77mdias/criptenv"
 Issues = "https://github.com/77mdias/criptenv/issues"
-Documentation = "https://github.com/77mdias/criptenv#readme"
+Documentation = "https://criptenv.77mdevseven.tech/docs"
 
 [project.scripts]
 criptenv = "criptenv.cli:main"
