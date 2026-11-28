@@ -2,7 +2,9 @@
 
 > Zero-Knowledge secret management for developers and teams.
 
-CriptEnv CLI is the command-line interface for the [CriptEnv](https://github.com/77mdias/criptenv) platform — an open-source alternative to Doppler and Infisical. Manage environment variables, API keys, and sensitive credentials with client-side AES-256-GCM encryption. Your secrets never reach our servers in plaintext.
+**Website:** [criptenv.77mdevseven.tech](https://criptenv.77mdevseven.tech) · **Docs:** [criptenv.77mdevseven.tech/docs](https://criptenv.77mdevseven.tech/docs) · **Source:** [github.com/77mdias/criptenv](https://github.com/77mdias/criptenv)
+
+CriptEnv CLI is the command-line interface for the [CriptEnv](https://criptenv.77mdevseven.tech) platform — an open-source alternative to Doppler and Infisical. Manage environment variables, API keys, and sensitive credentials with client-side AES-256-GCM encryption. Your secrets never reach our servers in plaintext.
 
 ## Features
 

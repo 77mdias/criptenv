@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
 import Image from "next/image";
+import { localeAlternates } from "@/i18n/alternates";
+import type { Locale } from "@/i18n/routing";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import type { ReactNode } from "react";
@@ -145,6 +148,17 @@ function SectionHeading({
       </h2>
     </div>
   );
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  // Only `alternates`: metadata merges per top-level key, so an `openGraph`
+  // here would drop the layout's title, images and locale.
+  return { alternates: localeAlternates(locale as Locale) };
 }
 
 export default async function LandingPage() {

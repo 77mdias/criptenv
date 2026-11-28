@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, useEffect, type ReactNode } from "react"
+import { useEffect, type RefObject } from "react"
 import gsap from "gsap"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
 import { useGSAP } from "@gsap/react"
@@ -8,11 +8,11 @@ import { useGSAP } from "@gsap/react"
 gsap.registerPlugin(ScrollTrigger, useGSAP)
 
 interface LandingMotionProps {
-  children: ReactNode
+  /** Server-rendered landing wrapper; the motion only animates what's in it. */
+  scope: RefObject<HTMLDivElement | null>
 }
 
-function LandingMotion({ children }: LandingMotionProps) {
-  const scope = useRef<HTMLDivElement>(null)
+function LandingMotion({ scope }: LandingMotionProps) {
 
   // Fallback: ensure content is visible after a short delay even if animations fail
   useEffect(() => {
@@ -33,7 +33,7 @@ function LandingMotion({ children }: LandingMotionProps) {
       }
     }, 800)
     return () => clearTimeout(timer)
-  }, [])
+  }, [scope])
 
   useGSAP(
     () => {
@@ -99,7 +99,7 @@ function LandingMotion({ children }: LandingMotionProps) {
     { scope },
   )
 
-  return <div ref={scope}>{children}</div>
+  return null
 }
 
 export { LandingMotion }
