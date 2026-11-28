@@ -5,7 +5,7 @@ import { useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils"
 import { Search, FileText, ArrowRight } from "lucide-react"
 import { useTranslations } from "next-intl"
-import { sidebarNav } from "./doc-sidebar"
+import { sidebarNav } from "./sidebar-nav"
 
 /**
  * Extra searchable entries. Titles/descriptions resolve from the
