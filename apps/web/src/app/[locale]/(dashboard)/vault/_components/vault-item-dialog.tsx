@@ -19,6 +19,7 @@ import {
   decryptItem,
   encryptItem,
   unlockProtectedKey,
+  type ItemType,
   type PersonalVaultItemPlain,
 } from "@/lib/personal-vault/crypto"
 import type { DecryptedEntry } from "./vault-items"
@@ -50,7 +51,56 @@ export function VaultItemDialog({ entry, ...rest }: Props) {
   )
 }
 
-const emptyForm = { type: "login" as "login" | "note", title: "", username: "", password: "", url: "", notes: "", content: "", folderId: "" }
+export const ITEM_TYPES = ["login", "note", "card", "identity", "ssh"] as const satisfies readonly ItemType[]
+
+type FieldKey = (typeof FIELD_KEYS)[number]
+
+/** Per type, the fields after title and URL; `secret` hides the input, `multiline` uses a textarea. */
+export const ITEM_FIELDS: Record<ItemType, readonly { key: FieldKey; kind?: "secret" | "multiline" }[]> = {
+  login: [{ key: "username" }, { key: "password", kind: "secret" }, { key: "notes", kind: "multiline" }],
+  note: [{ key: "content", kind: "multiline" }],
+  card: [
+    { key: "cardholder" },
+    { key: "number", kind: "secret" },
+    { key: "expiry" },
+    { key: "cvv", kind: "secret" },
+    { key: "notes", kind: "multiline" },
+  ],
+  identity: [
+    { key: "fullName" },
+    { key: "email" },
+    { key: "phone" },
+    { key: "document" },
+    { key: "address", kind: "multiline" },
+    { key: "notes", kind: "multiline" },
+  ],
+  ssh: [
+    { key: "privateKey", kind: "multiline" },
+    { key: "publicKey", kind: "multiline" },
+    { key: "passphrase", kind: "secret" },
+    { key: "notes", kind: "multiline" },
+  ],
+}
+
+// Literal list so the i18n auditor can resolve `itemDialog.${key}` labels.
+export const FIELD_KEYS = [
+  "username", "password", "notes", "content", "cardholder", "number", "expiry", "cvv",
+  "fullName", "email", "phone", "document", "address", "privateKey", "publicKey", "passphrase",
+] as const
+
+/** Label of a type-specific field (lives here so the auditor sees FIELD_KEYS). */
+export function useFieldLabel() {
+  const t = useTranslations("vault")
+  return (key: FieldKey) => t(`itemDialog.${key}`)
+}
+
+const emptyForm = {
+  type: "login" as ItemType,
+  title: "",
+  url: "",
+  folderId: "",
+  ...(Object.fromEntries(FIELD_KEYS.map((key) => [key, ""])) as Record<(typeof FIELD_KEYS)[number], string>),
+}
 
 const textareaClass =
   "flex min-h-20 w-full rounded-lg border border-(--border) bg-(--surface) px-3 py-2 text-base md:text-sm text-(--text-primary) focus:outline-none focus:ring-2 focus:ring-(--accent) focus:ring-offset-2"
@@ -94,6 +144,7 @@ function ItemForm({
   onLimit,
 }: Omit<Props, "entry"> & { entry: DecryptedEntry | null }) {
   const t = useTranslations("vault")
+  const fieldLabel = useFieldLabel()
   // An edit gets its folder from the decrypted item (fill); a new item starts in the selected folder.
   const [form, setForm] = useState({ ...emptyForm, folderId: entry ? "" : (defaultFolderId ?? "") })
   const [isProtected, setIsProtected] = useState(entry?.item.protected ?? false)
@@ -167,10 +218,13 @@ function ItemForm({
     setBusy(true)
     setError(null)
     const folder = form.folderId ? { folderId: form.folderId } : {}
-    const plain: PersonalVaultItemPlain =
-      form.type === "login"
-        ? { type: "login", title: form.title, username: form.username, password: form.password, url: form.url, notes: form.notes, ...folder }
-        : { type: "note", title: form.title, content: form.content, ...folder }
+    const plain = {
+      type: form.type,
+      title: form.title,
+      url: form.url,
+      ...Object.fromEntries(ITEM_FIELDS[form.type].map(({ key }) => [key, form[key]])),
+      ...folder,
+    } as PersonalVaultItemPlain
     // True once this save targets a copy that already exists on the server.
     let existing = entry !== null
     try {
@@ -201,6 +255,14 @@ function ItemForm({
 
   const set = (key: keyof typeof emptyForm) => (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setForm((current) => ({ ...current, [key]: event.target.value }))
+
+  const typeLabels: Record<ItemType, string> = {
+    login: t("itemDialog.typeLogin"),
+    note: t("itemDialog.typeNote"),
+    card: t("itemDialog.typeCard"),
+    identity: t("itemDialog.typeIdentity"),
+    ssh: t("itemDialog.typeSsh"),
+  }
 
   const extraInput = (
     <Input
@@ -237,33 +299,36 @@ function ItemForm({
                 id="vault-item-type"
                 value={form.type}
                 onValueChange={(type) => setForm((current) => ({ ...current, type: type as typeof emptyForm.type }))}
-                options={[
-                  { value: "login", label: t("itemDialog.typeLogin") },
-                  { value: "note", label: t("itemDialog.typeNote") },
-                ]}
+                options={ITEM_TYPES.map((type) => ({ value: type, label: typeLabels[type] }))}
               />
             </div>
           )}
           <Input label={t("itemDialog.title")} value={form.title} onChange={set("title")} autoFocus />
-          {form.type === "login" ? (
-            <>
-              <Input label={t("itemDialog.username")} autoComplete="off" value={form.username} onChange={set("username")} />
-              <Input label={t("itemDialog.password")} type="password" autoComplete="new-password" value={form.password} onChange={set("password")} />
-              <Input label={t("itemDialog.url")} type="url" value={form.url} onChange={set("url")} />
-              <div className="space-y-1.5">
-                <label htmlFor="vault-item-notes" className={labelClass}>
-                  {t("itemDialog.notes")}
+          <Input label={t("itemDialog.url")} type="url" value={form.url} onChange={set("url")} />
+          {ITEM_FIELDS[form.type].map(({ key, kind }) =>
+            kind === "multiline" ? (
+              <div key={key} className="space-y-1.5">
+                <label htmlFor={`vault-item-${key}`} className={labelClass}>
+                  {fieldLabel(key)}
                 </label>
-                <textarea id="vault-item-notes" className={textareaClass} value={form.notes} onChange={set("notes")} />
+                <textarea
+                  id={`vault-item-${key}`}
+                  className={textareaClass + (key === "content" ? " min-h-32" : "") + (key.endsWith("Key") ? " min-h-32 font-mono" : "")}
+                  spellCheck={!key.endsWith("Key")}
+                  value={form[key]}
+                  onChange={set(key)}
+                />
               </div>
-            </>
-          ) : (
-            <div className="space-y-1.5">
-              <label htmlFor="vault-item-content" className={labelClass}>
-                {t("itemDialog.content")}
-              </label>
-              <textarea id="vault-item-content" className={textareaClass + " min-h-32"} value={form.content} onChange={set("content")} />
-            </div>
+            ) : (
+              <Input
+                key={key}
+                label={fieldLabel(key)}
+                type={kind === "secret" ? "password" : key === "email" ? "email" : "text"}
+                autoComplete={kind === "secret" ? "new-password" : "off"}
+                value={form[key]}
+                onChange={set(key)}
+              />
+            ),
           )}
           <FolderSelect
             id="vault-item-folder"

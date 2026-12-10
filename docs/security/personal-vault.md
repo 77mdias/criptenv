@@ -1,6 +1,6 @@
 # Cofre pessoal: modelo criptográfico
 
-O cofre pessoal guarda itens de um usuário que ficam fora dos projetos e ambientes, como logins de redes sociais e notas seguras. Ele segue o mesmo princípio do resto do CriptEnv: **tudo é cifrado no navegador e o servidor só guarda envelopes que não consegue ler**. Ao contrário dos secrets de projeto, o cofre pessoal **só existe no dashboard web**. A CLI não tem comando para ele, e a API recusa qualquer credencial que não seja o cookie de sessão do dashboard.
+O cofre pessoal guarda itens de um usuário que ficam fora dos projetos e ambientes: logins, notas seguras, cartões, identidades e chaves SSH. Ele segue o mesmo princípio do resto do CriptEnv: **tudo é cifrado no navegador e o servidor só guarda envelopes que não consegue ler**. Ao contrário dos secrets de projeto, o cofre pessoal **só existe no dashboard web**. A CLI não tem comando para ele, e a API recusa qualquer credencial que não seja o cookie de sessão do dashboard.
 
 Código: `apps/web/src/lib/personal-vault/crypto.ts` (cliente) e `apps/api/app/routers/personal_vault.py` (API).
 
@@ -18,8 +18,8 @@ chave de recuperação ──HKDF-SHA256──▶ KEK_rec ───embrulha─�
 senha extra ───PBKDF2-SHA256 600k──▶ KEK_extra ──embrulha──▶ PK ──o resultado é cifrado de novo com VK
 ```
 
-- **Resumo de todo item** (`type`, `title`, `username`, `url`): cifrado com VK. É o que a lista mostra com o cofre aberto.
-- **Corpo** (`password` e `notes`, ou `content`): cifrado com VK nos itens comuns e com **PK** nos itens com proteção extra.
+- **Resumo de todo item** (`type`, `title`, `url`, `folderId` e, no login, `username`): cifrado com VK. É o que a lista mostra com o cofre aberto. Todo tipo pode ter URL.
+- **Corpo** (o resto: senha, conteúdo, número e CVV do cartão, dados da identidade, chaves e frase secreta SSH, notas; lista em `BODY_FIELDS` de `apps/web/src/lib/personal-vault/crypto.ts`): cifrado com VK nos itens comuns e com **PK** nos itens com proteção extra.
 - **Para abrir PK é preciso VK e a senha extra.** O envelope de PK por KEK_extra é cifrado de novo com VK, então nenhuma das duas senhas sozinha basta.
 - **VK e PK nunca viram bytes nem texto no JavaScript.** São embrulhadas e desembrulhadas com `crypto.subtle.wrapKey`/`unwrapKey`; as KEKs saem direto de `deriveKey` (PBKDF2/HKDF) com uso restrito a `wrapKey`/`unwrapKey`. Uma cópia extraível existe só dentro das funções que embrulham as chaves: na criação do cofre, na troca de senha e na recuperação.
 - **Todo envelope leva associated data (AAD) do AES-GCM** no formato `criptenv:pv1:<contexto>`. Os campos da config levam o nome do campo. Os itens levam `item:<id>:summary` e `item:<id>:body:common|protected`, e o nome de cada pasta leva `folder:<id>:name`, sempre com o id gerado pelo cliente. Por isso o servidor não consegue trocar envelopes entre itens ou campos, nem inverter a marca `protected`, sem que a decifragem falhe. O corpo também não consegue sobrescrever `title`/`type`: o resultado é montado campo a campo.
@@ -55,7 +55,7 @@ O servidor **não vê** senhas, a chave de recuperação, títulos, usuários, U
 
 ## Ícones de sites
 
-- **O que vaza.** Com a opção "Mostrar ícones de sites" ligada (o padrão), o navegador pede `GET /api/v1/icons/{domínio}/icon.png` para cada login com URL. O servidor vê o domínio (não a URL inteira, nem o usuário ou a senha), junto com o cookie de sessão, que o navegador manda sozinho.
+- **O que vaza.** Com a opção "Mostrar ícones de sites" ligada (o padrão), o navegador pede `GET /api/v1/icons/{domínio}/icon.png` para cada item com URL (de qualquer tipo). O servidor vê o domínio (não a URL inteira, nem o usuário ou a senha), junto com o cookie de sessão, que o navegador manda sozinho.
 - **O que o CriptEnv faz com isso.** Nada é guardado nem registrado: o domínio sai como `[oculto]` no log de acesso, no log de requisições, no log do `httpx` durante a busca, no Sentry e nos logs do Worker; os logs automáticos do Worker na Cloudflare (`invocation_logs`) estão desligados. Quem opera o servidor ainda poderia mudar o código e passar a registrar. A Cloudflare, que fica na frente de todo o tráfego, também vê o pedido.
 - **Como não mandar nada.** Desligar "Mostrar ícones de sites" nas configurações do cofre. Vale para o navegador onde foi desligado (fica no `localStorage`). Desligada, o navegador não faz nenhum pedido de ícone.
 - **No navegador.** Só pede ícone para `http(s)` com domínio público: IP, `localhost` e nomes como `.local`, `.lan`, `.internal`, `.home.arpa`, `.onion` e `.i2p` nunca saem do navegador.

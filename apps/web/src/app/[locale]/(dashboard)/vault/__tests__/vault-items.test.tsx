@@ -208,6 +208,35 @@ describe("vault items", () => {
     await waitFor(() => expect(api.listPersonalVaultItems).toHaveBeenCalledTimes(2))
   })
 
+  it("a new card keeps its URL and only the card fields", async () => {
+    mocked(vaultCrypto.encryptItem).mockResolvedValue({ ...ENC, protected: false })
+    mocked(api.createPersonalVaultItem).mockResolvedValue(item("i9"))
+    await renderItems()
+
+    fireEvent.click(screen.getByRole("button", { name: "Novo item" }))
+    const dialog = await screen.findByRole("dialog")
+    type("Usuário", "sobra-do-login", dialog)
+    choose("Tipo", "Cartão", dialog)
+    expect(within(dialog).queryByLabelText("Usuário")).toBeNull()
+    type("Título", "Nubank", dialog)
+    type("URL", "https://nubank.com.br", dialog)
+    type("Número", "4111111111111111", dialog)
+    type("CVV", "123", dialog)
+    fireEvent.click(within(dialog).getByRole("button", { name: "Salvar" }))
+
+    await waitFor(() => expect(api.createPersonalVaultItem).toHaveBeenCalledTimes(1))
+    expect(mocked(vaultCrypto.encryptItem).mock.calls[0][1]).toEqual({
+      type: "card",
+      title: "Nubank",
+      url: "https://nubank.com.br",
+      cardholder: "",
+      number: "4111111111111111",
+      expiry: "",
+      cvv: "123",
+      notes: "",
+    })
+  })
+
   it("version conflict reloads instead of overwriting", async () => {
     mocked(vaultCrypto.decryptItem).mockResolvedValue({ ...SUMMARIES.i2, password: "x", notes: "" } as vaultCrypto.PersonalVaultItemPlain)
     mocked(vaultCrypto.encryptItem).mockResolvedValue({ ...ENC, protected: false })

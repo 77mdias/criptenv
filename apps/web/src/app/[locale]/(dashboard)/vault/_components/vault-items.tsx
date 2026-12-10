@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { useTranslations } from "next-intl"
-import { KeyRound, Lock, Pencil, Plus, Settings, ShieldAlert, ShieldCheck, StickyNote, Trash2 } from "lucide-react"
+import { CreditCard, IdCard, KeyRound, Lock, Pencil, Plus, Settings, ShieldAlert, ShieldCheck, SquareTerminal, StickyNote, Trash2, type LucideIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -47,8 +47,19 @@ const FILTERS = [
   { value: "all", label: "items.filterAll" },
   { value: "login", label: "items.filterLogin" },
   { value: "note", label: "items.filterNote" },
+  { value: "card", label: "items.filterCard" },
+  { value: "identity", label: "items.filterIdentity" },
+  { value: "ssh", label: "items.filterSsh" },
 ] as const
 type Filter = (typeof FILTERS)[number]["value"]
+
+const TYPE_ICONS: Record<ItemSummary["type"], LucideIcon> = {
+  login: KeyRound,
+  note: StickyNote,
+  card: CreditCard,
+  identity: IdCard,
+  ssh: SquareTerminal,
+}
 
 export function VaultItems({ vaultKey, config, onConfigChange }: Props) {
   const t = useTranslations("vault")
@@ -277,7 +288,7 @@ export function VaultItems({ vaultKey, config, onConfigChange }: Props) {
             <div className="flex-1">
               <Input label={t("items.search")} type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
             </div>
-            <div className="flex gap-1" role="group">
+            <div className="flex flex-wrap gap-1" role="group">
               {FILTERS.map(({ value, label }) => (
                 <Button
                   key={value}
@@ -308,11 +319,7 @@ export function VaultItems({ vaultKey, config, onConfigChange }: Props) {
                 const { item, summary } = entry
                 return (
                   <li key={item.id} className="flex items-center gap-3 px-4 py-3">
-                    {summary.type === "login" ? (
-                      <SiteIcon url={summary.url} enabled={siteIcons} />
-                    ) : (
-                      <StickyNote aria-hidden className="h-4 w-4 shrink-0 text-(--text-muted)" />
-                    )}
+                    <SiteIcon url={summary.url} enabled={siteIcons} fallback={TYPE_ICONS[summary.type]} />
                     <div className="min-w-0 flex-1">
                       <p className="flex items-center gap-1.5 truncate text-sm font-medium">
                         <span className="truncate">{summary.title}</span>

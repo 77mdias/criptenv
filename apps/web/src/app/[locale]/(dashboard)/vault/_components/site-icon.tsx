@@ -1,22 +1,22 @@
 "use client"
 
 import { useState } from "react"
-import { KeyRound } from "lucide-react"
+import { KeyRound, type LucideIcon } from "lucide-react"
 import { iconHostname, siteIconSrc } from "@/lib/personal-vault/site-icons"
 
 const KEY_ICON_CLASS = "h-4 w-4 shrink-0 text-(--text-muted)"
 
-/** The login's site icon, or the key icon when off, without a usable URL, or on any load error. */
-export function SiteIcon({ url, enabled }: { url?: string; enabled: boolean }) {
+/** The item's site icon, or `fallback` (the key icon) when off, without a usable URL, or on any load error. */
+export function SiteIcon({ url, enabled, fallback: Fallback = KeyRound }: { url?: string; enabled: boolean; fallback?: LucideIcon }) {
   const hostname = enabled ? iconHostname(url) : null
-  if (!hostname) return <KeyRound aria-hidden className={KEY_ICON_CLASS} />
+  if (!hostname) return <Fallback aria-hidden className={KEY_ICON_CLASS} />
   // Keyed by hostname so editing the URL retries after an earlier failure.
-  return <SiteIconImage key={hostname} hostname={hostname} />
+  return <SiteIconImage key={hostname} hostname={hostname} fallback={Fallback} />
 }
 
-function SiteIconImage({ hostname }: { hostname: string }) {
+function SiteIconImage({ hostname, fallback: Fallback }: { hostname: string; fallback: LucideIcon }) {
   const [failed, setFailed] = useState(false)
-  if (failed) return <KeyRound aria-hidden className={KEY_ICON_CLASS} />
+  if (failed) return <Fallback aria-hidden className={KEY_ICON_CLASS} />
   return (
     <img
       src={siteIconSrc(hostname)}

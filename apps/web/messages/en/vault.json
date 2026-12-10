@@ -85,7 +85,10 @@
       "move": "Move to folder",
       "edit": "Edit",
       "delete": "Delete"
-    }
+    },
+    "filterCard": "Cards",
+    "filterIdentity": "Identities",
+    "filterSsh": "SSH keys"
   },
   "folders": {
     "title": "Folders",
@@ -125,7 +128,7 @@
     "notes": "Notes",
     "content": "Content",
     "protected": "Extra protection",
-    "protectedHelp": "Password, notes and content open only with the extra password.",
+    "protectedHelp": "Everything except the title, URL and username opens only with the extra password.",
     "unlockDescription": "This item has extra protection. Enter the extra password to edit it.",
     "unlock": "Unlock",
     "save": "Save",
@@ -134,7 +137,22 @@
     "conflict": "This item changed in another tab. We reloaded the latest version.",
     "wrongExtra": "Wrong extra password",
     "deleted": "This item was deleted in another tab.",
-    "folder": "Folder"
+    "folder": "Folder",
+    "typeCard": "Card",
+    "typeIdentity": "Identity",
+    "typeSsh": "SSH key",
+    "cardholder": "Cardholder name",
+    "number": "Number",
+    "expiry": "Expiry (MM/YY)",
+    "cvv": "CVV",
+    "fullName": "Full name",
+    "email": "Email",
+    "phone": "Phone",
+    "document": "Document (ID, passport)",
+    "address": "Address",
+    "privateKey": "Private key",
+    "publicKey": "Public key",
+    "passphrase": "Passphrase"
   },
   "moveDialog": {
     "title": "Move \"{title}\"",

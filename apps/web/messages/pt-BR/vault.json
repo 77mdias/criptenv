@@ -85,7 +85,10 @@
       "move": "Mover para pasta",
       "edit": "Editar",
       "delete": "Apagar"
-    }
+    },
+    "filterCard": "Cartões",
+    "filterIdentity": "Identidades",
+    "filterSsh": "Chaves SSH"
   },
   "folders": {
     "title": "Pastas",
@@ -125,7 +128,7 @@
     "notes": "Notas",
     "content": "Conteúdo",
     "protected": "Proteção extra",
-    "protectedHelp": "Senha, notas e conteúdo só abrem com a senha extra.",
+    "protectedHelp": "Tudo além do título, da URL e do usuário só abre com a senha extra.",
     "unlockDescription": "Este item tem proteção extra. Digite a senha extra para editar.",
     "unlock": "Desbloquear",
     "save": "Salvar",
@@ -134,7 +137,22 @@
     "conflict": "Este item mudou em outra aba. Recarregamos a versão mais recente.",
     "wrongExtra": "Senha extra incorreta",
     "deleted": "Este item foi apagado em outra aba.",
-    "folder": "Pasta"
+    "folder": "Pasta",
+    "typeCard": "Cartão",
+    "typeIdentity": "Identidade",
+    "typeSsh": "Chave SSH",
+    "cardholder": "Nome no cartão",
+    "number": "Número",
+    "expiry": "Validade (MM/AA)",
+    "cvv": "CVV",
+    "fullName": "Nome completo",
+    "email": "E-mail",
+    "phone": "Telefone",
+    "document": "Documento (CPF, RG, passaporte)",
+    "address": "Endereço",
+    "privateKey": "Chave privada",
+    "publicKey": "Chave pública",
+    "passphrase": "Frase secreta"
   },
   "moveDialog": {
     "title": "Mover \"{title}\"",

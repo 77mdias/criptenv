@@ -57,13 +57,41 @@ export interface PersonalVaultConfigInput {
   recovery_wrapped_protected_key: EncryptedField
 }
 
-// folderId lives in the encrypted summary, so the server never learns which items share a folder.
-export type PersonalVaultItemPlain =
-  | { type: "login"; title: string; username: string; password: string; url: string; notes: string; folderId?: string }
-  | { type: "note"; title: string; content: string; folderId?: string }
+// title/url/folderId (and a login's username) live in the encrypted summary, the rest in the body.
+// folderId in the summary means the server never learns which items share a folder.
+interface ItemBase {
+  title: string
+  url: string
+  folderId?: string
+}
+
+export type PersonalVaultItemPlain = ItemBase &
+  (
+    | { type: "login"; username: string; password: string; notes: string }
+    | { type: "note"; content: string }
+    | { type: "card"; cardholder: string; number: string; expiry: string; cvv: string; notes: string }
+    | { type: "identity"; fullName: string; email: string; phone: string; document: string; address: string; notes: string }
+    | { type: "ssh"; privateKey: string; publicKey: string; passphrase: string; notes: string }
+  )
+
+export type ItemType = PersonalVaultItemPlain["type"]
+
+type BodyField<T extends ItemType> = Exclude<
+  keyof Extract<PersonalVaultItemPlain, { type: T }>,
+  keyof ItemBase | "type" | "username"
+>
+
+/** The fields each type keeps in its body envelope (the part "proteção extra" guards). */
+export const BODY_FIELDS: { [T in ItemType]: readonly BodyField<T>[] } = {
+  login: ["password", "notes"],
+  note: ["content"],
+  card: ["cardholder", "number", "expiry", "cvv", "notes"],
+  identity: ["fullName", "email", "phone", "document", "address", "notes"],
+  ssh: ["privateKey", "publicKey", "passphrase", "notes"],
+}
 
 export interface ItemSummary {
-  type: "login" | "note"
+  type: ItemType
   title: string
   username?: string
   url?: string
@@ -219,8 +247,10 @@ export async function encryptItem(
     item.type === "login"
       ? { type: item.type, title: item.title, username: item.username, url: item.url }
       : { type: item.type, title: item.title }
+  if (item.type !== "login" && item.url) summary.url = item.url
   if (item.folderId) summary.folderId = item.folderId
-  const body = item.type === "login" ? { password: item.password, notes: item.notes } : { content: item.content }
+  const fields = item as unknown as Record<string, string>
+  const body = Object.fromEntries(BODY_FIELDS[item.type].map((key) => [key, fields[key]]))
   const isProtected = protectedKey !== null
   return {
     id,
@@ -247,19 +277,16 @@ export async function decryptItem(
   const summary = await decryptSummary(item.id, item.summary, vaultKey)
   const body = JSON.parse(await open(item.body, bodyKey, AAD.body(item.id, item.protected)))
   // Field by field: summary owns type/title/username/url/folderId, so a body can never override them.
-  const folder = summary.folderId ? { folderId: summary.folderId } : {}
-  if (summary.type === "login") {
-    return {
-      type: "login",
-      title: summary.title,
-      username: summary.username ?? "",
-      url: summary.url ?? "",
-      password: String(body.password ?? ""),
-      notes: String(body.notes ?? ""),
-      ...folder,
-    }
-  }
-  return { type: "note", title: summary.title, content: String(body.content ?? ""), ...folder }
+  const keys = Object.hasOwn(BODY_FIELDS, summary.type) ? BODY_FIELDS[summary.type] : undefined
+  if (!keys) throw new CryptoError("Unknown item type", "DECRYPTION_FAILED")
+  return {
+    type: summary.type,
+    title: summary.title,
+    url: summary.url ?? "",
+    ...(summary.type === "login" ? { username: summary.username ?? "" } : {}),
+    ...Object.fromEntries(keys.map((key) => [key, String(body[key] ?? "")])),
+    ...(summary.folderId ? { folderId: summary.folderId } : {}),
+  } as PersonalVaultItemPlain
 }
 
 // ─── Folders ────────────────────────────────────────────────────────────────

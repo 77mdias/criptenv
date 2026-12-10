@@ -10,6 +10,7 @@ import { CryptoError } from "@/lib/crypto"
 import type { PersonalVaultConfig } from "@/lib/api/personal-vault"
 import { decryptItem, unlockProtectedKey, type PersonalVaultItemPlain } from "@/lib/personal-vault/crypto"
 import { toast } from "@/stores/toast"
+import { ITEM_FIELDS, useFieldLabel } from "./vault-item-dialog"
 import type { DecryptedEntry } from "./vault-items"
 
 interface Props {
@@ -36,6 +37,7 @@ export function ProtectedRevealDialog({ entry, config, vaultKey, onClose }: Prop
 
 function RevealBody({ entry, config, vaultKey }: { entry: DecryptedEntry; config: PersonalVaultConfig; vaultKey: CryptoKey }) {
   const t = useTranslations("vault")
+  const fieldLabel = useFieldLabel()
   const [plain, setPlain] = useState<PersonalVaultItemPlain | null>(null)
   const [extra, setExtra] = useState("")
   const [error, setError] = useState<string | null>(null)
@@ -73,14 +75,13 @@ function RevealBody({ entry, config, vaultKey }: { entry: DecryptedEntry; config
 
   const fields: [string, string][] = !plain
     ? []
-    : plain.type === "login"
-      ? [
-          [t("itemDialog.username"), plain.username],
-          [t("itemDialog.password"), plain.password],
-          [t("itemDialog.url"), plain.url],
-          [t("itemDialog.notes"), plain.notes],
-        ]
-      : [[t("itemDialog.content"), plain.content]]
+    : [
+        [t("itemDialog.url"), plain.url],
+        ...ITEM_FIELDS[plain.type].map(({ key }): [string, string] => [
+          fieldLabel(key),
+          (plain as unknown as Record<string, string>)[key],
+        ]),
+      ]
 
   return (
     <>
