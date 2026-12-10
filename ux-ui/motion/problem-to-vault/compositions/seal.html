@@ -1,0 +1,317 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #050506;
+    }
+    #root img {
+      display: block;
+    }
+    .plate {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1080px;
+    }
+    /* 960 540 is the centre of the vortex and of the monolith's seam (scripts/build_assets.py) */
+    .around-centre {
+      transform-origin: 960px 540px;
+    }
+    /* The outer streams are stored round and squashed back here (1 / SQUASH of the build
+       script), so turning them slides the light along its ellipse instead of tumbling it. */
+    #seal-streams-squash {
+      transform-origin: 960px 540px;
+      transform: scaleY(0.6897);
+    }
+    #seal-streams {
+      position: absolute;
+      left: 0;
+      top: -243px;
+      width: 1920px;
+      height: 1566px;
+      transform-origin: 960px 783px;
+    }
+    .orbit {
+      position: absolute;
+      left: 960px;
+      top: 540px;
+      width: 0;
+      height: 0;
+    }
+    .card {
+      position: absolute;
+    }
+    .card img {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+    }
+    #seal-reveal {
+      --reveal: 0;
+      -webkit-mask-image: radial-gradient(
+        ellipse calc(var(--reveal) * 0.7px) calc(var(--reveal) * 1px) at 960px 540px,
+        #000 58%,
+        transparent 100%
+      );
+      mask-image: radial-gradient(
+        ellipse calc(var(--reveal) * 0.7px) calc(var(--reveal) * 1px) at 960px 540px,
+        #000 58%,
+        transparent 100%
+      );
+    }
+    #seal-seam {
+      --seam: 0;
+      -webkit-mask-image: linear-gradient(
+        90deg,
+        transparent calc(960px - var(--seam) * 1px - 70px),
+        #000 calc(960px - var(--seam) * 1px),
+        #000 calc(960px + var(--seam) * 1px),
+        transparent calc(960px + var(--seam) * 1px + 70px)
+      );
+      mask-image: linear-gradient(
+        90deg,
+        transparent calc(960px - var(--seam) * 1px - 70px),
+        #000 calc(960px - var(--seam) * 1px),
+        #000 calc(960px + var(--seam) * 1px),
+        transparent calc(960px + var(--seam) * 1px + 70px)
+      );
+    }
+    #seal-flare {
+      position: absolute;
+      left: 557px;
+      top: 465px;
+      width: 800px;
+      height: 160px;
+      background: radial-gradient(
+        ellipse 50% 50% at 50% 50%,
+        rgba(190, 242, 100, 0.55),
+        rgba(163, 230, 53, 0.16) 38%,
+        rgba(163, 230, 53, 0) 100%
+      );
+    }
+  </style>
+
+  <div id="root" data-composition-id="seal" data-width="1920" data-height="1080">
+    <img
+      id="seal-chaos"
+      class="clip plate"
+      data-start="0"
+      data-duration="5.3"
+      data-track-index="0"
+      style="z-index: 1"
+      src="assets/plate-chaos.webp"
+      alt=""
+    />
+
+    <div
+      id="seal-vortex"
+      class="clip plate"
+      data-start="0.5"
+      data-duration="4.5"
+      data-track-index="1"
+      style="z-index: 2"
+    >
+      <div id="seal-vortex-pull" class="plate around-centre">
+        <div id="seal-vortex-form" class="plate around-centre">
+          <div id="seal-streams-squash" class="plate">
+            <img id="seal-streams" src="assets/vortex-streams.webp" alt="" />
+          </div>
+          <img id="seal-iris" class="plate around-centre" src="assets/vortex-iris.webp" alt="" />
+        </div>
+      </div>
+    </div>
+
+    <div
+      id="seal-cards"
+      class="clip plate"
+      data-start="0"
+      data-duration="4.4"
+      data-track-index="2"
+      style="z-index: 3"
+    >
+      <!-- cards:start -->
+      <div class="orbit" id="c19-orbit" data-r="353"><div class="card" id="c19" style="left:-94px;top:152px;width:512px;height:368px;transform-origin:197.2px 185.8px"><img class="graphite" id="c19-graphite" src="assets/cards/c19-graphite.webp" alt="" /><img class="glass" id="c19-glass" src="assets/cards/c19-glass.webp" alt="" /></div></div>
+      <div class="orbit" id="c05-orbit" data-r="384"><div class="card" id="c05" style="left:-266px;top:-535px;width:325px;height:334px;transform-origin:163.1px 164.6px"><img class="graphite" id="c05-graphite" src="assets/cards/c05-graphite.webp" alt="" /><img class="glass" id="c05-glass" src="assets/cards/c05-glass.webp" alt="" /></div></div>
+      <div class="orbit" id="c08-orbit" data-r="400"><div class="card" id="c08" style="left:125px;top:-402px;width:387px;height:314px;transform-origin:191.9px 157.3px"><img class="graphite" id="c08-graphite" src="assets/cards/c08-graphite.webp" alt="" /><img class="glass" id="c08-glass" src="assets/cards/c08-glass.webp" alt="" /></div></div>
+      <div class="orbit" id="c13-orbit" data-r="400"><div class="card" id="c13" style="left:205px;top:-19px;width:329px;height:348px;transform-origin:163.9px 173.8px"><img class="graphite" id="c13-graphite" src="assets/cards/c13-graphite.webp" alt="" /><img class="glass" id="c13-glass" src="assets/cards/c13-glass.webp" alt="" /></div></div>
+      <div class="orbit" id="c11-orbit" data-r="408"><div class="card" id="c11" style="left:-580px;top:-283px;width:365px;height:457px;transform-origin:174.7px 235.9px"><img class="graphite" id="c11-graphite" src="assets/cards/c11-graphite.webp" alt="" /><img class="glass" id="c11-glass" src="assets/cards/c11-glass.webp" alt="" /></div></div>
+      <div class="orbit" id="c17-orbit" data-r="413"><div class="card" id="c17" style="left:-455px;top:96px;width:376px;height:444px;transform-origin:182.9px 214.0px"><img class="graphite" id="c17-graphite" src="assets/cards/c17-graphite.webp" alt="" /><img class="glass" id="c17-glass" src="assets/cards/c17-glass.webp" alt="" /></div></div>
+      <div class="orbit" id="c12-orbit" data-r="458"><div class="card" id="c12" style="left:240px;top:-242px;width:429px;height:378px;transform-origin:215.0px 189.8px"><img class="graphite" id="c12-graphite" src="assets/cards/c12-graphite.webp" alt="" /><img class="glass" id="c12-glass" src="assets/cards/c12-glass.webp" alt="" /></div></div>
+      <div class="orbit" id="c06-orbit" data-r="480"><div class="card" id="c06" style="left:-571px;top:-524px;width:423px;height:412px;transform-origin:212.3px 205.0px"><img class="graphite" id="c06-graphite" src="assets/cards/c06-graphite.webp" alt="" /><img class="glass" id="c06-glass" src="assets/cards/c06-glass.webp" alt="" /></div></div>
+      <div class="orbit" id="c02-orbit" data-r="496"><div class="card" id="c02" style="left:-77px;top:-540px;width:483px;height:274px;transform-origin:251.3px 75.8px"><img class="graphite" id="c02-graphite" src="assets/cards/c02-graphite.webp" alt="" /><img class="glass" id="c02-glass" src="assets/cards/c02-glass.webp" alt="" /></div></div>
+      <div class="orbit" id="c22-orbit" data-r="516"><div class="card" id="c22" style="left:-148px;top:387px;width:258px;height:153px;transform-origin:127.8px 128.3px"><img class="graphite" id="c22-graphite" src="assets/cards/c22-graphite.webp" alt="" /><img class="glass" id="c22-glass" src="assets/cards/c22-glass.webp" alt="" /></div></div>
+      <div class="orbit" id="c21-orbit" data-r="597"><div class="card" id="c21" style="left:56px;top:338px;width:571px;height:202px;transform-origin:276.7px 158.3px"><img class="graphite" id="c21-graphite" src="assets/cards/c21-graphite.webp" alt="" /><img class="glass" id="c21-glass" src="assets/cards/c21-glass.webp" alt="" /></div></div>
+      <div class="orbit" id="c20-orbit" data-r="624"><div class="card" id="c20" style="left:-676px;top:269px;width:543px;height:271px;transform-origin:262.8px 198.8px"><img class="graphite" id="c20-graphite" src="assets/cards/c20-graphite.webp" alt="" /><img class="glass" id="c20-glass" src="assets/cards/c20-glass.webp" alt="" /></div></div>
+      <div class="orbit" id="c14-orbit" data-r="669"><div class="card" id="c14" style="left:-863px;top:23px;width:445px;height:337px;transform-origin:224.2px 175.7px"><img class="graphite" id="c14-graphite" src="assets/cards/c14-graphite.webp" alt="" /><img class="glass" id="c14-glass" src="assets/cards/c14-glass.webp" alt="" /></div></div>
+      <div class="orbit" id="c03-orbit" data-r="708"><div class="card" id="c03" style="left:301px;top:-540px;width:448px;height:199px;transform-origin:200.6px 39.6px"><img class="graphite" id="c03-graphite" src="assets/cards/c03-graphite.webp" alt="" /><img class="glass" id="c03-glass" src="assets/cards/c03-glass.webp" alt="" /></div></div>
+      <div class="orbit" id="c16-orbit" data-r="764"><div class="card" id="c16" style="left:401px;top:47px;width:559px;height:493px;transform-origin:304.8px 244.4px"><img class="graphite" id="c16-graphite" src="assets/cards/c16-graphite.webp" alt="" /><img class="glass" id="c16-glass" src="assets/cards/c16-glass.webp" alt="" /></div></div>
+      <div class="orbit" id="c09-orbit" data-r="774"><div class="card" id="c09" style="left:548px;top:-357px;width:412px;height:467px;transform-origin:216.1px 236.2px"><img class="graphite" id="c09-graphite" src="assets/cards/c09-graphite.webp" alt="" /><img class="glass" id="c09-glass" src="assets/cards/c09-glass.webp" alt="" /></div></div>
+      <div class="orbit" id="c18-orbit" data-r="779"><div class="card" id="c18" style="left:-946px;top:131px;width:518px;height:409px;transform-origin:252.2px 222.4px"><img class="graphite" id="c18-graphite" src="assets/cards/c18-graphite.webp" alt="" /><img class="glass" id="c18-glass" src="assets/cards/c18-glass.webp" alt="" /></div></div>
+      <div class="orbit" id="c04-orbit" data-r="783"><div class="card" id="c04" style="left:545px;top:-540px;width:270px;height:327px;transform-origin:133.8px 149.6px"><img class="graphite" id="c04-graphite" src="assets/cards/c04-graphite.webp" alt="" /><img class="glass" id="c04-glass" src="assets/cards/c04-glass.webp" alt="" /></div></div>
+      <div class="orbit" id="c10-orbit" data-r="816"><div class="card" id="c10" style="left:-960px;top:-312px;width:438px;height:385px;transform-origin:152.5px 192.5px"><img class="graphite" id="c10-graphite" src="assets/cards/c10-graphite.webp" alt="" /><img class="glass" id="c10-glass" src="assets/cards/c10-glass.webp" alt="" /></div></div>
+      <div class="orbit" id="c01-orbit" data-r="821"><div class="card" id="c01" style="left:-862px;top:-540px;width:427px;height:214px;transform-origin:203.8px 49.7px"><img class="graphite" id="c01-graphite" src="assets/cards/c01-graphite.webp" alt="" /><img class="glass" id="c01-glass" src="assets/cards/c01-glass.webp" alt="" /></div></div>
+      <div class="orbit" id="c07-orbit" data-r="945"><div class="card" id="c07" style="left:702px;top:-496px;width:258px;height:300px;transform-origin:177.6px 150.7px"><img class="graphite" id="c07-graphite" src="assets/cards/c07-graphite.webp" alt="" /><img class="glass" id="c07-glass" src="assets/cards/c07-glass.webp" alt="" /></div></div>
+      <div class="orbit" id="c15-orbit" data-r="947"><div class="card" id="c15" style="left:-960px;top:42px;width:196px;height:423px;transform-origin:46.2px 207.0px"><img class="graphite" id="c15-graphite" src="assets/cards/c15-graphite.webp" alt="" /><img class="glass" id="c15-glass" src="assets/cards/c15-glass.webp" alt="" /></div></div>
+      <!-- cards:end -->
+    </div>
+
+    <div
+      id="seal-monolith"
+      class="clip plate"
+      data-start="4.2"
+      data-duration="1.8"
+      data-track-index="3"
+      style="z-index: 4"
+    >
+      <div id="seal-reveal" class="plate">
+        <img id="seal-unlit" class="plate" src="assets/plate-sealed-unlit.webp" alt="" />
+        <div id="seal-seam" class="plate">
+          <img id="seal-lit" class="plate" src="assets/plate-sealed.webp" alt="" />
+        </div>
+        <div id="seal-flare"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // seeded, so every render scatters the drift the same way
+      let seed = 11;
+      const rand = () => {
+        seed = (seed + 0x6d2b79f5) | 0;
+        let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+
+      const PULL_FROM = 1.2; // the innermost card leaves its place
+      const PULL_SPREAD = 1.2; // the outermost leaves this much later
+      const PULL_TIME = 1.9; // one card's trip along the spiral
+      const RING = 175; // px from the centre where the cards dock (the iris in 02)
+      const COLLAPSE = 3.9; // the iris starts closing
+      const FUSED = 4.8; // nothing left of the vortex
+      const SEAM = 5.15; // the seam lights up
+
+      const tl = gsap.timeline({ paused: true });
+
+      // the build script writes the orbits innermost first
+      const orbits = gsap.utils.toArray("#seal-cards .orbit");
+      orbits.forEach((orbit, i) => {
+        const card = orbit.firstElementChild;
+        const r = Number(orbit.dataset.r);
+        const at = PULL_FROM + (PULL_SPREAD * i) / (orbits.length - 1);
+        const reach = 14 + rand() * 22;
+        const heading = rand() * Math.PI * 2;
+
+        tl.fromTo(
+          card,
+          { x: 0, y: 0, rotation: 0 },
+          {
+            x: Math.cos(heading) * reach,
+            y: Math.sin(heading) * reach,
+            rotation: (rand() - 0.5) * 9,
+            duration: at + PULL_TIME * 0.5,
+            ease: "power1.out",
+          },
+          0,
+        );
+        // rotating and shrinking about the centre together draws the spiral
+        tl.fromTo(
+          orbit,
+          { rotation: 0, scale: 1 },
+          {
+            rotation: 190 + 0.18 * r,
+            scale: Math.min(1, RING / r),
+            duration: PULL_TIME,
+            ease: "power2.inOut",
+          },
+          at,
+        );
+        tl.fromTo(
+          card.querySelector(".graphite"),
+          { opacity: 0 },
+          { opacity: 1, duration: 0.2, ease: "none" },
+          at + PULL_TIME * 0.2,
+        );
+        tl.fromTo(
+          card.querySelector(".glass"),
+          { opacity: 1 },
+          { opacity: 0, duration: PULL_TIME * 0.35, ease: "power1.inOut" },
+          at + PULL_TIME * 0.3,
+        );
+        tl.fromTo(
+          card,
+          { opacity: 1 },
+          { opacity: 0, duration: PULL_TIME * 0.22, ease: "power1.in" },
+          at + PULL_TIME * 0.78,
+        );
+      });
+
+      // the vortex forms, then closes onto the centre. The streams turn faster and faster;
+      // the iris barely turns: it is a picture in perspective, and turned far it reads as flat
+      tl.fromTo(
+        "#seal-vortex-form",
+        { opacity: 0, scale: 1.1 },
+        { opacity: 1, scale: 1, duration: 1.5, ease: "sine.inOut" },
+        0.5,
+      );
+      tl.fromTo(
+        "#seal-streams",
+        { rotation: -40 },
+        { rotation: 150, duration: FUSED - 0.5, ease: "power2.in" },
+        0.5,
+      );
+      tl.fromTo(
+        "#seal-iris",
+        { rotation: -14 },
+        { rotation: 30, duration: FUSED - 0.5, ease: "power1.in" },
+        0.5,
+      );
+      tl.fromTo(
+        "#seal-vortex-pull",
+        { scale: 1 },
+        { scale: 0.08, duration: FUSED - COLLAPSE, ease: "power3.in" },
+        COLLAPSE,
+      );
+      tl.fromTo(
+        "#seal-vortex-pull",
+        { opacity: 1 },
+        { opacity: 0, duration: 0.45, ease: "power1.in" },
+        FUSED - 0.45,
+      );
+
+      // the monolith grows out of the point the vortex closed on
+      tl.fromTo(
+        "#seal-reveal",
+        { "--reveal": 0 },
+        { "--reveal": 2900, duration: 0.9, ease: "power2.in" },
+        4.25,
+      );
+      tl.fromTo(
+        "#seal-seam",
+        { "--seam": 0, opacity: 0 },
+        { "--seam": 330, opacity: 1, duration: 0.45, ease: "power2.out" },
+        SEAM,
+      );
+      tl.fromTo(
+        "#seal-flare",
+        { opacity: 0, scaleX: 0.2 },
+        { opacity: 1, scaleX: 1, duration: 0.22, ease: "power2.out" },
+        SEAM,
+      );
+      tl.fromTo(
+        "#seal-flare",
+        { opacity: 1 },
+        { opacity: 0, duration: 0.4, ease: "power2.out", immediateRender: false },
+        SEAM + 0.22,
+      );
+
+      window.__timelines["seal"] = tl;
+    })();
+  </script>
+</template>
