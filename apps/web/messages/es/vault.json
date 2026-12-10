@@ -85,7 +85,10 @@
       "move": "Mover a carpeta",
       "edit": "Editar",
       "delete": "Eliminar"
-    }
+    },
+    "filterCard": "Tarjetas",
+    "filterIdentity": "Identidades",
+    "filterSsh": "Claves SSH"
   },
   "folders": {
     "title": "Carpetas",
@@ -125,7 +128,7 @@
     "notes": "Notas",
     "content": "Contenido",
     "protected": "Protección extra",
-    "protectedHelp": "La contraseña, las notas y el contenido solo se abren con la contraseña extra.",
+    "protectedHelp": "Todo salvo el título, la URL y el usuario solo se abre con la contraseña extra.",
     "unlockDescription": "Este elemento tiene protección extra. Escribe la contraseña extra para editarlo.",
     "unlock": "Desbloquear",
     "save": "Guardar",
@@ -134,7 +137,22 @@
     "conflict": "Este elemento cambió en otra pestaña. Recargamos la versión más reciente.",
     "wrongExtra": "Contraseña extra incorrecta",
     "deleted": "Este elemento se eliminó en otra pestaña.",
-    "folder": "Carpeta"
+    "folder": "Carpeta",
+    "typeCard": "Tarjeta",
+    "typeIdentity": "Identidad",
+    "typeSsh": "Clave SSH",
+    "cardholder": "Nombre en la tarjeta",
+    "number": "Número",
+    "expiry": "Vencimiento (MM/AA)",
+    "cvv": "CVV",
+    "fullName": "Nombre completo",
+    "email": "Correo electrónico",
+    "phone": "Teléfono",
+    "document": "Documento (DNI, pasaporte)",
+    "address": "Dirección",
+    "privateKey": "Clave privada",
+    "publicKey": "Clave pública",
+    "passphrase": "Frase de contraseña"
   },
   "moveDialog": {
     "title": "Mover \"{title}\"",

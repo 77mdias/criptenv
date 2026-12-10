@@ -104,17 +104,40 @@ describe("personal vault crypto", () => {
 
   it("common items use the vault key for the body", async () => {
     const { vaultKey } = await createPersonalVault(MASTER, EXTRA, ITER)
-    const note: PersonalVaultItemPlain = { type: "note", title: "Wi-Fi", content: "senha-do-wifi" }
+    const note: PersonalVaultItemPlain = { type: "note", title: "Wi-Fi", url: "", content: "senha-do-wifi" }
     const enc = await encryptItem(ID_A, note, vaultKey, null)
     expect(enc.protected).toBe(false)
     expect(await decryptSummary(ID_A, enc.summary, vaultKey)).toEqual({ type: "note", title: "Wi-Fi" })
     expect(await decryptItem(enc, vaultKey, vaultKey)).toEqual(note)
   })
 
+  it("every type round-trips, with its URL in the summary and secrets only in the body", async () => {
+    const { vaultKey } = await createPersonalVault(MASTER, EXTRA, ITER)
+    const items: PersonalVaultItemPlain[] = [
+      { type: "note", title: "Roteador", url: "http://192.168.0.1", content: "admin/admin" },
+      { type: "card", title: "Nubank", url: "https://nubank.com.br", cardholder: "Ana", number: "4111111111111111", expiry: "12/30", cvv: "123", notes: "" },
+      { type: "identity", title: "RG", url: "", fullName: "Ana Souza", email: "ana@example.com", phone: "11 9999-0000", document: "123.456.789-00", address: "Rua A, 1", notes: "" },
+      { type: "ssh", title: "VPS", url: "ssh://vps.example.com", privateKey: "-----BEGIN OPENSSH PRIVATE KEY-----", publicKey: "ssh-ed25519 AAAA", passphrase: "frase", notes: "" },
+    ]
+    for (const item of items) {
+      const enc = await encryptItem(ID_A, item, vaultKey, null)
+      const summary = await decryptSummary(ID_A, enc.summary, vaultKey)
+      expect(summary).toEqual({ type: item.type, title: item.title, ...(item.url ? { url: item.url } : {}) })
+      expect(await decryptItem(enc, vaultKey, vaultKey)).toEqual(item)
+    }
+  })
+
+  it("rejects an unknown item type", async () => {
+    const { vaultKey } = await createPersonalVault(MASTER, EXTRA, ITER)
+    const enc = await encryptItem(ID_A, login, vaultKey, null)
+    const summary = await resealSummary(ID_A, { type: "toString" as never, title: "x" }, vaultKey)
+    await expect(decryptItem({ ...enc, summary }, vaultKey, vaultKey)).rejects.toMatchObject({ code: "DECRYPTION_FAILED" })
+  })
+
   it("recovery resets both passwords, keeps data and rotates the recovery key", async () => {
     const created = await createPersonalVault(MASTER, EXTRA, ITER)
     const pk = await unlockProtectedKey(created.config, created.vaultKey, EXTRA)
-    const note: PersonalVaultItemPlain = { type: "note", title: "Banco", content: "PIN 1234" }
+    const note: PersonalVaultItemPlain = { type: "note", title: "Banco", url: "", content: "PIN 1234" }
     const enc = await encryptItem(ID_A, note, created.vaultKey, pk)
 
     const rec = await recoverVault(created.config, created.recoveryKey, "nova-mestra-456", "nova-extra-4", ITER)
@@ -163,7 +186,7 @@ describe("personal vault crypto", () => {
   it("binds envelopes to their item: swapping between items is rejected", async () => {
     const { vaultKey } = await createPersonalVault(MASTER, EXTRA, ITER)
     const a = await encryptItem(ID_A, login, vaultKey, null)
-    const b = await encryptItem(ID_B, { type: "note", title: "Outro", content: "x" }, vaultKey, null)
+    const b = await encryptItem(ID_B, { type: "note", title: "Outro", url: "", content: "x" }, vaultKey, null)
     expect(a.id).toBe(ID_A)
     await expect(decryptSummary(ID_A, b.summary, vaultKey)).rejects.toMatchObject({ code: "DECRYPTION_FAILED" })
     await expect(decryptItem({ ...a, body: b.body }, vaultKey, vaultKey)).rejects.toMatchObject({ code: "DECRYPTION_FAILED" })
@@ -253,7 +276,7 @@ describe("personal vault crypto", () => {
 
     it("summary without folderId has no folderId key", async () => {
       const { vaultKey } = await createPersonalVault(MASTER, EXTRA, ITER)
-      const enc = await encryptItem(ID_A, { type: "note", title: "Wi-Fi", content: "x" }, vaultKey, null)
+      const enc = await encryptItem(ID_A, { type: "note", title: "Wi-Fi", url: "", content: "x" }, vaultKey, null)
       expect(Object.keys(await decryptSummary(ID_A, enc.summary, vaultKey))).toEqual(["type", "title"])
       expect("folderId" in (await decryptItem(enc, vaultKey, vaultKey))).toBe(false)
     })

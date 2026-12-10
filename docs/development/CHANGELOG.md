@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Cofre pessoal: novos tipos e URL em todo item — 2026-12-09
+
+- **Novos tipos:** cartão (nome, número, validade, CVV), identidade (nome completo, e-mail, telefone, documento, endereço) e chave SSH (chave privada, chave pública, frase secreta), cada um com notas, ícone e filtro próprios na lista.
+- **URL em todo tipo:** nota segura e os tipos novos também têm o campo URL, que entra no resumo cifrado (como no login), aparece na busca e mostra o ícone do site quando os ícones estão ligados.
+- **Proteção extra:** tudo além de título, URL e usuário fica no corpo, que a proteção extra guarda. Itens antigos abrem como antes: o servidor não muda, porque só guarda envelopes cifrados.
+
 ### CLI 0.2.5 (PyPI) — 2026-11-20
 
 - **Ambientes filhos com herança:** `env create <nome> --parent <env> [--ttl 7d]` cria um ambiente que herda tudo do pai e guarda só o que muda. `unset <chave> --env <filho>` esconde uma chave herdada sem tocar no pai. `env show <env> --resolved` mostra a origem de cada chave (valores mascarados) e `env diff <filho>` compara os nomes com o pai. `get`, `list`, `export`, `run` e o sync de integrações leem o conjunto resolvido, e cada valor herdado é decifrado com a chave do ambiente de origem. CLIs anteriores falham no primeiro segredo herdado de um filho: atualizar antes de usar. Fluxo com git worktrees em `docs/features/environment-inheritance.md`.
