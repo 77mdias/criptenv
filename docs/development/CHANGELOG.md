@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Cofre pessoal: ver a senha enquanto edita — 2026-12-11
+
+- **Botão de mostrar/ocultar** nos campos secretos do formulário de item (senha, número do cartão, CVV e frase secreta), ao criar e ao editar. Cada campo começa oculto e tem o próprio botão; fechar o diálogo oculta tudo de novo.
+
 ### Cofre pessoal: novos tipos e URL em todo item — 2026-12-09
 
 - **Novos tipos:** cartão (nome, número, validade, CVV), identidade (nome completo, e-mail, telefone, documento, endereço) e chave SSH (chave privada, chave pública, frase secreta), cada um com notas, ícone e filtro próprios na lista.

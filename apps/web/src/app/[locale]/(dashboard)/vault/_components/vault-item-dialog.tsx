@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { useTranslations } from "next-intl"
+import { Eye, EyeOff } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
+import { Input, type InputProps } from "@/components/ui/input"
 import { Select } from "@/components/ui/select"
 import { ApiError } from "@/lib/api/client"
 import { CryptoError } from "@/lib/crypto"
@@ -55,7 +56,7 @@ export const ITEM_TYPES = ["login", "note", "card", "identity", "ssh"] as const 
 
 type FieldKey = (typeof FIELD_KEYS)[number]
 
-/** Per type, the fields after title and URL; `secret` hides the input, `multiline` uses a textarea. */
+/** Per type, the fields after title and URL; `secret` hides the input behind an eye button, `multiline` uses a textarea. */
 export const ITEM_FIELDS: Record<ItemType, readonly { key: FieldKey; kind?: "secret" | "multiline" }[]> = {
   login: [{ key: "username" }, { key: "password", kind: "secret" }, { key: "notes", kind: "multiline" }],
   note: [{ key: "content", kind: "multiline" }],
@@ -130,6 +131,31 @@ export function FolderSelect({ id, label, folders, value, onChange }: {
         ]}
       />
     </div>
+  )
+}
+
+/** Secret field, hidden until the eye button is pressed; hidden again whenever the dialog reopens. */
+function SecretInput({ label, ...props }: InputProps & { label: string }) {
+  const t = useTranslations("vault")
+  const [shown, setShown] = useState(false)
+  return (
+    <Input
+      {...props}
+      label={label}
+      type={shown ? "text" : "password"}
+      autoComplete="new-password"
+      spellCheck={false}
+      suffix={
+        <button
+          type="button"
+          onClick={() => setShown((current) => !current)}
+          aria-label={shown ? t("itemDialog.hideField", { field: label }) : t("itemDialog.showField", { field: label })}
+          className="-m-2 flex p-2 text-(--text-muted) hover:text-(--text-primary)"
+        >
+          {shown ? <EyeOff aria-hidden className="h-4 w-4" /> : <Eye aria-hidden className="h-4 w-4" />}
+        </button>
+      }
+    />
   )
 }
 
@@ -319,12 +345,14 @@ function ItemForm({
                   onChange={set(key)}
                 />
               </div>
+            ) : kind === "secret" ? (
+              <SecretInput key={key} label={fieldLabel(key)} value={form[key]} onChange={set(key)} />
             ) : (
               <Input
                 key={key}
                 label={fieldLabel(key)}
-                type={kind === "secret" ? "password" : key === "email" ? "email" : "text"}
-                autoComplete={kind === "secret" ? "new-password" : "off"}
+                type={key === "email" ? "email" : "text"}
+                autoComplete="off"
                 value={form[key]}
                 onChange={set(key)}
               />
