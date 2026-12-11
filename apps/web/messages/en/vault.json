@@ -152,7 +152,9 @@
     "address": "Address",
     "privateKey": "Private key",
     "publicKey": "Public key",
-    "passphrase": "Passphrase"
+    "passphrase": "Passphrase",
+    "showField": "Show: {field}",
+    "hideField": "Hide: {field}"
   },
   "moveDialog": {
     "title": "Move \"{title}\"",

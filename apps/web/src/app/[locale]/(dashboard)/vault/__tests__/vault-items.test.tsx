@@ -237,6 +237,28 @@ describe("vault items", () => {
     })
   })
 
+  it("editing shows the password on demand, one field at a time", async () => {
+    mocked(vaultCrypto.decryptItem).mockResolvedValue({ ...SUMMARIES.i2, password: "s3nha", notes: "" } as vaultCrypto.PersonalVaultItemPlain)
+    await renderItems()
+
+    fireEvent.click(screen.getByRole("button", { name: "Editar GitHub" }))
+    const dialog = await screen.findByRole("dialog")
+    const password = within(dialog).getByLabelText("Senha")
+    await waitFor(() => expect(password).toHaveValue("s3nha"))
+    expect(password).toHaveAttribute("type", "password")
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Mostrar: Senha" }))
+    expect(password).toHaveAttribute("type", "text")
+    // The browser's spell checker must never see a revealed secret.
+    expect(password).toHaveAttribute("spellcheck", "false")
+    type("Senha", "s3nha-nova", dialog)
+    expect(password).toHaveValue("s3nha-nova")
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Ocultar: Senha" }))
+    expect(password).toHaveAttribute("type", "password")
+    expect(vaultCrypto.encryptItem).not.toHaveBeenCalled()
+  })
+
   it("version conflict reloads instead of overwriting", async () => {
     mocked(vaultCrypto.decryptItem).mockResolvedValue({ ...SUMMARIES.i2, password: "x", notes: "" } as vaultCrypto.PersonalVaultItemPlain)
     mocked(vaultCrypto.encryptItem).mockResolvedValue({ ...ENC, protected: false })
