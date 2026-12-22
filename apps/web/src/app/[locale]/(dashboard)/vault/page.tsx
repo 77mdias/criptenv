@@ -65,13 +65,16 @@ function VaultScreen() {
   else if (recovering) content = <VaultRecovery config={config} onCancel={() => setRecovering(false)} onRecovered={opened} onConfigChange={setConfig} />
   else content = <VaultUnlock config={config} onForgot={() => setRecovering(true)} />
 
+  // The open vault is a workspace: it takes the full width and draws its own panel.
+  const open = Boolean(config && vaultKey && !needsReauth && !error)
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" data-layout={open ? "wide" : undefined}>
       <header className="print:hidden">
         <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
         <p className="mt-1 text-sm text-(--text-tertiary)">{t("subtitle")}</p>
       </header>
-      <Card className="p-6">{content}</Card>
+      {open ? content : <Card className="p-6">{content}</Card>}
     </div>
   )
 }

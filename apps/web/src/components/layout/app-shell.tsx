@@ -35,7 +35,8 @@ function AppShell({ children, breadcrumbs }: AppShellProps) {
         <TopNav breadcrumbs={breadcrumbs} />
         <BillingNotice />
         <main className={cn("p-6", !desktopSidebarOpen && "lg:pl-24")}>
-          <div className="mx-auto max-w-6xl">{children}</div>
+          {/* A page opts out of the reading width with data-layout="wide" (e.g. the personal vault). */}
+          <div className="mx-auto max-w-6xl has-[[data-layout=wide]]:max-w-none">{children}</div>
         </main>
       </div>
       <CommandPalette />

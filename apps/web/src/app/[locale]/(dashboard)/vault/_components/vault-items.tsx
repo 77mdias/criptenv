@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { useTranslations } from "next-intl"
-import { CreditCard, IdCard, KeyRound, Lock, Pencil, Plus, Settings, ShieldAlert, ShieldCheck, SquareTerminal, StickyNote, Trash2, type LucideIcon } from "lucide-react"
+import { CreditCard, Folder, IdCard, KeyRound, Lock, Pencil, Plus, Search, Settings, ShieldAlert, ShieldCheck, SquareTerminal, StickyNote, Trash2, type LucideIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -31,6 +31,7 @@ import { ItemActions } from "./item-actions"
 import { readSiteIconsSetting, writeSiteIconsSetting } from "@/lib/personal-vault/site-icons"
 import { UpgradeLink } from "@/components/shared/upgrade-link"
 import { toast } from "@/stores/toast"
+import { cn } from "@/lib/utils"
 
 export interface DecryptedEntry {
   item: PersonalVaultItem
@@ -147,6 +148,7 @@ export function VaultItems({ vaultKey, config, onConfigChange }: Props) {
       summary.folderId && folderIds.has(summary.folderId) ? summary.folderId : "none",
     [folderIds],
   )
+  const folderNames = useMemo(() => new Map(folders.map(({ folder, name }) => [folder.id, name])), [folders])
   // A selected folder deleted elsewhere falls back to "all".
   const current: FolderSelection = selected === "all" || selected === "none" || folderIds.has(selected) ? selected : "all"
   const currentFolder = folders.find(({ folder }) => folder.id === current)
@@ -235,7 +237,7 @@ export function VaultItems({ vaultKey, config, onConfigChange }: Props) {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" icon={Plus} disabled={itemsFull} onClick={() => setEditing(null)}>
           {t("items.new")}
@@ -259,7 +261,8 @@ export function VaultItems({ vaultKey, config, onConfigChange }: Props) {
       )}
       {(itemsFull || foldersFull || limitHit) && <UpgradeLink plan={plan} />}
 
-      <div className="flex flex-col gap-5 md:flex-row">
+      {/* overflow-clip, not hidden: hidden would make a scroll container and break the rail's sticky. */}
+      <div className="overflow-clip rounded-xl border border-(--border) bg-(--surface) md:grid md:min-h-[calc(100vh-16rem)] md:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[17rem_minmax(0,1fr)]">
         <FolderColumn
           folders={folders}
           counts={counts}
@@ -269,59 +272,92 @@ export function VaultItems({ vaultKey, config, onConfigChange }: Props) {
           newDisabled={foldersFull}
           usage={folderUsage}
         />
-        <div className="min-w-0 flex-1 space-y-5">
-          <div className="flex items-center gap-1">
-            <h2 className="truncate text-base font-semibold">{currentLabel}</h2>
-            {currentFolder && currentFolder.name !== null && (
-              <Button type="button" size="icon" variant="ghost" aria-label={t("folders.rename", { name: currentLabel })} onClick={() => setFolderDialog(currentFolder)}>
-                <Pencil aria-hidden className="h-4 w-4" />
-              </Button>
-            )}
-            {currentFolder && (
-              <Button type="button" size="icon" variant="ghost" aria-label={t("folders.delete", { name: currentLabel })} onClick={() => handleDeleteFolder(currentFolder)}>
-                <Trash2 aria-hidden className="h-4 w-4" />
-              </Button>
-            )}
+        <section aria-labelledby="vault-current-view" className="min-w-0">
+          <div className="space-y-4 border-b border-(--border) p-4 md:p-5">
+            <div className="flex min-h-8 items-center gap-2">
+              <h2 id="vault-current-view" className="truncate text-base font-semibold">{currentLabel}</h2>
+              {entries && (
+                <span className="shrink-0 rounded-md bg-(--text-primary)/5 px-1.5 py-0.5 font-mono text-xs tabular-nums text-(--text-muted)">
+                  {visible.length}
+                </span>
+              )}
+              <div className="ml-auto flex gap-0.5">
+                {currentFolder && currentFolder.name !== null && (
+                  <Button type="button" size="icon" variant="ghost" className="h-8 w-8 rounded-md text-(--text-muted) hover:text-(--text-primary)" aria-label={t("folders.rename", { name: currentLabel })} onClick={() => setFolderDialog(currentFolder)}>
+                    <Pencil aria-hidden className="h-4 w-4" />
+                  </Button>
+                )}
+                {currentFolder && (
+                  <Button type="button" size="icon" variant="ghost" className="h-8 w-8 rounded-md text-(--text-muted) hover:text-red-600" aria-label={t("folders.delete", { name: currentLabel })} onClick={() => handleDeleteFolder(currentFolder)}>
+                    <Trash2 aria-hidden className="h-4 w-4" />
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+              <div className="lg:max-w-sm lg:flex-1">
+                <Input
+                  icon={Search}
+                  type="search"
+                  aria-label={t("items.search")}
+                  placeholder={t("items.search")}
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                />
+              </div>
+              <div className="scrollbar-hide -mx-1 overflow-x-auto px-1 pr-6 [mask-image:linear-gradient(to_right,black_85%,transparent)] lg:ml-auto lg:pr-1 lg:[mask-image:none]">
+                <div role="group" className="inline-flex gap-0.5 rounded-lg border border-(--border) p-0.5">
+                  {FILTERS.map(({ value, label }) => (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={filter === value}
+                      onClick={() => setFilter(value)}
+                      className={cn(
+                        "h-7 whitespace-nowrap rounded-md px-3 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-(--accent)",
+                        filter === value
+                          ? "bg-(--text-primary)/10 text-(--text-primary)"
+                          : "text-(--text-muted) hover:text-(--text-primary)",
+                      )}
+                    >
+                      {t(label)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
           </div>
 
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-            <div className="flex-1">
-              <Input label={t("items.search")} type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
+          {error && <p role="alert" className="px-4 pt-4 text-sm text-red-600 md:px-5">{error}</p>}
+          {notice && <p role="status" className="px-4 pt-4 text-sm text-(--text-secondary) md:px-5">{notice}</p>}
+          {!entries && !error && (
+            <div className="p-4 md:p-5">
+              <Skeleton className="h-24 w-full" />
             </div>
-            <div className="flex flex-wrap gap-1" role="group">
-              {FILTERS.map(({ value, label }) => (
-                <Button
-                  key={value}
-                  type="button"
-                  size="sm"
-                  variant={filter === value ? "primary" : "ghost"}
-                  aria-pressed={filter === value}
-                  onClick={() => setFilter(value)}
-                >
-                  {t(label)}
-                </Button>
-              ))}
-            </div>
-          </div>
-
-          {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-          {notice && <p role="status" className="text-sm text-(--text-secondary)">{notice}</p>}
-          {!entries && !error && <Skeleton className="h-24 w-full" />}
+          )}
           {entries?.length === 0 && unreadable.length === 0 && (
-            <EmptyState icon={KeyRound} title={t("items.empty")} description={t("items.emptyDescription")} />
+            <div className="p-4 md:p-5">
+              <EmptyState icon={KeyRound} title={t("items.empty")} description={t("items.emptyDescription")} />
+            </div>
           )}
           {entries && entries.length > 0 && visible.length === 0 && (query.trim() || filter !== "all" || current !== "all") && (
-            <p className="text-sm text-(--text-muted)">{t("items.noResults")}</p>
+            <p className="px-4 py-10 text-center text-sm text-(--text-muted) md:px-5">{t("items.noResults")}</p>
           )}
           {visible.length > 0 && (
-            <ul className="divide-y divide-(--border) rounded-lg border border-(--border)">
+            <ul className="divide-y divide-(--border)">
               {visible.map((entry) => {
                 const { item, summary } = entry
+                const folderId = folderOf(summary)
+                // Only the "all" view mixes folders, so only there does the row say where it lives.
+                const folderTag = current === "all" && folderId !== "none" ? (folderNames.get(folderId) ?? t("folders.unreadable")) : null
                 return (
-                  <li key={item.id} className="flex items-center gap-3 px-4 py-3">
-                    <SiteIcon url={summary.url} enabled={siteIcons} fallback={TYPE_ICONS[summary.type]} />
+                  <li key={item.id} className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-(--text-primary)/[0.03] md:px-5">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-(--border) bg-(--background-subtle)">
+                      <SiteIcon url={summary.url} enabled={siteIcons} fallback={TYPE_ICONS[summary.type]} />
+                    </span>
                     <div className="min-w-0 flex-1">
-                      <p className="flex items-center gap-1.5 truncate text-sm font-medium">
+                      <p className="flex items-center gap-1.5 text-sm font-medium">
                         <span className="truncate">{summary.title}</span>
                         {item.protected && (
                           <ShieldCheck role="img" aria-label={t("items.protected")} className="h-3.5 w-3.5 shrink-0 text-(--accent)" />
@@ -329,6 +365,12 @@ export function VaultItems({ vaultKey, config, onConfigChange }: Props) {
                       </p>
                       {summary.username && <p className="truncate text-xs text-(--text-muted)">{summary.username}</p>}
                     </div>
+                    {folderTag && (
+                      <span className="hidden max-w-44 shrink-0 items-center gap-1.5 rounded-md border border-(--border) px-2 py-1 text-xs text-(--text-muted) lg:inline-flex">
+                        <Folder aria-hidden className="h-3 w-3 shrink-0" />
+                        <span className="truncate">{folderTag}</span>
+                      </span>
+                    )}
                     <ItemActions
                       title={summary.title}
                       username={summary.username}
@@ -345,15 +387,18 @@ export function VaultItems({ vaultKey, config, onConfigChange }: Props) {
           )}
 
           {unreadable.length > 0 && !query.trim() && filter === "all" && current === "all" && (
-            <ul className="divide-y divide-(--border) rounded-lg border border-dashed border-(--border)">
+            <ul className="divide-y divide-(--border) border-t border-dashed border-(--border)">
               {unreadable.map((item) => (
-                <li key={item.id} className="flex items-center gap-3 px-4 py-3">
-                  <ShieldAlert aria-hidden className="h-4 w-4 shrink-0 text-red-600" />
+                <li key={item.id} className="flex items-center gap-3 px-4 py-2.5 md:px-5">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-dashed border-(--border)">
+                    <ShieldAlert aria-hidden className="h-4 w-4 text-red-600" />
+                  </span>
                   <p className="min-w-0 flex-1 truncate text-sm text-(--text-muted)">{t("items.unreadable")}</p>
                   <Button
                     type="button"
                     size="icon"
                     variant="ghost"
+                    className="h-8 w-8 rounded-md text-(--text-muted) hover:text-red-600"
                     aria-label={t("items.delete", { title: t("items.unreadable") })}
                     onClick={() => handleDelete(item.id, t("items.unreadable"))}
                   >
@@ -363,8 +408,7 @@ export function VaultItems({ vaultKey, config, onConfigChange }: Props) {
               ))}
             </ul>
           )}
-
-        </div>
+        </section>
       </div>
 
       <FolderDialog

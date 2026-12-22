@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Cofre pessoal: layout em largura total e pastas reorganizadas — 2026-12-22
+
+- **Largura total:** com o cofre aberto, a página deixa a largura de leitura do dashboard e vira um painel com a coluna de pastas à esquerda e a lista à direita. Configuração, desbloqueio e recuperação continuam na largura de antes.
+- **Pastas organizadas:** "Todas" e "Sem pasta" ficam no topo, as pastas do usuário vêm abaixo sob o título "Pastas", cada uma com ícone e contagem, e "Nova pasta" fecha a lista. Na vista "Todas", cada item mostra a pasta em que está (telas largas).
+- **Busca e filtros:** busca com ícone e filtros de tipo num controle segmentado, com o total de itens da vista ao lado do título.
+- **Celular:** copiar e revelar ficam sempre visíveis em cada item, ao lado do menu de três pontos, que continua com todas as ações.
+
 ### Cofre pessoal: ver a senha enquanto edita — 2026-12-11
 
 - **Botão de mostrar/ocultar** nos campos secretos do formulário de item (senha, número do cartão, CVV e frase secreta), ao criar e ao editar. Cada campo começa oculto e tem o próprio botão; fechar o diálogo oculta tudo de novo.

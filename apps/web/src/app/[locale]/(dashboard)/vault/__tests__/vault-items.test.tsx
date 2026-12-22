@@ -592,7 +592,7 @@ describe("folders", () => {
   it("lists folders alphabetically with counts and filters together with the type filter", async () => {
     await renderItems(undefined, { ...TWO, summaries: IN_FOLDERS })
     const names = column().getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.textContent)
-    expect(names.slice(0, 4)).toEqual(["Todas, 3 itens", "Pessoal, 1 item", "Trabalho, 2 itens", "Sem pasta, 0 itens"])
+    expect(names.slice(0, 4)).toEqual(["Todas, 3 itens", "Sem pasta, 0 itens", "Pessoal, 1 item", "Trabalho, 2 itens"])
 
     fireEvent.click(column().getByRole("button", { name: "Trabalho, 2 itens" }))
     expect(screen.getByRole("heading", { name: "Trabalho" })).toBeInTheDocument()

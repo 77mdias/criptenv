@@ -26,9 +26,11 @@ interface Action {
   danger?: boolean
 }
 
+const ALWAYS_VISIBLE = new Set(["copy", "reveal"])
+
 /**
- * An item's actions: inline icon buttons from `sm` up, folded into a "more"
- * menu on phones, where five buttons leave the title no room.
+ * An item's actions: all inline from `sm` up. On phones, where five buttons leave the
+ * title no room, copy and reveal stay inline and every action is also in a "more" menu.
  */
 export function ItemActions({ title, username, onCopyUsername, onReveal, onMove, onEdit, onDelete }: Props) {
   const t = useTranslations("vault")
@@ -44,18 +46,30 @@ export function ItemActions({ title, username, onCopyUsername, onReveal, onMove,
   ]
 
   return (
-    <>
-      <div className="hidden shrink-0 gap-1 sm:flex">
-        {actions.map(({ key, icon: Icon, label, onSelect }) => (
-          <Button key={key} type="button" size="icon" variant="ghost" aria-label={label} onClick={onSelect}>
-            <Icon aria-hidden className="h-4 w-4" />
-          </Button>
-        ))}
-      </div>
+    <div className="flex shrink-0 items-center gap-0.5">
+      {actions.map(({ key, icon: Icon, label, onSelect, danger }) => (
+        <Button
+          key={key}
+          type="button"
+          size="icon"
+          variant="ghost"
+          aria-label={label}
+          onClick={onSelect}
+          className={cn(
+            "h-8 w-8 rounded-md",
+            // Copy and reveal stay one tap away on phones; the rest live in the menu there.
+            !ALWAYS_VISIBLE.has(key) && "hidden sm:inline-flex",
+            ALWAYS_VISIBLE.has(key) ? "text-(--text-secondary)" : "text-(--text-muted)",
+            danger ? "hover:text-red-600" : "hover:text-(--text-primary)",
+          )}
+        >
+          <Icon aria-hidden className="h-4 w-4" />
+        </Button>
+      ))}
 
       <DropdownMenu.Root>
         <DropdownMenu.Trigger asChild>
-          <Button type="button" size="icon" variant="ghost" className="shrink-0 sm:hidden" aria-label={t("items.actions", { title })}>
+          <Button type="button" size="icon" variant="ghost" className="h-8 w-8 shrink-0 rounded-md text-(--text-secondary) sm:hidden" aria-label={t("items.actions", { title })}>
             <MoreVertical aria-hidden className="h-4 w-4" />
           </Button>
         </DropdownMenu.Trigger>
@@ -83,6 +97,6 @@ export function ItemActions({ title, username, onCopyUsername, onReveal, onMove,
           </DropdownMenu.Content>
         </DropdownMenu.Portal>
       </DropdownMenu.Root>
-    </>
+    </div>
   )
 }

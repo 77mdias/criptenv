@@ -1,9 +1,9 @@
 "use client"
 
 import { useTranslations } from "next-intl"
-import { FolderPlus } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { Folder, FolderOpen, FolderPlus, Inbox, Layers, type LucideIcon } from "lucide-react"
 import type { PersonalVaultFolder } from "@/lib/api/personal-vault"
+import { cn } from "@/lib/utils"
 
 /** "all", "none" (no folder, or a folder that no longer exists) or a folder id. */
 export type FolderSelection = "all" | "none" | string
@@ -24,45 +24,68 @@ interface Props {
   usage: string | null
 }
 
+const ROW =
+  "flex h-8 shrink-0 items-center gap-2.5 rounded-md px-2.5 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-(--accent) md:w-full"
+
 export function FolderColumn({ folders, counts, selected, onSelect, onNew, newDisabled, usage }: Props) {
   const t = useTranslations("vault")
-  const entries: { value: FolderSelection; label: string }[] = [
-    { value: "all", label: t("folders.all") },
-    ...folders.map(({ folder, name }) => ({ value: folder.id, label: name ?? t("folders.unreadable") })),
-    { value: "none", label: t("folders.none") },
-  ]
+
+  const entry = (value: FolderSelection, label: string, icon: LucideIcon) => {
+    const active = selected === value
+    const Icon = icon
+    return (
+      <button
+        key={value}
+        type="button"
+        aria-pressed={active}
+        aria-label={t("folders.entry", { name: label, count: counts[value] ?? 0 })}
+        className={cn(
+          ROW,
+          active
+            ? "bg-(--text-primary)/10 font-medium text-(--text-primary)"
+            : "text-(--text-secondary) hover:bg-(--text-primary)/5 hover:text-(--text-primary)",
+        )}
+        onClick={() => onSelect(value)}
+      >
+        <Icon aria-hidden className={cn("h-4 w-4 shrink-0", active ? "text-(--text-primary)" : "text-(--text-muted)")} />
+        <span className="truncate">{label}</span>
+        <span aria-hidden className="ml-auto pl-3 font-mono text-xs tabular-nums text-(--text-muted)">
+          {counts[value] ?? 0}
+        </span>
+      </button>
+    )
+  }
+
   return (
-    // Phones: one scrollable row above the list. md and up: a column on the left.
-    <nav aria-label={t("folders.title")} className="space-y-2 md:w-52 md:shrink-0">
-      <div className="flex gap-1 overflow-x-auto pb-1 md:flex-col md:overflow-visible md:pb-0">
-        {entries.map(({ value, label }) => (
-          <Button
-            key={value}
+    // Phones: one scrollable row above the list. md and up: the panel's left rail.
+    <nav aria-label={t("folders.title")} className="border-b border-(--border) md:border-r md:border-b-0">
+      <div className="space-y-2 p-3 md:sticky md:top-20 md:space-y-1 md:p-4">
+        <div className="scrollbar-hide flex gap-1 overflow-x-auto pr-6 [mask-image:linear-gradient(to_right,black_85%,transparent)] md:flex-col md:overflow-visible md:pr-0 md:[mask-image:none]">
+          {entry("all", t("folders.all"), Layers)}
+          {entry("none", t("folders.none"), Inbox)}
+
+          <p className="hidden px-2.5 pt-5 pb-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-(--text-muted) md:block">
+            {t("folders.title")}
+          </p>
+          {folders.map(({ folder, name }) =>
+            entry(folder.id, name ?? t("folders.unreadable"), selected === folder.id ? FolderOpen : Folder),
+          )}
+
+          <button
             type="button"
-            size="sm"
-            variant={selected === value ? "primary" : "ghost"}
-            aria-pressed={selected === value}
-            aria-label={t("folders.entry", { name: label, count: counts[value] ?? 0 })}
-            className="shrink-0 justify-between gap-3 md:w-full"
-            onClick={() => onSelect(value)}
+            disabled={newDisabled}
+            onClick={onNew}
+            className={cn(
+              ROW,
+              "border border-dashed border-(--border) text-(--text-muted) hover:border-(--text-muted) hover:text-(--text-primary) disabled:pointer-events-none disabled:opacity-50 md:mt-1",
+            )}
           >
-            <span className="truncate">{label}</span>
-            <span aria-hidden className="tabular-nums opacity-70">{counts[value] ?? 0}</span>
-          </Button>
-        ))}
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          icon={FolderPlus}
-          className="shrink-0 md:w-full md:justify-start"
-          disabled={newDisabled}
-          onClick={onNew}
-        >
-          {t("folders.new")}
-        </Button>
+            <FolderPlus aria-hidden className="h-4 w-4 shrink-0" />
+            <span className="whitespace-nowrap">{t("folders.new")}</span>
+          </button>
+        </div>
+        {usage && <p className="px-2.5 text-xs text-(--text-muted) md:pt-2">{usage}</p>}
       </div>
-      {usage && <p className="text-xs text-(--text-muted)">{usage}</p>}
     </nav>
   )
 }
