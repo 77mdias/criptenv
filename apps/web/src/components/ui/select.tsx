@@ -60,7 +60,7 @@ export function Select({ id, value, onValueChange, options, disabled, className,
         <SelectPrimitive.Content
           position="popper"
           sideOffset={4}
-          className="z-[90] max-h-[var(--radix-select-content-available-height)] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface-elevated)] shadow-xl shadow-black/20"
+          className="z-[90] max-h-[var(--radix-select-content-available-height)] min-w-[var(--radix-select-trigger-width)] max-w-[var(--radix-select-content-available-width)] overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface-elevated)] shadow-xl shadow-black/20"
         >
           <SelectPrimitive.Viewport className="p-1">
             {options.map((option) => (

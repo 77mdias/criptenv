@@ -18,9 +18,10 @@ import {
 } from "@/lib/api/personal-vault"
 import { ApiError, twoFactorRefusal } from "@/lib/api/client"
 import { meApi, type Plan } from "@/lib/api/me"
-import { decryptFolderName, decryptSummary, type ItemSummary } from "@/lib/personal-vault/crypto"
-import { FolderColumn, type DecryptedFolder, type FolderSelection } from "./folder-column"
+import { decryptFolder, decryptSummary, type ItemSummary } from "@/lib/personal-vault/crypto"
+import { FolderColumn, type FolderSelection } from "./folder-column"
 import { FolderDialog } from "./folder-dialog"
+import { buildFolderTree, folderPath, type DecryptedFolder } from "./folder-tree"
 import { MoveItemDialog } from "./move-item-dialog"
 import { ProtectedRevealDialog } from "./protected-reveal-dialog"
 import { VaultItemDialog } from "./vault-item-dialog"
@@ -107,19 +108,21 @@ export function VaultItems({ vaultKey, config, onConfigChange }: Props) {
       ),
     ])
       .then(async ([items, { rows: folderRows, failed }]) => {
-        const [results, names] = await Promise.all([
+        const [results, opened] = await Promise.all([
           Promise.allSettled(items.map((item) => decryptSummary(item.id, item.summary, vaultKey))),
-          Promise.allSettled(folderRows.map((f) => decryptFolderName(f.id, f.name, vaultKey))),
+          Promise.allSettled(folderRows.map((f) => decryptFolder(f.id, f.name, vaultKey))),
         ])
         if (cancelled) return
         setEntries(results.flatMap((r, i) => (r.status === "fulfilled" ? [{ item: items[i], summary: r.value }] : [])))
         setUnreadable(items.filter((_, i) => results[i].status === "rejected"))
         setFoldersFailed(failed)
         setFolders(
-          folderRows
-            .map((folder, i) => ({ folder, name: names[i].status === "fulfilled" ? names[i].value : null }))
-            // Alphabetical; unreadable folders last.
-            .sort((a, b) => (a.name === null ? 1 : b.name === null ? -1 : a.name.localeCompare(b.name))),
+          buildFolderTree(
+            folderRows.map((folder, i) => {
+              const result = opened[i]
+              return result.status === "fulfilled" ? { folder, ...result.value } : { folder, name: null }
+            }),
+          ),
         )
       })
       .catch(() => {
@@ -148,10 +151,12 @@ export function VaultItems({ vaultKey, config, onConfigChange }: Props) {
       summary.folderId && folderIds.has(summary.folderId) ? summary.folderId : "none",
     [folderIds],
   )
-  const folderNames = useMemo(() => new Map(folders.map(({ folder, name }) => [folder.id, name])), [folders])
+  const folderPaths = useMemo(() => new Map(folders.map((entry) => [entry.folder.id, folderPath(entry)])), [folders])
   // A selected folder deleted elsewhere falls back to "all".
   const current: FolderSelection = selected === "all" || selected === "none" || folderIds.has(selected) ? selected : "all"
   const currentFolder = folders.find(({ folder }) => folder.id === current)
+  // Where a new item or folder starts; an unreadable folder takes neither.
+  const defaultFolderId = currentFolder?.name != null ? current : undefined
 
   const counts = useMemo(() => {
     const result: Record<FolderSelection, number> = { all: entries?.length ?? 0, none: 0 }
@@ -189,7 +194,7 @@ export function VaultItems({ vaultKey, config, onConfigChange }: Props) {
         : t("items.usage", { used: itemCount, max: itemLimit })
       : null
   const currentLabel =
-    current === "all" ? t("folders.all") : current === "none" ? t("folders.none") : (currentFolder?.name ?? t("folders.unreadable"))
+    current === "all" ? t("folders.all") : current === "none" ? t("folders.none") : (folderPaths.get(current) ?? t("folders.unreadable"))
 
   const reload = () => setReloadToken((n) => n + 1)
 
@@ -216,10 +221,10 @@ export function VaultItems({ vaultKey, config, onConfigChange }: Props) {
   function handleDeleteFolder(target: DecryptedFolder) {
     setConfirming({
       title: t("folders.deleteTitle"),
-      description: t("folders.deleteConfirm", { name: target.name ?? t("folders.unreadable") }),
+      description: t("folders.deleteConfirm", { name: folderPath(target) ?? t("folders.unreadable") }),
       run: async () => {
         try {
-          // Only the folder row goes: its items fall under "none" on their own.
+          // Only the folder row goes: its items fall under "none" and its subfolders to the top level on their own.
           await deletePersonalVaultFolder(target.folder.id)
           setSelected("all")
           setLimitHit(null)
@@ -350,7 +355,7 @@ export function VaultItems({ vaultKey, config, onConfigChange }: Props) {
                 const { item, summary } = entry
                 const folderId = folderOf(summary)
                 // Only the "all" view mixes folders, so only there does the row say where it lives.
-                const folderTag = current === "all" && folderId !== "none" ? (folderNames.get(folderId) ?? t("folders.unreadable")) : null
+                const folderTag = current === "all" && folderId !== "none" ? (folderPaths.get(folderId) ?? t("folders.unreadable")) : null
                 return (
                   <li key={item.id} className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-(--text-primary)/[0.03] md:px-5">
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-(--border) bg-(--background-subtle)">
@@ -413,6 +418,8 @@ export function VaultItems({ vaultKey, config, onConfigChange }: Props) {
 
       <FolderDialog
         folder={folderDialog}
+        folders={folders}
+        defaultParentId={defaultFolderId}
         vaultKey={vaultKey}
         onClose={() => setFolderDialog(undefined)}
         onSaved={() => {
@@ -450,7 +457,7 @@ export function VaultItems({ vaultKey, config, onConfigChange }: Props) {
           reload()
         }}
         folders={folders}
-        defaultFolderId={currentFolder?.name != null ? current : undefined}
+        defaultFolderId={defaultFolderId}
         onLimit={() => {
           setEditing(undefined)
           setLimitHit("items")

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Cofre pessoal: pastas dentro de pastas — 2026-12-28
+
+- **Subpastas:** "Nova pasta" ganhou o campo "Dentro de", que já vem com a pasta selecionada. Não há limite de níveis, e cada subpasta conta no limite de pastas do plano.
+- **Mover pasta:** o lápis da pasta agora renomeia e move, junto com tudo o que há dentro dela. Uma pasta não pode ir para dentro dela mesma nem de uma subpasta sua.
+- **Na lista:** as subpastas aparecem recuadas sob a pasta-mãe; no celular, no título e nos campos de pasta, com o caminho ("Trabalho / Clientes"). Cada pasta mostra só os próprios itens.
+- **Apagar** uma pasta não apaga o que está dentro: os itens vão para "Sem pasta" e as subpastas, para o nível principal.
+- **O servidor continua sem saber a organização:** a pasta-mãe vai cifrada junto com o nome. Sem migração e sem mudança na API.
+
 ### Cofre pessoal: layout em largura total e pastas reorganizadas — 2026-12-22
 
 - **Largura total:** com o cofre aberto, a página deixa a largura de leitura do dashboard e vira um painel com a coluna de pastas à esquerda e a lista à direita. Configuração, desbloqueio e recuperação continuam na largura de antes.

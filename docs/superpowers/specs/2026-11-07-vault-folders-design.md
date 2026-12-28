@@ -20,7 +20,7 @@ Junto com isso, o Jean quer **planos de assinatura no futuro**, que liberam fun�
 
 ## Não-objetivos
 
-- Pasta dentro de pasta (decisão do Jean: um nível só resolve).
+- Pasta dentro de pasta (decisão do Jean: um nível só resolve). **Revisto em 2026-12-28:** subpastas entraram; ver `docs/security/personal-vault.md`.
 - Item em mais de uma pasta, etiquetas (tags).
 - Arrastar item para a pasta, mover vários itens de uma vez.
 - Compartilhar pasta com outro usuário.

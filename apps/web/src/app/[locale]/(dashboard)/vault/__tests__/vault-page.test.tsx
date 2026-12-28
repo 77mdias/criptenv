@@ -37,7 +37,7 @@ jest.mock("@/lib/personal-vault/crypto", () => ({
   unlockProtectedKey: jest.fn(),
   rewrapMaster: jest.fn(),
   rewrapExtra: jest.fn(),
-  decryptFolderName: jest.fn(),
+  decryptFolder: jest.fn(),
 }))
 
 const mocked = <T extends (...args: never[]) => unknown>(fn: T) => fn as unknown as jest.MockedFunction<T>

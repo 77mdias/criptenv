@@ -31,17 +31,19 @@ senha extra ───PBKDF2-SHA256 600k──▶ KEK_extra ──embrulha──�
 
 - Por usuário: `kdf`, `iterations`, os dois salts e os quatro envelopes de chave (`master_wrapped_vault_key`, `recovery_wrapped_vault_key`, `extra_wrapped_protected_key`, `recovery_wrapped_protected_key`) e uma `version`.
 - Por item: os envelopes `summary` e `body` (`{iv, ciphertext, auth_tag}`), a flag `protected`, a `version` e as datas.
-- Por pasta: o envelope do nome, a `version` e as datas.
+- Por pasta: um envelope com o nome e a pasta-mãe, a `version` e as datas.
 - Ele também consegue inferir a quantidade de itens e de pastas e o tamanho aproximado de cada um.
 
-O servidor **não vê** senhas, a chave de recuperação, títulos, usuários, URLs (com uma exceção: ver "Ícones de sites"), senhas guardadas, notas, conteúdo, nomes de pasta ou **quais itens estão em cada pasta**. A pasta de um item é o campo `folderId` dentro do resumo cifrado. A tabela de itens não tem coluna de pasta.
+O servidor **não vê** senhas, a chave de recuperação, títulos, usuários, URLs (com uma exceção: ver "Ícones de sites"), senhas guardadas, notas, conteúdo, nomes de pasta, **quais itens estão em cada pasta** ou **qual pasta está dentro de qual**. A pasta de um item é o campo `folderId` dentro do resumo cifrado. A tabela de itens não tem coluna de pasta.
+
+A pasta-mãe vai no mesmo envelope do nome: o texto cifrado é `nome` no nível principal, ou `nome\nid-da-pasta-mãe` numa subpasta. O envelope cresce sempre o mesmo tanto (37 bytes) quando a pasta entra em outra, então o servidor consegue perceber que ela virou subpasta, mas não de qual. Como ele não vê a árvore, quem a valida é o navegador: pasta cuja mãe foi apagada ou não decifra aparece no nível principal, e um ciclo (duas abas movendo A para B e B para A) também, sem sumir com nenhuma pasta.
 
 ## O que o servidor garante
 
 - **Só cookie.** `get_current_web_user` responde 403 a qualquer request com header `Authorization` (sessões da CLI, API keys `cek_`, tokens de CI) e só aceita o cookie httpOnly `session_token`.
 - **Isolamento.** Todo acesso é filtrado pelo usuário da sessão. Um item de outro usuário responde 404.
 - **Concorrência otimista.** Todo PUT leva `expected_version`, e o UPDATE é condicional. Uma aba com versão velha recebe 409 e recarrega, sem sobrescrever.
-- **Limites de tamanho.** KDF fixo `PBKDF2-SHA256` com 600.000 a 10.000.000 iterações; `iv` com 16 e `auth_tag` com 24 caracteres; resumo e chaves até 4.096 caracteres; corpo até 65.536; nome de pasta até 1.024.
+- **Limites de tamanho.** KDF fixo `PBKDF2-SHA256` com 600.000 a 10.000.000 iterações; `iv` com 16 e `auth_tag` com 24 caracteres; resumo e chaves até 4.096 caracteres; corpo até 65.536; envelope da pasta (nome e pasta-mãe) até 1.024.
 - **Limites por plano** (`apps/api/app/plans.py`). O plano gratuito permite 120 itens e 10 pastas; os planos `pro`, `max` e `unlimited` não têm limite no cofre. Quem não tem plano próprio (`users.plan` vazio) fica no `DEFAULT_PLAN` do servidor, que por padrão é `free`. Um valor desconhecido em `users.plan` vale como `free`. Passar do limite ao criar responde 402. Baixar um limite não apaga nada: quem já tem mais continua lendo, editando e apagando.
 - **Apagar a conta apaga o cofre** (`AuthService.delete_account`).
 
@@ -67,6 +69,7 @@ O servidor **não vê** senhas, a chave de recuperação, títulos, usuários, U
 - **Sessão web roubada: substituição da config.** Quem roubar uma sessão web também pode **substituir a config** com `PUT /api/v1/personal-vault/config`. Ele não lê nada, mas deixa o dono sem acesso aos próprios dados, ou seja, é negação de serviço. Pedir reautenticação ou mandar e-mail de aviso na troca da config fica para depois.
 - **Limites do plano.** São checados com count + insert. Duas criações simultâneas podem passar do limite por um item ou uma pasta.
 - **Aba antiga durante o deploy das pastas.** Um web de antes das pastas não conhece `folderId`: editar um item numa aba aberta antes do deploy refaz o resumo sem a pasta, e o item volta para "Sem pasta". Não perde dado.
+- **Aba antiga durante o deploy das subpastas.** Um web de antes das subpastas mostra o id da pasta-mãe colado no nome. Renomear a pasta nessa aba grava o nome assim e a devolve ao nível principal; depois de recarregar, é preciso corrigir o nome e mover de novo. Voltar o web para uma versão anterior tem o mesmo efeito. Nenhum item se perde.
 - **Cache em memória.** O cliente HTTP guarda as respostas GET (cifradas) por até 15 segundos.
 - **Rollback não é detectado.** O servidor pode devolver uma versão antiga de um item (com a `version` antiga). A AAD amarra o envelope ao item, não à versão; detectar isso exigiria guardar estado no cliente.
 

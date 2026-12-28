@@ -7,14 +7,18 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input"
 import { ApiError } from "@/lib/api/client"
 import { createPersonalVaultFolder, isPlanLimitError, updatePersonalVaultFolder } from "@/lib/api/personal-vault"
-import { encryptFolderName } from "@/lib/personal-vault/crypto"
-import type { DecryptedFolder } from "./folder-column"
+import { encryptFolder } from "@/lib/personal-vault/crypto"
+import type { DecryptedFolder } from "./folder-tree"
+import { FolderSelect } from "./vault-item-dialog"
 
 const MAX_NAME = 100
 
 interface Props {
-  /** `undefined` = closed, `null` = new folder, a folder = rename it */
+  /** `undefined` = closed, `null` = new folder, a folder = rename or move it */
   folder: DecryptedFolder | null | undefined
+  folders: DecryptedFolder[]
+  /** Folder a new folder starts inside (the one selected in the list). */
+  defaultParentId?: string
   vaultKey: CryptoKey
   onClose: () => void
   onSaved: () => void
@@ -34,13 +38,17 @@ export function FolderDialog({ folder, ...rest }: Props) {
   )
 }
 
-function FolderForm({ folder, vaultKey, onSaved, onStale, onLimit }: Omit<Props, "folder"> & { folder: DecryptedFolder | null }) {
+function FolderForm({ folder, folders, defaultParentId, vaultKey, onSaved, onStale, onLimit }: Omit<Props, "folder"> & { folder: DecryptedFolder | null }) {
   const t = useTranslations("vault")
   const [name, setName] = useState(folder?.name ?? "")
+  const [parentId, setParentId] = useState((folder ? folder.ancestors.at(-1)?.folder.id : defaultParentId) ?? "")
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   // Minted here so the name envelope can be bound to it (AES-GCM AAD) before upload.
   const [folderId] = useState(() => folder?.folder.id ?? crypto.randomUUID())
+
+  // A folder cannot go inside itself or anything below it.
+  const parents = folders.filter((option) => ![...option.ancestors, option].some((f) => f.folder.id === folderId))
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -52,7 +60,7 @@ function FolderForm({ folder, vaultKey, onSaved, onStale, onLimit }: Omit<Props,
     // True once this save targets a copy that already exists on the server.
     let existing = folder !== null
     try {
-      const sealed = await encryptFolderName(folderId, trimmed, vaultKey)
+      const sealed = await encryptFolder(folderId, { name: trimmed, parentId: parentId || undefined }, vaultKey)
       if (folder) {
         await updatePersonalVaultFolder(folderId, sealed, folder.folder.version)
       } else {
@@ -81,6 +89,14 @@ function FolderForm({ folder, vaultKey, onSaved, onStale, onLimit }: Omit<Props,
       </DialogHeader>
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <Input label={t("folderDialog.name")} value={name} onChange={(event) => setName(event.target.value)} autoFocus />
+        <FolderSelect
+          id="vault-folder-parent"
+          label={t("folderDialog.parent")}
+          noneLabel={t("folderDialog.parentNone")}
+          folders={parents}
+          value={parentId}
+          onChange={setParentId}
+        />
         {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
         <DialogFooter>
           <Button type="submit" loading={busy}>

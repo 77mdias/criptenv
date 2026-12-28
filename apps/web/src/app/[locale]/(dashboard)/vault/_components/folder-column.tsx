@@ -1,18 +1,13 @@
 "use client"
 
+import type { CSSProperties } from "react"
 import { useTranslations } from "next-intl"
 import { Folder, FolderOpen, FolderPlus, Inbox, Layers, type LucideIcon } from "lucide-react"
-import type { PersonalVaultFolder } from "@/lib/api/personal-vault"
 import { cn } from "@/lib/utils"
+import type { DecryptedFolder } from "./folder-tree"
 
 /** "all", "none" (no folder, or a folder that no longer exists) or a folder id. */
 export type FolderSelection = "all" | "none" | string
-
-export interface DecryptedFolder {
-  folder: PersonalVaultFolder
-  /** null = the name envelope does not decrypt (corrupt or tampered). */
-  name: string | null
-}
 
 interface Props {
   folders: DecryptedFolder[]
@@ -24,23 +19,29 @@ interface Props {
   usage: string | null
 }
 
+// Deeper levels stop indenting so the rail always has room for the name.
+const MAX_INDENT = 4
+
 const ROW =
   "flex h-8 shrink-0 items-center gap-2.5 rounded-md px-2.5 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-(--accent) md:w-full"
 
 export function FolderColumn({ folders, counts, selected, onSelect, onNew, newDisabled, usage }: Props) {
   const t = useTranslations("vault")
 
-  const entry = (value: FolderSelection, label: string, icon: LucideIcon) => {
+  const entry = (value: FolderSelection, label: string, icon: LucideIcon, ancestors: DecryptedFolder[] = []) => {
     const active = selected === value
     const Icon = icon
+    const above = ancestors.map(({ name }) => `${name} / `).join("")
     return (
       <button
         key={value}
         type="button"
         aria-pressed={active}
-        aria-label={t("folders.entry", { name: label, count: counts[value] ?? 0 })}
+        aria-label={t("folders.entry", { name: above + label, count: counts[value] ?? 0 })}
+        style={{ "--indent": Math.min(ancestors.length, MAX_INDENT) } as CSSProperties}
         className={cn(
           ROW,
+          "md:pl-[calc(0.625rem+var(--indent)*0.875rem)]",
           active
             ? "bg-(--text-primary)/10 font-medium text-(--text-primary)"
             : "text-(--text-secondary) hover:bg-(--text-primary)/5 hover:text-(--text-primary)",
@@ -48,7 +49,11 @@ export function FolderColumn({ folders, counts, selected, onSelect, onNew, newDi
         onClick={() => onSelect(value)}
       >
         <Icon aria-hidden className={cn("h-4 w-4 shrink-0", active ? "text-(--text-primary)" : "text-(--text-muted)")} />
-        <span className="truncate">{label}</span>
+        <span className="truncate">
+          {/* Phones have no room to indent, so the row spells out the path. */}
+          {above && <span className="text-(--text-muted) md:hidden">{above}</span>}
+          {label}
+        </span>
         <span aria-hidden className="ml-auto pl-3 font-mono text-xs tabular-nums text-(--text-muted)">
           {counts[value] ?? 0}
         </span>
@@ -67,8 +72,8 @@ export function FolderColumn({ folders, counts, selected, onSelect, onNew, newDi
           <p className="hidden px-2.5 pt-5 pb-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-(--text-muted) md:block">
             {t("folders.title")}
           </p>
-          {folders.map(({ folder, name }) =>
-            entry(folder.id, name ?? t("folders.unreadable"), selected === folder.id ? FolderOpen : Folder),
+          {folders.map(({ folder, name, ancestors }) =>
+            entry(folder.id, name ?? t("folders.unreadable"), selected === folder.id ? FolderOpen : Folder, ancestors),
           )}
 
           <button
