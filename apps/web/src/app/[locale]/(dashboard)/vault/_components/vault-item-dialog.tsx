@@ -24,7 +24,7 @@ import {
   type PersonalVaultItemPlain,
 } from "@/lib/personal-vault/crypto"
 import type { DecryptedEntry } from "./vault-items"
-import type { DecryptedFolder } from "./folder-column"
+import { folderPath, type DecryptedFolder } from "./folder-tree"
 
 interface Props {
   /** `undefined` = closed, `null` = new item, an entry = edit it */
@@ -108,9 +108,11 @@ const textareaClass =
 const labelClass = "block text-xs font-bold text-(--text-muted) uppercase tracking-wider font-mono"
 
 /** "" = no folder. Unreadable folders are not offered. */
-export function FolderSelect({ id, label, folders, value, onChange }: {
+export function FolderSelect({ id, label, noneLabel, folders, value, onChange }: {
   id: string
   label: string
+  /** Names the "" option; "no folder" when omitted. */
+  noneLabel?: string
   folders: DecryptedFolder[]
   value: string
   onChange: (value: string) => void
@@ -126,8 +128,11 @@ export function FolderSelect({ id, label, folders, value, onChange }: {
         value={value}
         onValueChange={onChange}
         options={[
-          { value: "", label: t("folders.none") },
-          ...folders.flatMap(({ folder, name }) => (name === null ? [] : [{ value: folder.id, label: name }])),
+          { value: "", label: noneLabel ?? t("folders.none") },
+          ...folders.flatMap((entry) => {
+            const path = folderPath(entry)
+            return path === null ? [] : [{ value: entry.folder.id, label: path }]
+          }),
         ]}
       />
     </div>

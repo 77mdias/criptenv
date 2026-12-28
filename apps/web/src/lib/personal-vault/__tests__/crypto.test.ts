@@ -2,11 +2,11 @@ import { encrypt } from "@/lib/crypto"
 import {
   createPersonalVault,
   decodeRecoveryKey,
-  decryptFolderName,
+  decryptFolder,
   decryptItem,
   decryptSummary,
   encodeRecoveryKey,
-  encryptFolderName,
+  encryptFolder,
   encryptItem,
   PERSONAL_VAULT_ITERATIONS,
   recoverVault,
@@ -250,20 +250,34 @@ describe("personal vault crypto", () => {
   describe("folders", () => {
     it("folder name round-trips", async () => {
       const { vaultKey } = await createPersonalVault(MASTER, EXTRA, ITER)
-      const sealed = await encryptFolderName(ID_A, "Trabalho", vaultKey)
+      const sealed = await encryptFolder(ID_A, { name: "Trabalho" }, vaultKey)
       expect(sealed.ciphertext).not.toContain("Trabalho")
-      expect(await decryptFolderName(ID_A, sealed, vaultKey)).toBe("Trabalho")
+      expect(await decryptFolder(ID_A, sealed, vaultKey)).toEqual({ name: "Trabalho" })
+    })
+
+    it("opens folders saved before subfolders existed, whose envelope is just the name", async () => {
+      const { vaultKey } = await createPersonalVault(MASTER, EXTRA, ITER)
+      const { iv, ciphertext, authTag } = await encrypt("Trabalho", vaultKey, `criptenv:pv1:folder:${ID_A}:name`)
+      expect(await decryptFolder(ID_A, { iv, ciphertext, auth_tag: authTag }, vaultKey)).toEqual({ name: "Trabalho" })
+    })
+
+    it("a subfolder keeps its parent, within the API's size limit", async () => {
+      const { vaultKey } = await createPersonalVault(MASTER, EXTRA, ITER)
+      const longest = { name: "€".repeat(100), parentId: ID_B }
+      const sealed = await encryptFolder(ID_A, longest, vaultKey)
+      expect(sealed.ciphertext.length).toBeLessThanOrEqual(1024)
+      expect(await decryptFolder(ID_A, sealed, vaultKey)).toEqual(longest)
     })
 
     it("folder name is bound to its id", async () => {
       const { vaultKey } = await createPersonalVault(MASTER, EXTRA, ITER)
-      const sealed = await encryptFolderName(ID_A, "Trabalho", vaultKey)
-      await expect(decryptFolderName(ID_B, sealed, vaultKey)).rejects.toMatchObject({ code: "DECRYPTION_FAILED" })
+      const sealed = await encryptFolder(ID_A, { name: "Trabalho" }, vaultKey)
+      await expect(decryptFolder(ID_B, sealed, vaultKey)).rejects.toMatchObject({ code: "DECRYPTION_FAILED" })
     })
 
     it("a folder name cannot pass as an item summary", async () => {
       const { vaultKey } = await createPersonalVault(MASTER, EXTRA, ITER)
-      const sealed = await encryptFolderName(ID_A, "Trabalho", vaultKey)
+      const sealed = await encryptFolder(ID_A, { name: "Trabalho" }, vaultKey)
       await expect(decryptSummary(ID_A, sealed, vaultKey)).rejects.toMatchObject({ code: "DECRYPTION_FAILED" })
     })
 

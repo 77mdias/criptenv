@@ -291,12 +291,21 @@ export async function decryptItem(
 
 // ─── Folders ────────────────────────────────────────────────────────────────
 
-export function encryptFolderName(id: string, name: string, vaultKey: CryptoKey): Promise<EncryptedField> {
-  return seal(name, vaultKey, AAD.folderName(id))
+/** parentId is sealed with the name, so the server never learns which folder is inside which. */
+export interface PersonalVaultFolderPlain {
+  name: string
+  parentId?: string
 }
 
-export function decryptFolderName(id: string, name: EncryptedField, vaultKey: CryptoKey): Promise<string> {
-  return open(name, vaultKey, AAD.folderName(id))
+// "name", or "name\nparentId" inside another folder. A name comes from a one-line input, so it never
+// holds a newline, and folders saved before subfolders existed read as top level.
+export function encryptFolder(id: string, folder: PersonalVaultFolderPlain, vaultKey: CryptoKey): Promise<EncryptedField> {
+  return seal(folder.parentId ? `${folder.name}\n${folder.parentId}` : folder.name, vaultKey, AAD.folderName(id))
+}
+
+export async function decryptFolder(id: string, envelope: EncryptedField, vaultKey: CryptoKey): Promise<PersonalVaultFolderPlain> {
+  const [name, parentId] = (await open(envelope, vaultKey, AAD.folderName(id))).split("\n")
+  return { name, parentId }
 }
 
 // ─── Internals ──────────────────────────────────────────────────────────────

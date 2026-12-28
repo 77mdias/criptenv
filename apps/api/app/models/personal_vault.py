@@ -46,8 +46,8 @@ class PersonalVaultItem(Base):
 
 
 class PersonalVaultFolder(Base):
-    """A user's folder. Only its name envelope is stored: which items sit in it lives
-    inside each item's encrypted summary (folderId), so the server never learns it."""
+    """A user's folder. Only one envelope is stored, holding its name and parent folder: which
+    items sit in it lives inside each item's encrypted summary (folderId), so the server never learns either."""
 
     __tablename__ = "personal_vault_folders"
 

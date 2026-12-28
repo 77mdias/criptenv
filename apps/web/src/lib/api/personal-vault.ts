@@ -71,7 +71,7 @@ export function deletePersonalVaultItem(id: string, twoFactorCode?: string): Pro
 
 export { isPlanLimitError } from "./client"
 
-// ─── Folders: the name is an envelope; which items are in a folder lives in each item's summary.
+// ─── Folders: name and parent are one envelope; which items are in a folder lives in each item's summary.
 
 export interface PersonalVaultFolder {
   id: string

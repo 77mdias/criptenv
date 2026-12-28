@@ -34,8 +34,8 @@ jest.mock("@/lib/personal-vault/crypto", () => ({
   unlockProtectedKey: jest.fn(),
   rewrapMaster: jest.fn(),
   rewrapExtra: jest.fn(),
-  encryptFolderName: jest.fn(),
-  decryptFolderName: jest.fn(),
+  encryptFolder: jest.fn(),
+  decryptFolder: jest.fn(),
   resealSummary: jest.fn(),
 }))
 
@@ -85,6 +85,7 @@ function renderItems(
   {
     folders = [] as ReturnType<typeof folder>[],
     names = {} as Record<string, string>,
+    parents = {} as Record<string, string>,
     summaries = SUMMARIES,
     plan = Promise.resolve(FREE) as Promise<Plan>,
   } = {},
@@ -93,9 +94,9 @@ function renderItems(
   mocked(api.listPersonalVaultFolders).mockResolvedValue(folders)
   mocked(meApi.plan).mockReturnValue(plan)
   mocked(vaultCrypto.decryptSummary).mockImplementation(async (id) => summaries[id])
-  mocked(vaultCrypto.decryptFolderName).mockImplementation(async (id) => {
+  mocked(vaultCrypto.decryptFolder).mockImplementation(async (id) => {
     if (!(id in names)) throw new CryptoError("bad", "DECRYPTION_FAILED")
-    return names[id]
+    return { name: names[id], parentId: parents[id] }
   })
   renderWithIntl(
     <PersonalVaultSessionProvider>
@@ -616,7 +617,7 @@ describe("folders", () => {
   })
 
   it("creates a folder with an encrypted name", async () => {
-    mocked(vaultCrypto.encryptFolderName).mockResolvedValue(envelope)
+    mocked(vaultCrypto.encryptFolder).mockResolvedValue(envelope)
     mocked(api.createPersonalVaultFolder).mockResolvedValue(folder("new"))
     await renderItems()
     fireEvent.click(column().getByRole("button", { name: "Nova pasta" }))
@@ -625,9 +626,9 @@ describe("folders", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Salvar" }))
 
     await waitFor(() => expect(api.createPersonalVaultFolder).toHaveBeenCalledTimes(1))
-    const [id, name, key] = mocked(vaultCrypto.encryptFolderName).mock.calls[0]
+    const [id, plain, key] = mocked(vaultCrypto.encryptFolder).mock.calls[0]
     expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
-    expect([name, key]).toEqual(["Trabalho", KEY])
+    expect([plain, key]).toEqual([{ name: "Trabalho" }, KEY])
     expect(api.createPersonalVaultFolder).toHaveBeenCalledWith({ id, name: envelope })
     await waitFor(() => expect(api.listPersonalVaultFolders).toHaveBeenCalledTimes(2))
   })
@@ -642,32 +643,102 @@ describe("folders", () => {
     type("Nome", "x".repeat(101), dialog)
     fireEvent.click(within(dialog).getByRole("button", { name: "Salvar" }))
     expect(await within(dialog).findByText("Use até 100 caracteres.")).toBeInTheDocument()
-    expect(vaultCrypto.encryptFolderName).not.toHaveBeenCalled()
+    expect(vaultCrypto.encryptFolder).not.toHaveBeenCalled()
     expect(api.createPersonalVaultFolder).not.toHaveBeenCalled()
   })
 
   it("renames and deletes the selected folder without touching items", async () => {
-    mocked(vaultCrypto.encryptFolderName).mockResolvedValue(envelope)
+    mocked(vaultCrypto.encryptFolder).mockResolvedValue(envelope)
     mocked(api.updatePersonalVaultFolder).mockResolvedValue(folder("f1", 2))
     mocked(api.deletePersonalVaultFolder).mockResolvedValue(undefined)
     await renderItems(undefined, { ...TWO, summaries: IN_FOLDERS })
 
     fireEvent.click(column().getByRole("button", { name: "Trabalho, 2 itens" }))
-    fireEvent.click(screen.getByRole("button", { name: "Renomear Trabalho" }))
+    fireEvent.click(screen.getByRole("button", { name: "Renomear ou mover Trabalho" }))
     const dialog = await screen.findByRole("dialog")
     expect(within(dialog).getByLabelText("Nome")).toHaveValue("Trabalho")
     type("Nome", "Clientes", dialog)
     fireEvent.click(within(dialog).getByRole("button", { name: "Salvar" }))
     await waitFor(() => expect(api.updatePersonalVaultFolder).toHaveBeenCalledWith("f1", envelope, 1))
-    expect(vaultCrypto.encryptFolderName).toHaveBeenCalledWith("f1", "Clientes", KEY)
+    expect(vaultCrypto.encryptFolder).toHaveBeenCalledWith("f1", { name: "Clientes" }, KEY)
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
 
     fireEvent.click(screen.getByRole("button", { name: "Apagar Trabalho" }))
-    expect(await screen.findByText('A pasta "Trabalho" vai ser apagada. Os itens dela vão para Sem pasta.')).toBeInTheDocument()
+    expect(await screen.findByText('A pasta "Trabalho" vai ser apagada. Os itens dela vão para Sem pasta e as subpastas, para o nível principal.')).toBeInTheDocument()
     await confirmDelete()
     await waitFor(() => expect(api.deletePersonalVaultFolder).toHaveBeenCalledWith("f1"))
     expect(await screen.findByRole("heading", { name: "Todas" })).toBeInTheDocument()
     expect(api.updatePersonalVaultItem).not.toHaveBeenCalled()
+  })
+
+  // Trabalho > Clientes > Acme, and Pessoal.
+  const NESTED = {
+    folders: [folder("f1"), folder("f2"), folder("f3"), folder("f4")],
+    names: { f1: "Trabalho", f2: "Pessoal", f3: "Clientes", f4: "Acme" },
+    parents: { f3: "f1", f4: "f3" },
+    summaries: { ...IN_FOLDERS, i3: { ...SUMMARIES.i3, folderId: "f3" } },
+  }
+
+  it("shows subfolders by path, each with only its own items", async () => {
+    await renderItems(undefined, NESTED)
+    const names = column().getAllByRole("button").map((b) => b.getAttribute("aria-label"))
+    expect(names.slice(2, 6)).toEqual([
+      "Pessoal, 1 item", "Trabalho, 1 item", "Trabalho / Clientes, 1 item", "Trabalho / Clientes / Acme, 0 itens",
+    ])
+    fireEvent.click(column().getByRole("button", { name: "Trabalho / Clientes, 1 item" }))
+    expect(screen.getByRole("heading", { name: "Trabalho / Clientes" })).toBeInTheDocument()
+    expect(screen.getByText("Wi-Fi")).toBeInTheDocument()
+    expect(screen.queryByText("Instagram")).not.toBeInTheDocument()
+  })
+
+  it("a new folder starts inside the selected one", async () => {
+    mocked(vaultCrypto.encryptFolder).mockResolvedValue(envelope)
+    mocked(api.createPersonalVaultFolder).mockResolvedValue(folder("new"))
+    await renderItems(undefined, NESTED)
+    fireEvent.click(column().getByRole("button", { name: "Trabalho, 1 item" }))
+    fireEvent.click(column().getByRole("button", { name: "Nova pasta" }))
+    const dialog = await screen.findByRole("dialog")
+    type("Nome", "Bancos", dialog)
+    fireEvent.click(within(dialog).getByRole("button", { name: "Salvar" }))
+    await waitFor(() => expect(api.createPersonalVaultFolder).toHaveBeenCalledTimes(1))
+    expect(mocked(vaultCrypto.encryptFolder).mock.calls[0][1]).toEqual({ name: "Bancos", parentId: "f1" })
+  })
+
+  it("moves a folder, never into itself or its own subfolders", async () => {
+    mocked(vaultCrypto.encryptFolder).mockResolvedValue(envelope)
+    mocked(api.updatePersonalVaultFolder).mockResolvedValue(folder("f3", 2))
+    await renderItems(undefined, NESTED)
+    fireEvent.click(column().getByRole("button", { name: "Trabalho / Clientes, 1 item" }))
+    fireEvent.click(screen.getByRole("button", { name: "Renomear ou mover Trabalho / Clientes" }))
+    const dialog = await screen.findByRole("dialog")
+    expect(within(dialog).getByLabelText("Dentro de")).toHaveTextContent("Trabalho")
+    fireEvent.click(within(dialog).getByLabelText("Dentro de"))
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Nenhuma (nível principal)", "Pessoal", "Trabalho"])
+    fireEvent.click(screen.getByRole("option", { name: "Pessoal" }))
+    fireEvent.click(within(dialog).getByRole("button", { name: "Salvar" }))
+    await waitFor(() => expect(api.updatePersonalVaultFolder).toHaveBeenCalledWith("f3", envelope, 1))
+    expect(vaultCrypto.encryptFolder).toHaveBeenCalledWith("f3", { name: "Clientes", parentId: "f2" }, KEY)
+    expect(api.updatePersonalVaultItem).not.toHaveBeenCalled()
+  })
+
+  it("renaming a subfolder keeps its parent; the top level drops it", async () => {
+    mocked(vaultCrypto.encryptFolder).mockResolvedValue(envelope)
+    mocked(api.updatePersonalVaultFolder).mockResolvedValue(folder("f3", 2))
+    await renderItems(undefined, NESTED)
+    fireEvent.click(column().getByRole("button", { name: "Trabalho / Clientes, 1 item" }))
+
+    fireEvent.click(screen.getByRole("button", { name: "Renomear ou mover Trabalho / Clientes" }))
+    let dialog = await screen.findByRole("dialog")
+    type("Nome", "Contas", dialog)
+    fireEvent.click(within(dialog).getByRole("button", { name: "Salvar" }))
+    await waitFor(() => expect(vaultCrypto.encryptFolder).toHaveBeenLastCalledWith("f3", { name: "Contas", parentId: "f1" }, KEY))
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+
+    fireEvent.click(screen.getByRole("button", { name: "Renomear ou mover Trabalho / Clientes" }))
+    dialog = await screen.findByRole("dialog")
+    choose("Dentro de", "Nenhuma (nível principal)", dialog)
+    fireEvent.click(within(dialog).getByRole("button", { name: "Salvar" }))
+    await waitFor(() => expect(vaultCrypto.encryptFolder).toHaveBeenLastCalledWith("f3", { name: "Clientes" }, KEY))
   })
 
   it("an unreadable folder can only be deleted", async () => {
@@ -700,7 +771,7 @@ describe("folders", () => {
   })
 
   it("a 402 from the server shows the limit notice", async () => {
-    mocked(vaultCrypto.encryptFolderName).mockResolvedValue(envelope)
+    mocked(vaultCrypto.encryptFolder).mockResolvedValue(envelope)
     mocked(api.createPersonalVaultFolder).mockRejectedValue(new ApiError("Plan limit reached", 402, null))
     await renderItems()
     fireEvent.click(column().getByRole("button", { name: "Nova pasta" }))

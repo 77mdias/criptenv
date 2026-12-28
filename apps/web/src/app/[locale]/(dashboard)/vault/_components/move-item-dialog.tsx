@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { ApiError } from "@/lib/api/client"
 import { updatePersonalVaultItem } from "@/lib/api/personal-vault"
 import { resealSummary, type ItemSummary } from "@/lib/personal-vault/crypto"
-import type { DecryptedFolder } from "./folder-column"
+import type { DecryptedFolder } from "./folder-tree"
 import { FolderSelect } from "./vault-item-dialog"
 import type { DecryptedEntry } from "./vault-items"
 

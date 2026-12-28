@@ -205,4 +205,26 @@ describe("personal vault", () => {
     cy.get('button[aria-label="Revelar Chave"]').click()
     cy.contains("abc-123", { timeout: CRYPTO_TIMEOUT }).should("be.visible")
   })
+
+  it("creates a folder inside another and moves it out", () => {
+    const folderButton = (path: string) =>
+      cy.get(`nav[aria-label="Pastas"] button[aria-label^="${path},"]`, { timeout: 15000 })
+    createVault()
+
+    cy.contains("button", "Nova pasta", { timeout: 15000 }).click()
+    inputByLabel("Nome").type("Trabalho")
+    cy.contains("button", "Salvar").click()
+    folderButton("Trabalho").click()
+
+    // A new folder starts inside the selected one.
+    cy.contains("button", "Nova pasta").click()
+    inputByLabel("Nome").type("Clientes")
+    cy.contains("button", "Salvar").click()
+    folderButton("Trabalho / Clientes").click()
+
+    cy.get('button[aria-label="Renomear ou mover Trabalho / Clientes"]').click()
+    pick("#vault-folder-parent", "Nenhuma (nível principal)")
+    cy.contains("button", "Salvar").click()
+    folderButton("Clientes").should("be.visible")
+  })
 })
