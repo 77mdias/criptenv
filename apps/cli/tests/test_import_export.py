@@ -151,3 +151,5 @@ def test_env_file_keeps_carriage_returns_in_values_but_not_line_endings(tmp_path
     path = tmp_path / "windows.env"
     path.write_bytes(b"A=1\r\nB='x\ry'\r\n")
     assert _parse_env_file(str(path)) == [("A", "1"), ("B", "x\ry")]
+    path.write_bytes(b"A=1\rB=2\r")
+    assert _parse_env_file(str(path)) == [("A", "1"), ("B", "2")]

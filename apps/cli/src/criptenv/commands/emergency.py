@@ -58,6 +58,8 @@ def emergency_export(env_name: str, project: str | None, output: str, recipients
     age = _age()
     if os.path.lexists(output):
         raise click.ClickException(f"{output} already exists. Choose another name.")
+    if not os.path.isdir(os.path.dirname(output) or "."):
+        raise click.ClickException(f"The directory of {output} does not exist.")
 
     entries = export_entries_remote(env_name, project, offline=offline)
     if not entries:
@@ -82,7 +84,10 @@ def emergency_export(env_name: str, project: str | None, output: str, recipients
         command += [arg for recipient in recipients for arg in ("--recipient", recipient)]
     else:
         command.append("--passphrase")  # asked by age on the terminal: it never goes through this process
-    fd = os.open(output, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    try:
+        fd = os.open(output, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except OSError as exc:
+        raise click.ClickException(f"Could not create {output}: {exc.strerror}.") from exc
     try:
         with os.fdopen(fd, "wb") as file:
             subprocess.run(command, input=content.encode(), stdout=file, check=True)
@@ -91,7 +96,8 @@ def emergency_export(env_name: str, project: str | None, output: str, recipients
         if isinstance(exc, subprocess.CalledProcessError):
             raise click.ClickException("age did not encrypt the file. Nothing was written.") from exc
         raise
-    click.echo(f"✓ Wrote {output}. Test it now: age -d {output} | grep -c =", err=True)
+    identity = "-i <private key file> " if recipients else ""
+    click.echo(f"✓ Wrote {output}. Test it now: age -d {identity}{output} | grep -c =", err=True)
 
 
 # Options only before FILE: whatever comes after it belongs to the app, with or without `--`.

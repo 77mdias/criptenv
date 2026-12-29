@@ -360,7 +360,9 @@ def _parse_env_file(filepath: str) -> list[tuple[str, str]]:
         try:
             # newline="": a carriage return inside a quoted value is part of the value.
             with open(filepath, "r", encoding=encoding, newline="") as f:
-                return _parse_env_text(f.read())
+                text = f.read()
+                # A file with no other line ending uses the carriage return itself (old Mac).
+                return _parse_env_text(text if "\n" in text else text.replace("\r", "\n"))
         except UnicodeDecodeError:
             continue
     return []

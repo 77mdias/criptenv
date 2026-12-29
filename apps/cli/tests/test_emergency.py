@@ -137,6 +137,18 @@ def test_failures_leave_nothing_behind_and_start_nothing(tmp_path, key):
 
 
 @needs_age
+def test_an_output_that_cannot_be_created_is_a_clean_error(tmp_path, key):
+    folder = tmp_path / "locked"
+    folder.mkdir(mode=0o500)
+    for target in (tmp_path / "missing" / "x.age", folder / "x.age"):
+        with patch(EXPORT, return_value=SECRETS):
+            args = ["emergency", "export", "-e", "production", "-o", str(target), "-r", key[1]]
+            result = CliRunner().invoke(main, args, input="y\n")
+        if os.geteuid() != 0:  # root writes anywhere
+            assert result.exit_code == 1 and isinstance(result.exception, SystemExit), result.output
+
+
+@needs_age
 def test_refuses_what_a_dotenv_cannot_hold(tmp_path, key):
     result, out = export(tmp_path, "-r", key[1], secrets={"#CHAVE": "FICTICIO"})
     assert result.exit_code == 1 and not out.exists() and "FICTICIO" not in result.output

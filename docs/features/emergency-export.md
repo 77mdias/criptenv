@@ -29,7 +29,7 @@ criptenv emergency export -p <id> -e production -o producao.env.age             
 criptenv emergency export -p <id> -e production -o producao.env.age -r age1...    # chave pública
 ```
 
-**4. Teste na hora:** `age -d producao.env.age | grep -c =` conta as variáveis sem mostrar os valores.
+**4. Teste na hora:** `age -d producao.env.age | grep -c =` conta as variáveis sem mostrar os valores. Com chave pública, `age -d -i emergencia.key producao.env.age | grep -c =`.
 
 **5. Guarde o arquivo e a senha (ou a chave) em lugares diferentes,** os dois fora da VPS. Nunca por e-mail ou chat.
 
@@ -72,11 +72,15 @@ criptenv emergency run -i emergencia.key producao.env.age -- node server.js
 
 ### Colocar de volta no CriptEnv
 
-Com o servidor de pé (ou num projeto novo, se a senha do cofre se perdeu):
+Com o servidor de pé (ou num projeto novo, se a senha do cofre se perdeu), depois de `criptenv login`. A entrada do comando é o arquivo, então a senha do cofre vai por variável, digitada sem aparecer:
 
 ```bash
+printf 'Senha do cofre: '; read -rs CRIPTENV_VAULT_PASSWORD; export CRIPTENV_VAULT_PASSWORD
 age -d producao.env.age | criptenv import /dev/stdin -e production -p <id>
+unset CRIPTENV_VAULT_PASSWORD
 ```
+
+Com chave pública, acrescente `-i emergencia.key` ao `age -d`.
 
 ## Depois da emergência
 
