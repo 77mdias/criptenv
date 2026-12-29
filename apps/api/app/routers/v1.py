@@ -4,9 +4,14 @@ Implements /api/v1/ prefix for all endpoints as per M3.4 specification.
 All endpoints are versioned for backwards compatibility.
 """
 
+import logging
+
 from fastapi import APIRouter, Request
+from fastapi.responses import JSONResponse
 
 from app.routers.api_keys import router as api_keys_router  # M3.4
+
+logger = logging.getLogger(__name__)
 
 API_VERSION = "1.0"
 API_PREFIX = "/api/v1"
@@ -24,7 +29,7 @@ async def v1_health_check():
 
 @v1_router.get("/health/ready", tags=["Health"])
 async def v1_readiness_check(request: Request):
-    """Readiness check with database status."""
+    """Readiness check with database status: 503 without the database, so a monitor can alert on it."""
     from app.database import engine
     from sqlalchemy import text
     
@@ -33,12 +38,12 @@ async def v1_readiness_check(request: Request):
             await conn.execute(text("SELECT 1"))
         return {"status": "ready", "database": "connected", "version": API_VERSION}
     except Exception as e:
-        return {
-            "status": "not ready",
-            "database": "disconnected",
-            "version": API_VERSION,
-            "error": str(e)
-        }
+        # Logged, not returned: the text can name the database host.
+        logger.error(f"Readiness check failed: {e}")
+        return JSONResponse(
+            status_code=503,
+            content={"status": "not ready", "database": "disconnected", "version": API_VERSION},
+        )
 
 
 # Most routers already include the /api/v1 prefix and are mounted directly in

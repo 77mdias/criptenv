@@ -14,6 +14,7 @@ from criptenv.commands.sync import push_command, pull_command
 from criptenv.commands.environments import env_group
 from criptenv.commands.projects import projects_group
 from criptenv.commands.doctor import doctor_command
+from criptenv.commands.emergency import emergency_group
 from criptenv.commands.import_export import import_command, export_command
 from criptenv.commands.run_diff import run_command, diff_command
 from criptenv.commands.ci import ci_group
@@ -60,6 +61,7 @@ main.add_command(export_command)
 main.add_command(run_command)
 main.add_command(diff_command)
 main.add_command(cache_group)  # Encrypted offline cache
+main.add_command(emergency_group)  # Break-glass export
 main.add_command(ci_group)
 main.add_command(rotation_group)  # M3.5: Rotation group
 main.add_command(secrets_group)  # M3.5: Extended secrets commands

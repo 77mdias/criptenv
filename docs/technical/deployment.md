@@ -108,7 +108,8 @@ Then manually verify signup/signin, OAuth callback, project list, and a vault pu
 
 - Confirm the current VPS database revision with `make db-current` or `alembic current` on the target environment.
 - Validate login/signup, OAuth callback, project list, and vault push/pull through the Workers frontend during a controlled production smoke test.
-- Add VPS operations baseline: tested backups/restores, firewall review, OS patch cadence, tunnel monitoring, log rotation, and uptime monitoring.
+- Configure and schedule `deploy/vps/backup.sh` on the VPS, and point an external monitor at `/health/ready` (scripts and steps in `deploy/vps/README.md`).
+- Add VPS operations baseline: firewall review, OS patch cadence, and log rotation.
 
 ---
 

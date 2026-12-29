@@ -292,6 +292,20 @@ criptenv integrations sync --provider render --env production --direction pull`,
 criptenv cache clear -e production -p <project-id>`,
       },
       {
+        key: 'emergencyExport',
+        name: 'criptenv emergency export',
+        params: [['--env, -e', 'string', true], ['--output, -o', 'string', true], ['--project, -p', 'string', false], ['--recipient, -r', 'string', false], ['--offline', 'boolean', false]],
+        code: `criptenv emergency export -e production -o production.env.age
+criptenv emergency export -e production -o production.env.age -r age1...`,
+      },
+      {
+        key: 'emergencyRun',
+        name: 'criptenv emergency run',
+        params: [['FILE', 'string', true], ['--identity, -i', 'string', false]],
+        code: `criptenv emergency run production.env.age -- node server.js
+criptenv emergency run -i key.txt production.env.age -- node server.js`,
+      },
+      {
         key: 'secretsExpire',
         name: 'criptenv secrets expire',
         params: [['KEY', 'string', true], ['--days, -d', 'int', true], ['--policy', 'string', false], ['--env, -e', 'string', false], ['--project, -p', 'string', false]],

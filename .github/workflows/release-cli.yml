@@ -30,6 +30,8 @@ jobs:
             echo "::error::tag ${GITHUB_REF_NAME} != pyproject version ${version}"
             exit 1
           fi
+      - name: Install age (emergency export tests)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq age
       - name: Run CLI tests
         run: make cli-test
       - name: Build sdist and wheel

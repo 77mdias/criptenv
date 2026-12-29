@@ -97,6 +97,9 @@ Se o ambiente for restrito, a chave precisa ter sido criada para ele. Instalaç�
 **E se o servidor do CriptEnv cair?**
 O app que já está rodando continua: os segredos são lidos só no start. Para um contêiner conseguir subir durante a queda, defina `CRIPTENV_CACHE_DIR` num volume persistente (CLI posterior à 0.2.5): a CLI guarda uma cópia cifrada da última leitura e a usa, com aviso, se o servidor não responder. O limite padrão é de 72 horas (`CRIPTENV_CACHE_MAX_AGE`); passou disso, o app não sobe, a não ser com `CRIPTENV_CACHE_STALE=warn`. Rode `criptenv cache refresh` a cada poucas horas para o cache não envelhecer. Em troca, um segredo revogado pode seguir valendo naquele host até ele falar com o servidor ou o limite vencer. Página: /docs/cli/configuration
 
+**E se eu precisar subir num host novo com o servidor fora?**
+Gere antes uma cópia de emergência: `criptenv emergency export -e production -o production.env.age` (precisa do programa `age`; pede confirmação e uma senha, ou use `-r <chave pública>`). Ela abre sem o CriptEnv: `criptenv emergency run production.env.age -- <comando>`. O arquivo não expira; guarde a senha em outro lugar e rotacione os segredos depois de usar. Página: /docs/cli/commands
+
 ## CI/CD
 
 **Como uso no GitHub Actions?**

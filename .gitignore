@@ -90,3 +90,5 @@ graphify-out/
 
 .claude-flow
 .swarm
+# Encrypted backups made by deploy/vps/backup.sh
+deploy/vps/backups/

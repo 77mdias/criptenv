@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+. "$(dirname "$0")/lib.sh"
 
 usage() {
   cat <<'EOF'
@@ -18,11 +19,6 @@ Required .env shape:
 EOF
 }
 
-fail() {
-  echo "ERROR: $*" >&2
-  exit 1
-}
-
 if [[ "${1:-}" != "--yes" ]]; then
   usage
   fail "Refusing to reset Postgres without --yes."
@@ -30,19 +26,6 @@ fi
 
 [[ -f docker-compose.yml ]] || fail "Run this from deploy/vps."
 [[ -f .env ]] || fail "Missing deploy/vps/.env."
-
-read_env_var() {
-  local key="$1"
-  local line
-  line="$(grep -E "^${key}=" .env | tail -n 1 || true)"
-  line="${line#*=}"
-  line="${line%$'\r'}"
-  line="${line%\"}"
-  line="${line#\"}"
-  line="${line%\'}"
-  line="${line#\'}"
-  printf '%s' "$line"
-}
 
 DB_USER="$(read_env_var DB_USER)"
 DB_PASSWORD="$(read_env_var DB_PASSWORD)"

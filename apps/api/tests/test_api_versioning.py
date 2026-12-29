@@ -129,6 +129,21 @@ async def test_v1_ready_endpoint(transport):
     assert "status" in data
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize("path", ["/health/ready", "/api/health/ready", "/api/v1/health/ready"])
+async def test_ready_is_503_without_the_database_and_hides_the_reason(transport, monkeypatch, path):
+    """A monitor alerts on the status code; the v1 route used to answer 200 with the raw exception."""
+    class DeadEngine:
+        def connect(self):
+            raise ConnectionRefusedError(111, "db-host:5432 refused")
+
+    monkeypatch.setattr("app.database.engine", DeadEngine())
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.get(path)
+    assert response.status_code == 503
+    assert response.json()["status"] == "not ready" and "db-host" not in response.text
+
+
 def _iter_route_paths(routes):
     """Yield effective paths across FastAPI versions.
 
