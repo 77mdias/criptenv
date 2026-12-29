@@ -355,37 +355,41 @@ def export_command(env_name: str | None, project: str | None, output: str | None
 
 def _parse_env_file(filepath: str) -> list[tuple[str, str]]:
     """Parse a .env file and return list of (key, value) tuples."""
-    entries = []
-
     # Try different encodings
     for encoding in ["utf-8", "latin-1"]:
         try:
-            with open(filepath, "r", encoding=encoding) as f:
-                for line in f:
-                    line = line.strip()
-
-                    # Skip empty lines and comments
-                    if not line or line.startswith("#"):
-                        continue
-
-                    # Parse KEY=VALUE
-                    if "=" in line:
-                        key, value = line.split("=", 1)
-                        key = key.strip()
-                        value = value.strip()
-
-                        # Remove surrounding quotes
-                        if len(value) >= 2 and value[0] == value[-1] and value[0] in ('"', "'"):
-                            quote, value = value[0], value[1:-1]
-                            if quote == '"':
-                                value = _unescape_double_quoted(value)
-
-                        if key:
-                            entries.append((key, value))
-            break  # Success, no need to try other encoding
+            # newline="": a carriage return inside a quoted value is part of the value.
+            with open(filepath, "r", encoding=encoding, newline="") as f:
+                return _parse_env_text(f.read())
         except UnicodeDecodeError:
             continue
+    return []
 
+
+def _parse_env_text(text: str) -> list[tuple[str, str]]:
+    """Parse the contents of a .env file and return list of (key, value) tuples."""
+    entries = []
+    for line in text.split("\n"):
+        line = line.strip()
+
+        # Skip empty lines and comments
+        if not line or line.startswith("#"):
+            continue
+
+        # Parse KEY=VALUE
+        if "=" in line:
+            key, value = line.split("=", 1)
+            key = key.strip()
+            value = value.strip()
+
+            # Remove surrounding quotes
+            if len(value) >= 2 and value[0] == value[-1] and value[0] in ('"', "'"):
+                quote, value = value[0], value[1:-1]
+                if quote == '"':
+                    value = _unescape_double_quoted(value)
+
+            if key:
+                entries.append((key, value))
     return entries
 
 

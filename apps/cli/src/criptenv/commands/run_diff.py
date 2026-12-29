@@ -94,6 +94,11 @@ def run_command(
     if not entries:
         click.echo("Warning: no secrets found for this environment.", err=True)
 
+    exec_with_secrets(command, entries)
+
+
+def exec_with_secrets(command: tuple[str, ...], entries: dict[str, str]) -> None:
+    """Become the command, with the secrets in its environment. Never returns."""
     # CriptEnv's own credentials must not leak into the app's environment.
     child_env = {k: v for k, v in os.environ.items() if k not in _CREDENTIAL_ENV_VARS}
     child_env.update(entries)

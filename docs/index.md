@@ -49,6 +49,7 @@
 - [In Progress](./features/in-progress.md) — Features being developed
 - [Backlog](./features/backlog.md) — Planned and future features
 - [Cache cifrado (offline)](./features/offline-cache.md) — Subir apps com o servidor fora do ar
+- [Exportação de emergência](./features/emergency-export.md) — Cópia cifrada que abre sem o CriptEnv
 
 ### Technical Documentation
 

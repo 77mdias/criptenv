@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### CLI: exportação de emergência — 2026-12-29
+
+- **`emergency export`** grava um ambiente num arquivo cifrado no formato aberto `age`, com senha ou chave pública, depois de uma confirmação. Substitui o `.env` em texto claro guardado para emergências. Exige o programa `age`.
+- **`emergency run`** sobe um comando com esse arquivo, sem falar com o servidor. O arquivo também abre só com `age -d`.
+- **`import`, `push` e `diff`:** um valor com retorno de carro (`\r`) entre aspas deixa de ser cortado na leitura do `.env`.
+- Procedimento, inclusive com Docker: `docs/features/emergency-export.md`.
+
 ### Servidor: backup cifrado, restauração testada e health confiável — 2026-12-29
 
 - **`deploy/vps/backup.sh`:** banco e configuração cifrados com chave pública (`age`), sem texto claro em disco, com retenção, envio para outro provedor (`rclone`) e ping de sucesso ou falha.

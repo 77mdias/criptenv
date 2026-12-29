@@ -1564,6 +1564,23 @@
             "0": "Só este ambiente",
             "1": "Só este projeto"
           }
+        },
+        "emergencyExport": {
+          "description": "Grava uma cópia do ambiente num arquivo cifrado no formato <code>age</code>, que abre sem o CriptEnv. Pede confirmação e exige o programa <code>age</code> instalado. O arquivo não expira: rotacione os segredos depois de usá-lo.",
+          "params": {
+            "0": "Ambiente de origem",
+            "1": "Arquivo novo de saída",
+            "2": "Projeto de origem",
+            "3": "Chave pública age1...; sem ela, o age pede uma senha",
+            "4": "Lê só o cache cifrado (CRIPTENV_CACHE_DIR)"
+          }
+        },
+        "emergencyRun": {
+          "description": "Executa um comando com os segredos de um arquivo de emergência, sem falar com o servidor.",
+          "params": {
+            "0": "Arquivo gerado por emergency export",
+            "1": "Arquivo da chave privada; sem ele, o age pede a senha"
+          }
         }
       }
     }

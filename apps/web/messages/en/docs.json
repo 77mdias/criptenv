@@ -1564,6 +1564,23 @@
             "0": "Only this environment",
             "1": "Only this project"
           }
+        },
+        "emergencyExport": {
+          "description": "Writes a copy of the environment to a file encrypted in the <code>age</code> format, which opens without CriptEnv. Asks for confirmation and needs the <code>age</code> program installed. The file never expires: rotate the secrets after using it.",
+          "params": {
+            "0": "Source environment",
+            "1": "New output file",
+            "2": "Source project",
+            "3": "Public key age1...; without it, age asks for a passphrase",
+            "4": "Read only the encrypted cache (CRIPTENV_CACHE_DIR)"
+          }
+        },
+        "emergencyRun": {
+          "description": "Runs a command with the secrets of an emergency file, without contacting the server.",
+          "params": {
+            "0": "File written by emergency export",
+            "1": "Private key file; without it, age asks for the passphrase"
+          }
         }
       }
     }
