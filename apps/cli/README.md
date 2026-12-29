@@ -121,6 +121,15 @@ criptenv push .env.production -p <project-id>
 | `cache clear [-e <env>] [-p <project>]` | Delete it |
 | `run --offline` / `run --online` | Only the cache / never the cache |
 
+### Emergency copy
+
+| Command | Description |
+|---------|-------------|
+| `emergency export -e <env> -o <file> [-r age1...]` | Write an environment to an [age](https://age-encryption.org)-encrypted file, after confirmation |
+| `emergency run [-i <key>] <file> -- <cmd>` | Run a command with that file, without contacting the server |
+
+Needs the `age` program. The file opens with `age -d` alone, never expires and is not revocable: rotate the secrets after using it. Procedure: [docs/features/emergency-export.md](https://github.com/77mdias/criptenv/blob/main/docs/features/emergency-export.md).
+
 ### Import / Export
 
 | Command | Description |
