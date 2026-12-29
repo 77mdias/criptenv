@@ -3,6 +3,7 @@
 import click
 
 from criptenv import __version__
+from criptenv.commands.cache import cache_group
 from criptenv.commands.init import init_command
 from criptenv.commands.login import login_command, logout_command
 from criptenv.commands.secrets import (
@@ -58,6 +59,7 @@ main.add_command(import_command, name="import")
 main.add_command(export_command)
 main.add_command(run_command)
 main.add_command(diff_command)
+main.add_command(cache_group)  # Encrypted offline cache
 main.add_command(ci_group)
 main.add_command(rotation_group)  # M3.5: Rotation group
 main.add_command(secrets_group)  # M3.5: Extended secrets commands

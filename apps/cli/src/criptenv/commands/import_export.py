@@ -1,15 +1,29 @@
 """Import/export commands for .env files."""
 
+import asyncio
 import json
 import os
 import re
 
 import click
 
+from criptenv import cache
+from criptenv.api.client import CriptEnvAPIError
 from criptenv.auto_sync import auto_sync
-from criptenv.context import cli_context, run_async, resolve_project_id
-from criptenv.remote_vault import RemoteVault
+from criptenv.context import cli_context, run_async, resolve_project_id, resolve_project_id_async
+from criptenv.remote_vault import RemoteVault, RemoteVaultState, get_vault_password
 
+# Seconds for the whole online read, retry included. Shorter when a cache can take over.
+ONLINE_DEADLINE = 30.0
+ONLINE_DEADLINE_WITH_CACHE = 10.0
+RETRY_DELAY = 1.0
+
+CACHE_OFF = (
+    "The offline cache is off: CRIPTENV_CACHE_DIR is not set. Point it to a persistent directory "
+    "so the app can start while the server is down."
+)
+# Final answers of the API about a credential (api_key_auth.py, auth.py): what it cached goes too.
+_DEAD_CREDENTIAL = {"API key has been revoked", "API key has expired", "Invalid or expired session"}
 
 
 def _write_secret_file(path: str, content: str) -> None:
@@ -78,14 +92,146 @@ def import_entries_into_vault(
 def export_entries_remote(
     env_name: str | None,
     project: str | None,
+    *,
+    fallback: bool = False,
+    offline: bool = False,
+    require_cache: bool = False,
 ) -> dict[str, str]:
-    """Export remote project vault entries as plaintext key/value pairs."""
+    """Export remote project vault entries as plaintext key/value pairs.
+
+    With CRIPTENV_CACHE_DIR set, every successful read also rewrites the encrypted cache.
+    ``fallback`` reads that cache when the server is unavailable (never when it refuses the
+    request), ``offline`` reads only the cache, ``require_cache`` fails if it cannot be written.
+    """
+    policy = cache.policy()
+    if policy is None and (offline or require_cache):
+        raise click.ClickException(CACHE_OFF)
+
     with cli_context(require_auth=True) as (db, _master_key, client):
-        resolved_project_id = resolve_project_id(db, project, client)
-        vault = RemoteVault(client, resolved_project_id)
-        # Resolved: a child environment exports what it inherits too (what `run` injects).
-        state = run_async(vault.load_resolved(env_name))
-        return run_async(vault.decrypt_all(state))
+
+        def cached_entry() -> cache.Entry:
+            return cache.find(
+                policy,
+                api_url=client.base_url,
+                credential=client.session_token,
+                project_ref=run_async(resolve_project_id_async(db, project)),
+                env_ref=env_name,
+            )
+
+        if offline:
+            return _entries_from_cache(client, policy, cached_entry(), "--offline was given.")
+
+        deadline = ONLINE_DEADLINE
+        if fallback and policy:
+            try:
+                cached_entry()
+                deadline = ONLINE_DEADLINE_WITH_CACHE
+            except click.ClickException:
+                pass  # nothing to fall back to: give the server all the time
+
+        try:
+            vault, state = run_async(_fetch_resolved(db, client, env_name, project, deadline))
+        except CriptEnvAPIError as exc:
+            if policy and exc.server_detail in _DEAD_CREDENTIAL and cache.forget_credential(policy, client.session_token):
+                click.echo("The offline cache written with this credential was deleted.", err=True)
+            if not exc.unavailable or not fallback:
+                raise
+            if policy is None:
+                raise click.ClickException(f"{exc.message}\n{CACHE_OFF}") from exc
+            try:
+                return _entries_from_cache(client, policy, cached_entry(), exc.message)
+            except cache.CacheError as cache_exc:
+                raise click.ClickException(
+                    f"{exc.message}\nThe offline cache cannot be used either. {cache_exc.message}"
+                ) from cache_exc
+
+        entries = run_async(vault.decrypt_all(state))
+        if policy:
+            _save_cache(client, policy, vault, state, required=require_cache)
+        return entries
+
+
+async def _fetch_resolved(
+    db, client, env_name: str | None, project: str | None, deadline: float
+) -> tuple[RemoteVault, RemoteVaultState]:
+    """Everything needed to decrypt an environment, within ``deadline`` seconds in total."""
+
+    async def fetch():
+        try:
+            vault = RemoteVault(client, await resolve_project_id_async(db, project, client))
+            # Resolved: a child environment exports what it inherits too (what `run` injects).
+            state = await vault.load_resolved(env_name)
+            await vault.get_vault_config()
+            return vault, state
+        except json.JSONDecodeError as exc:
+            raise CriptEnvAPIError(502, f"{client.base_url} did not answer like a CriptEnv server.") from exc
+
+    async def fetch_twice():
+        try:
+            return await fetch()
+        except CriptEnvAPIError as exc:
+            if not exc.unavailable:
+                raise
+        # One retry: an API restarting for a deploy is back in a moment.
+        await asyncio.sleep(RETRY_DELAY)
+        return await fetch()
+
+    try:
+        return await asyncio.wait_for(fetch_twice(), deadline)
+    except asyncio.TimeoutError as exc:
+        raise CriptEnvAPIError(0, f"{client.base_url} did not answer within {deadline:.0f} seconds.") from exc
+
+
+def _entries_from_cache(client, policy: cache.Policy, entry: cache.Entry, reason: str) -> dict[str, str]:
+    accepted_old = cache.check_usable(entry, policy)
+    password = get_vault_password()
+    blobs = cache.open_entry(entry, password=password, credential=client.session_token)
+    vault = RemoteVault(client, entry.header["project"]["id"])
+    entries = run_async(vault.decrypt_all(vault.load_cached_state(entry.header, blobs, password)))
+
+    lines = [
+        f"WARNING: using cached secrets from {entry.describe()}.",
+        f"  Why: {reason}",
+        "  Secrets rotated or revoked since then are NOT reflected.",
+    ]
+    if accepted_old:
+        lines.append(f"  {accepted_old}")
+    click.echo(click.style("\n".join(lines), fg="yellow"), err=True)
+    return entries
+
+
+def _save_cache(client, policy: cache.Policy, vault: RemoteVault, state: RemoteVaultState, required: bool) -> None:
+    """Only after everything was decrypted: what is cached is known to be good."""
+
+    async def write():
+        _config, password = await vault.unlock()
+        environment = state.environment
+        cache.save(
+            policy,
+            api_url=client.base_url,
+            credential=client.session_token,
+            password=password,
+            project=await vault.get_project(),
+            environment={
+                "id": environment.id,
+                "name": environment.name,
+                "implicit": environment.implicit,
+                "expires_at": environment.expires_at,
+            },
+            vault_version=state.version,
+            blobs=state.blobs,
+        )
+
+    try:
+        run_async(write())
+    except OSError as exc:
+        message = f"Could not write the offline cache in {policy.directory}: {exc.strerror}."
+        if required:
+            raise click.ClickException(message) from exc
+        # The app has its secrets: a full disk must not stop it, but nobody should count on the cache.
+        click.echo(
+            click.style(f"WARNING: {message} The next start will not survive a server outage.", fg="yellow"), err=True
+        )
 
 
 def _format_entries(entries: dict[str, str], fmt: str) -> str:
@@ -152,7 +298,8 @@ def import_command(file: str, env_name: str | None, project: str | None, overwri
 @click.option("--output", "-o", default=None, help="Output file (default: stdout)")
 @click.option("--format", "fmt", type=click.Choice(["env", "json"]), default="env",
               help="Output format")
-def export_command(env_name: str | None, project: str | None, output: str | None, fmt: str):
+@click.option("--offline", is_flag=True, help="Read only the encrypted offline cache (CRIPTENV_CACHE_DIR)")
+def export_command(env_name: str | None, project: str | None, output: str | None, fmt: str, offline: bool):
     """Export secrets to .env format.
 
     Values are decrypted locally before export.
@@ -165,7 +312,7 @@ def export_command(env_name: str | None, project: str | None, output: str | None
         criptenv export --format json -o secrets.json
     """
     try:
-        entries = export_entries_remote(env_name, project)
+        entries = export_entries_remote(env_name, project, offline=offline)
     except click.ClickException as e:
         click.echo(f"Error: {e.message}", err=True)
         raise SystemExit(1)

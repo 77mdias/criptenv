@@ -14,7 +14,8 @@ from typing import Optional
 
 import click
 
-from criptenv.commands.import_export import _parse_env_file, export_entries_remote
+from criptenv import cache
+from criptenv.commands.import_export import CACHE_OFF, _parse_env_file, export_entries_remote
 
 _CREDENTIAL_ENV_VARS = frozenset(
     {"CRIPTENV_API_KEY", "CRIPTENV_VAULT_PASSWORD", "CRIPTENV_MASTER_PASSWORD"}
@@ -44,21 +45,35 @@ def _diff_keys(
 @click.argument("command", nargs=-1, type=click.UNPROCESSED)
 @click.option("--env", "-e", "env_name", default=None, help="Environment name or ID")
 @click.option("--project", "-p", default=None, help="Project name or ID")
-def run_command(command: tuple[str, ...], env_name: Optional[str], project: Optional[str]):
+@click.option("--online", is_flag=True, help="Fail if the server is down, even with an offline cache")
+@click.option("--offline", is_flag=True, help="Read only the encrypted offline cache (CRIPTENV_CACHE_DIR)")
+def run_command(
+    command: tuple[str, ...], env_name: Optional[str], project: Optional[str], online: bool, offline: bool
+):
     """Run a command with the vault secrets injected as environment variables.
 
     Secrets are decrypted in memory and passed to the child process — nothing
-    is written to disk. The child's exit code is propagated.
+    is written to disk in plaintext. The child's exit code is propagated.
+
+    With CRIPTENV_CACHE_DIR set, an encrypted copy is kept there and used, with
+    a warning, when the server is down (see `criptenv cache --help`).
 
     \b
     Examples:
         criptenv run -- npm start
         criptenv run -e staging -- python manage.py migrate
+        criptenv run -e production --offline -- true    # test the cache
     """
+    if online and offline:
+        raise click.UsageError("Use --online or --offline, not both.")
+    if offline and cache.policy() is None:
+        raise click.ClickException(
+            f"{CACHE_OFF}\nIf --offline belongs to your command, put the command after `--`: criptenv run -- <command>"
+        )
     if not command:
         raise click.ClickException("Missing command. Usage: criptenv run -- <command> [args]")
 
-    entries = export_entries_remote(env_name, project)
+    entries = export_entries_remote(env_name, project, fallback=not online, offline=offline)
     if not entries:
         click.echo("Warning: no secrets found for this environment.", err=True)
 

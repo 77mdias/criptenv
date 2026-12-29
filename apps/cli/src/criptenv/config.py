@@ -1,6 +1,7 @@
 """Configuration management for CriptEnv CLI"""
 
 import os
+import re
 from pathlib import Path
 
 # Paths
@@ -20,6 +21,16 @@ SALT_LENGTH = 32
 IV_LENGTH = 12
 KEY_LENGTH = 32  # 256 bits
 AUTH_TAG_LENGTH = 16
+
+_DURATION_UNITS = {"m": 60, "h": 3600, "d": 86400, "w": 7 * 86400}
+
+
+def parse_duration(value: str) -> int:
+    """'30m', '12h', '7d', '2w' -> seconds."""
+    match = re.fullmatch(r"\s*(\d+)\s*([mhdw])\s*", value or "")
+    if not match or int(match.group(1)) <= 0:
+        raise ValueError("use a positive number with m, h, d or w (e.g. 7d)")
+    return int(match.group(1)) * _DURATION_UNITS[match.group(2)]
 
 
 def ensure_config_dir() -> Path:
