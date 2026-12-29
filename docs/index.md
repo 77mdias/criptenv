@@ -9,7 +9,7 @@
 - **Name**: CriptEnv
 - **Type**: Secret Management Platform (CLI + Web Dashboard)
 - **Problem Solved**: Secret Sprawl — credentials scattered across `.env` files, Git repos, Slack, email, and generic password managers.
-- **Solution**: Zero-Knowledge encryption where secrets never leave the device unencrypted. AES-GCM 256-bit client-side encryption.
+- **Solution**: Zero-Knowledge encryption: secrets are encrypted on the device and stored only as ciphertext. AES-GCM 256-bit client-side encryption.
 
 ---
 

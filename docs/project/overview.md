@@ -4,7 +4,7 @@
 
 **CriptEnv** is a Zero-Knowledge secret management platform — an open-source alternative to Doppler and Infisical designed for developers who need secure, team-friendly management of environment variables, API keys, and other sensitive credentials.
 
-The core differentiator: **encryption happens 100% client-side**. The server never sees secrets in plain-text. Even with full database access, attackers cannot decrypt the secrets.
+The core differentiator: **encryption happens 100% client-side**. The server stores only ciphertext (provider sync relays plaintext values through the API, in memory, never stored). Even with full database access, attackers cannot decrypt the secrets.
 
 ---
 

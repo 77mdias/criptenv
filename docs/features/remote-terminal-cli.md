@@ -116,7 +116,7 @@ AES-256-GCM remains the cryptographic integrity check. The checksum is shared me
 
 ## Zero-Knowledge Guarantees
 
-- Plaintext secrets never leave the CLI process.
+- Plaintext secrets never leave the CLI process, except in `integrations sync`: the API relays them to the provider, in memory, without storing them.
 - The API stores ciphertext, IVs, auth tags, checksums, and metadata only.
 - Project Vault passwords are never sent to the API.
 - `vault_proof` proves knowledge of the Vault password without revealing it.

@@ -14,7 +14,7 @@
     "q1": "How do I add secrets to a project?",
     "a1": "Open the project, go to the \"Secrets\" tab and click \"New Secret\". Enter the key and the value. Your secrets are encrypted locally before they are sent.",
     "q2": "How does the encryption work?",
-    "a2": "CriptEnv uses Zero-Knowledge encryption. Your keys are derived locally with PBKDF2 and the data is encrypted with AES-256-GCM before it leaves your device.",
+    "a2": "CriptEnv uses Zero-Knowledge encryption. Your keys are derived locally with PBKDF2 and the data is encrypted with AES-256-GCM before it reaches the vault.",
     "q3": "Can I use it in CI/CD environments?",
     "a3": "Yes! Generate API tokens in the project settings tab and use them in your CI/CD pipelines to access secrets securely.",
     "q4": "How does the invite system work?",

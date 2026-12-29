@@ -219,14 +219,14 @@
     "whatIs": {
       "title": "O que é o CriptEnv?",
       "paragraph1": "O CriptEnv é uma plataforma open-source de gerenciamento de secrets com arquitetura <strong>Zero-Knowledge</strong>. Alternativa ao Doppler e Infisical, permite que desenvolvedores e times gerenciem variáveis de ambiente, API keys e credenciais sensíveis com criptografia de ponta a ponta.",
-      "paragraph2": "Todos os secrets são criptografados <strong>100% no lado do cliente</strong> com AES-256-GCM. O servidor nunca recebe dados em plaintext — mesmo com acesso total ao banco de dados, é impossível descriptografar suas credenciais.",
+      "paragraph2": "Todos os secrets são criptografados <strong>100% no lado do cliente</strong> com AES-256-GCM. O servidor guarda só ciphertext: mesmo com acesso total ao banco de dados, não dá para descriptografar suas credenciais sem a Vault password.",
       "exampleTitle": "Exemplo rápido"
     },
     "principles": {
       "title": "Princípios da API",
       "zeroKnowledge": {
         "title": "Zero-Knowledge",
-        "description": "Secrets são criptografados 100% client-side. O servidor armazena apenas ciphertext — nunca vê seus dados reais."
+        "description": "Secrets são criptografados 100% client-side. O servidor armazena apenas ciphertext e nunca recebe a chave."
       },
       "consistent": {
         "title": "Consistente",
@@ -360,7 +360,7 @@
         "secrets": {
           "title": "Defina seus segredos",
           "text": "Agora adicione variáveis de ambiente secretas ao projeto:",
-          "note": "Todos os segredos são criptografados no CLI com AES-256-GCM antes do envio. O CriptEnv nunca recebe dados em texto claro."
+          "note": "Todos os segredos são criptografados no CLI com AES-256-GCM antes do envio. O vault guarda só a versão cifrada."
         },
         "list": {
           "title": "Liste seus segredos",
@@ -427,7 +427,7 @@
       "cards": {
         "zeroKnowledge": {
           "title": "Zero-Knowledge",
-          "description": "Toda criptografia acontece no seu dispositivo. A API nunca recebe secrets em texto claro nem a Vault password do projeto."
+          "description": "Toda criptografia acontece no seu dispositivo. A API guarda só ciphertext e nunca recebe a Vault password do projeto."
         },
         "projects": {
           "title": "Projetos",
@@ -883,13 +883,13 @@
   "security": {
     "overview": {
       "title": "Segurança",
-      "description": "O CriptEnv foi projetado com uma arquitetura de <strong>conhecimento zero</strong> (zero-knowledge), garantindo que seus segredos de ambiente nunca sejam expostos ao servidor. Toda criptografia acontece no lado do cliente — o servidor armazena apenas dados criptografados que não podem ser decifrados sem a Vault password do projeto.",
+      "description": "O CriptEnv foi projetado com uma arquitetura de <strong>conhecimento zero</strong> (zero-knowledge). Toda criptografia acontece no lado do cliente — o servidor armazena apenas dados criptografados que não podem ser decifrados sem a Vault password do projeto. A exceção é a sincronização com Vercel, Render ou Cloudflare: os valores passam pela API até o provedor, sem ser gravados.",
       "passwordCallout": "A Vault password do projeto nunca é enviada ao servidor. Ela é usada localmente para derivar chaves criptográficas que nunca saem do seu dispositivo.",
       "principles": {
         "title": "Princípios de Segurança",
         "confidentiality": {
           "title": "Confidencialidade",
-          "body": "Todos os segredos são criptografados com AES-256-GCM antes de qualquer armazenamento ou transmissão. O servidor nunca vê dados em texto claro."
+          "body": "Todos os segredos são criptografados com AES-256-GCM antes de ir para o vault. O servidor guarda só a versão cifrada."
         },
         "integrity": {
           "title": "Integridade",
@@ -930,7 +930,7 @@
     },
     "zeroKnowledge": {
       "title": "Arquitetura Zero-Knowledge",
-      "description": "A arquitetura de conhecimento zero do CriptEnv garante que o servidor <strong>nunca tenha acesso</strong> aos valores dos seus segredos em texto claro. Toda criptografia e descriptografia acontece exclusivamente no cliente do usuário, usando a Vault password do projeto, que nunca é transmitida.",
+      "description": "Na arquitetura de conhecimento zero do CriptEnv, o servidor guarda os valores dos seus segredos <strong>só em forma cifrada</strong> e não tem a chave para abri-los. Toda criptografia e descriptografia acontece no cliente do usuário, usando a Vault password do projeto, que nunca é transmitida.",
       "simpleCallout": "Em termos simples: mesmo que o servidor seja completamente comprometido, os atacantes só teriam acesso a dados criptografados que são inúteis sem a Vault password do projeto.",
       "what": {
         "title": "O Que É Conhecimento Zero?",
@@ -946,7 +946,8 @@
         "seesTab": "O Servidor Vê",
         "notSeesTab": "O Servidor NÃO Vê",
         "sees": "✓ Ciphertext (valores criptografados em AES-256-GCM)\n✓ Nomes das variáveis (chaves) — só os valores são cifrados\n✓ IVs (vetores de inicialização — não são secretos)\n✓ Auth Tags (tags de autenticação GCM)\n✓ Salts do PBKDF2 (aleatórios por projeto, públicos por design)\n✓ Hash bcrypt do vault proof\n✓ IDs de ambientes e projetos (metadados não-secretos)\n✓ Timestamps de criação e modificação\n✓ Estrutura organizacional (projetos, ambientes)",
-        "notSees": "✗ Vault password do projeto\n✗ Chave do vault derivada (saída do PBKDF2)\n✗ Chaves de ambiente (saída do HKDF)\n✗ Valores das variáveis de ambiente em texto claro\n✗ Capacidade de descriptografar os valores"
+        "notSees": "✗ Vault password do projeto\n✗ Chave do vault derivada (saída do PBKDF2)\n✗ Chaves de ambiente (saída do HKDF)\n✗ Valores das variáveis de ambiente em texto claro (exceto na sincronização com provedores)\n✗ Capacidade de descriptografar os valores",
+        "syncException": "Exceção: ao sincronizar com Vercel, Render ou Cloudflare, o cliente decifra os valores e a API os repassa ao provedor, sem gravá-los. Ao importar da Vercel ou do Render, eles fazem o caminho inverso. Nesse momento, passam em texto claro pela memória do servidor."
       },
       "proof": {
         "title": "Mecanismo do Vault Proof",
@@ -965,14 +966,14 @@
         },
         "audit": {
           "title": "Auditoria",
-          "body": "O servidor pode registrar eventos de acesso (timestamps, IPs, IDs de ambiente) sem nunca ter acesso aos valores dos segredos. Isso permite auditoria de segurança sem comprometer a arquitetura zero-knowledge."
+          "body": "O servidor pode registrar eventos de acesso (timestamps, IPs, IDs de ambiente) sem gravar os valores dos segredos. Isso permite auditoria de segurança sem comprometer a arquitetura zero-knowledge."
         }
       }
     },
     "encryption": {
       "breadcrumb": "Criptografia",
       "title": "Protocolo de Criptografia",
-      "description": "O CriptEnv utiliza uma cadeia de derivação de chaves em múltiplas camadas para garantir que cada ambiente tenha uma chave criptográfica única e isolada. Todo o processo acontece no navegador do usuário — o servidor nunca tem acesso às chaves ou aos valores em texto claro.",
+      "description": "O CriptEnv utiliza uma cadeia de derivação de chaves em múltiplas camadas para garantir que cada ambiente tenha uma chave criptográfica única e isolada. Todo o processo acontece no cliente, navegador ou CLI — o servidor nunca tem acesso às chaves.",
       "flow": {
         "title": "Fluxo de Derivação de Chaves",
         "body": "O processo completo de derivação segue estas etapas:"
@@ -1073,7 +1074,7 @@
             "1": "A CLI cifra localmente e não executa código servido pela aplicação web",
             "2": "O código é open source, então a lógica do cliente pode ser revisada"
           },
-          "result": "<strong>Resultado:</strong> o administrador vê metadados (timestamps, IDs, nomes das variáveis), mas não os valores. Como em qualquer app zero-knowledge baseado na web, quem controla o servidor poderia servir JavaScript alterado que capture a senha digitada no navegador; quem precisa descartar esse risco deve usar a CLI."
+          "result": "<strong>Resultado:</strong> o administrador vê metadados (timestamps, IDs, nomes das variáveis), mas não os valores guardados no vault. Como em qualquer app zero-knowledge baseado na web, quem controla o servidor poderia servir JavaScript alterado que capture a senha digitada no navegador; quem precisa descartar esse risco deve usar a CLI. Na sincronização com Vercel, Render ou Cloudflare, os valores passam em texto claro pela memória da API: quem controla o servidor poderia lê-los nesse momento, mesmo com a CLI."
         },
         "mitm": {
           "title": "Man-in-the-Middle (MITM)",
@@ -1143,7 +1144,7 @@
         },
         "zk": {
           "title": "Zero-Knowledge",
-          "description": "Os valores dos seus segredos são criptografados localmente com AES-256-GCM antes de qualquer sincronização. O servidor nunca os vê em texto claro."
+          "description": "Os valores dos seus segredos são criptografados localmente com AES-256-GCM antes de ir para o vault. O servidor guarda só a versão cifrada."
         },
         "remote": {
           "title": "Vault Remoto",
@@ -1201,7 +1202,7 @@
       "remote": {
         "title": "Terminal Remoto",
         "body": "Os comandos principais operam diretamente no vault remoto do projeto. O CLI baixa blobs criptografados, descriptografa em memória quando necessário, recriptografa no próprio processo e envia apenas ciphertext para a API.",
-        "callout": "O backend nunca recebe os valores dos secrets em texto claro e a Vault password do projeto nunca é enviada ao servidor."
+        "callout": "A Vault password do projeto nunca é enviada ao servidor, e o vault guarda só ciphertext. A exceção é o comando integrations sync: os valores passam em texto claro pela API até o provedor, sem ser gravados."
       },
       "local": {
         "title": "Estrutura Local",
@@ -1675,7 +1676,7 @@
     },
     "integrations": {
       "description": "Conecte o CriptEnv a provedores de hospedagem para sincronizar secrets. Disponíveis hoje: Vercel, Render e Cloudflare Workers (Railway em breve).",
-      "callout": "<code>push</code> envia os secrets do CriptEnv para o provedor e <code>pull</code> os lê do provedor (só Vercel e Render). O cliente decifra antes do push e cifra depois do pull: o servidor nunca vê as chaves do vault.",
+      "callout": "<code>push</code> envia os secrets do CriptEnv para o provedor e <code>pull</code> os lê do provedor (só Vercel e Render). O cliente decifra antes do push e cifra depois do pull: o servidor nunca vê as chaves do vault. Durante a sincronização, os valores passam em texto claro pela API e não são gravados.",
       "create": {
         "title": "Criar integração",
         "body": "Conecta uma nova integração com um provedor de hospedagem. O token do provedor é armazenado cifrado no servidor.",
@@ -1773,7 +1774,7 @@
       }
     },
     "vault": {
-      "description": "O Vault armazena e sincroniza os segredos criptografados de cada ambiente. Os dados sempre trafegam criptografados; o servidor nunca vê os valores em texto claro (zero-knowledge).",
+      "description": "O Vault armazena e sincroniza os segredos criptografados de cada ambiente. Nestes endpoints, os valores trafegam sempre cifrados e o servidor não tem a chave para abri-los (zero-knowledge).",
       "flow": {
         "title": "Fluxo Zero-Knowledge",
         "body": "Antes de usar os endpoints do Vault, é importante entender o fluxo de criptografia. Toda a criptografia e descriptografia acontece no cliente:"

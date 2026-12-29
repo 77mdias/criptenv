@@ -75,7 +75,7 @@ export default function ZeroKnowledgePage() {
 │                                                              │
 │   Stores: ciphertext (useless without the key)              │
 │   Receives: vault proof (for verification)                  │
-│   Never sees: password, keys, plaintext values              │
+│   Never sees: password, keys                                │
 └──────────────────────────────────────────────────────────────┘`}
       />
 
@@ -100,6 +100,10 @@ export default function ZeroKnowledgePage() {
           </div>
         </Tab>
       </Tabs>
+
+      <Callout variant="warning">
+        {t('visibility.syncException')}
+      </Callout>
 
       <h2 className="text-2xl font-semibold mt-10 mb-4">{t('proof.title')}</h2>
 
