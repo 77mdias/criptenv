@@ -1210,7 +1210,7 @@
         "description": "Description",
         "authKey": "Local key used to protect CLI and CI session tokens.",
         "vaultDb": "SQLite database with the session, current project, metadata cache and compatibility tables.",
-        "backupWarning": "The CLI's normal flow does not write a local copy of your secrets. Backups of <code>~/.criptenv/</code> still need protecting because they contain session credentials."
+        "backupWarning": "By default the CLI does not write a local copy of your secrets, not even encrypted; the exception is the encrypted cache you turn on with <code>CRIPTENV_CACHE_DIR</code>. Backups of <code>~/.criptenv/</code> still need protecting because they contain session credentials."
       },
       "vaultPassword": {
         "title": "Vault password",
@@ -1225,9 +1225,20 @@
         "project": "Default project for commands that accept <code>--project</code>.",
         "vaultPassword": "Project vault password for non-interactive use.",
         "apiKey": "API key (<code>cek_...</code>) that authenticates the process directly, with no login and no session written to disk — suited to CI, containers and read-only HOME directories. It is read only: to write or sync from a pipeline, use a CI token.",
-        "warning": "Don't expose <code>CRIPTENV_VAULT_PASSWORD</code> in logs, shared shells or persistent histories. In CI, use the provider's secrets mechanism."
+        "warning": "Don't expose <code>CRIPTENV_VAULT_PASSWORD</code> in logs, shared shells or persistent histories. In CI, use the provider's secrets mechanism.",
+        "cacheDir": "Turns on the encrypted cache in this persistent directory. Empty: off.",
+        "cacheMaxAge": "Maximum age of the cache. Default: <code>72h</code>.",
+        "cacheStale": "Cache past the limit: <code>fail</code> does not start (default); <code>warn</code> starts with a warning."
       },
-      "doctor": "Use <code>criptenv doctor</code> to check the session, current project, local metadata and API connectivity."
+      "doctor": "Use <code>criptenv doctor</code> to check the session, current project, local metadata and API connectivity.",
+      "offline": {
+        "title": "Starting while the server is down",
+        "body": "With <code>CRIPTENV_CACHE_DIR</code>, the CLI keeps an encrypted copy of the last version it read. If the server does not answer or returns a 5xx error, <code>criptenv run</code> starts the app with it and warns on stderr. If the server refuses the credential (401, 403, 404), the cache is not used.",
+        "key": "The cache key comes from the vault password and the credential together, and is never stored: the file plus the password opens nothing without the API key that wrote it.",
+        "refresh": "Secrets are only read at start. To keep the cache from getting old, run <code>criptenv cache refresh</code> every few hours, with the same user and the same API key as the app.",
+        "tradeoff": "With the cache on, a rotated secret or a revoked key stays usable on that host until it reaches the server or the age limit passes. To cut it right away, run <code>criptenv cache clear</code> on the host and change the secret at its source.",
+        "guide": "Full guide, with Docker Compose and common problems"
+      }
     },
     "commands": {
       "breadcrumb": "Commands",
@@ -1340,14 +1351,17 @@
             "0": "Format: env (default) or json",
             "1": "Source environment",
             "2": "Source project",
-            "3": "Output file (default: stdout)"
+            "3": "Output file (default: stdout)",
+            "4": "Read only the encrypted cache (CRIPTENV_CACHE_DIR)"
           }
         },
         "run": {
-          "description": "Runs a command with the environment's secrets injected as environment variables — without writing any file to disk. The child process's exit code is propagated.",
+          "description": "Runs a command with the environment's secrets injected as environment variables — without writing any plaintext file. The child process's exit code is propagated.",
           "params": {
             "0": "Source environment",
-            "1": "Source project"
+            "1": "Source project",
+            "2": "Fail if the server is down, even with a cache",
+            "3": "Read only the encrypted cache (CRIPTENV_CACHE_DIR)"
           }
         },
         "diff": {
@@ -1532,6 +1546,23 @@
             "2": "Limits the key to one environment; without it, the key covers every environment that is not restricted",
             "3": "Expiration in days (1 to 365)",
             "4": "Project it belongs to"
+          }
+        },
+        "cacheStatus": {
+          "description": "Shows what is in the encrypted cache: age, version, origin and state. Never names or values."
+        },
+        "cacheRefresh": {
+          "description": "Fetches the environment and rewrites the cache, without running anything. Run it every few hours next to an app that rarely restarts.",
+          "params": {
+            "0": "Environment",
+            "1": "Project"
+          }
+        },
+        "cacheClear": {
+          "description": "Deletes the cache. Without options, all of it.",
+          "params": {
+            "0": "Only this environment",
+            "1": "Only this project"
           }
         }
       }

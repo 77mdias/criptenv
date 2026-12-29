@@ -44,6 +44,23 @@ COPY --from=ghcr.io/77mdias/criptenv-cli:latest /usr/local/bin/criptenv /usr/loc
 - `CRIPTENV_API_KEY` authenticates read commands (`pull`, `get`, `list`, `export`, `run`) directly; no session is written to disk. API keys are read only: `set`, `push` and `delete` need a login or a CI token.
 - `CRIPTENV_VAULT_PASSWORD` unlocks the vault. Without it and without a TTY, commands fail instead of waiting for a prompt.
 - `criptenv run -- <cmd>` replaces itself with `<cmd>` (signals reach your app) and strips CriptEnv's own credentials from its environment.
+- The single binary unpacks itself in `/tmp`. Docker mounts `tmpfs` as `noexec`, so with `/tmp` in tmpfs use `tmpfs: ["/tmp:exec"]` or install with pip.
+
+### Starting while the server is down
+
+Set `CRIPTENV_CACHE_DIR` to a persistent directory and the CLI keeps an encrypted copy of the last secrets it read. When the server does not answer or returns a 5xx, `criptenv run` starts the app with that copy and warns on stderr. When the server refuses the credential (401, 403, 404), the copy is never used.
+
+| Variable | Default | |
+|---|---|---|
+| `CRIPTENV_CACHE_DIR` | (empty: off) | Persistent directory. In a container, a volume owned by the app's user |
+| `CRIPTENV_CACHE_MAX_AGE` | `72h` | Older than this is refused |
+| `CRIPTENV_CACHE_STALE` | `fail` | `warn` accepts an old copy, with a warning |
+
+- The file opens only with the vault password **and** the API key (or session) that wrote it. Neither is stored.
+- Secrets are read only at start, so run `criptenv cache refresh` every few hours next to a long-running app.
+- **Trade-off:** a rotated secret or a revoked key stays usable on that host until it reaches the server or the limit passes. `criptenv cache clear` cuts it right away.
+
+Compose example, messages and limits: [docs/features/offline-cache.md](https://github.com/77mdias/criptenv/blob/main/docs/features/offline-cache.md).
 
 ## Quick Start
 
@@ -94,6 +111,15 @@ criptenv push .env.production -p <project-id>
 | `env create <name> --parent <env> [--ttl 7d]` | Child environment: inherits the parent, stores only overrides, optional expiry |
 | `env show <env> --resolved [--show-values]` | Every key the environment resolves to and where it comes from (values masked) |
 | `env diff <child>` | Key names of a child against its parent (never values) |
+
+### Offline cache
+
+| Command | Description |
+|---------|-------------|
+| `cache status` | Age, version, origin and state of what is cached (never names or values) |
+| `cache refresh -e <env>` | Fetch and rewrite the cache, without running anything |
+| `cache clear [-e <env>] [-p <project>]` | Delete it |
+| `run --offline` / `run --online` | Only the cache / never the cache |
 
 ### Import / Export
 

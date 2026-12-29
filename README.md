@@ -141,7 +141,7 @@ criptenv set STRIPE_KEY=sk_live_xxx --secret      # write-only "Secret" when syn
 criptenv list                  # key names and type only — values are never shown
 criptenv get DATABASE_URL      # decrypted in memory
 
-# Run a command with the secrets injected — nothing is written to disk
+# Run a command with the secrets injected — no plaintext is written to disk
 criptenv run -e production -- npm start
 
 # Compare a local .env with the vault (exits 1 on drift, so it can gate CI)

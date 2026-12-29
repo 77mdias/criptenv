@@ -125,6 +125,21 @@ export default function CliConfigurationPage() {
               <td className="px-4 py-3">string</td>
               <td className="px-4 py-3">{t.rich('envVars.apiKey', { code })}</td>
             </tr>
+            <tr className="border-b border-[var(--border)]">
+              <td className="px-4 py-3 font-mono text-emerald-500">CRIPTENV_CACHE_DIR</td>
+              <td className="px-4 py-3">string</td>
+              <td className="px-4 py-3">{t('envVars.cacheDir')}</td>
+            </tr>
+            <tr className="border-b border-[var(--border)] bg-[var(--background-subtle)]">
+              <td className="px-4 py-3 font-mono text-emerald-500">CRIPTENV_CACHE_MAX_AGE</td>
+              <td className="px-4 py-3">string</td>
+              <td className="px-4 py-3">{t.rich('envVars.cacheMaxAge', { code })}</td>
+            </tr>
+            <tr className="border-b border-[var(--border)]">
+              <td className="px-4 py-3 font-mono text-emerald-500">CRIPTENV_CACHE_STALE</td>
+              <td className="px-4 py-3">string</td>
+              <td className="px-4 py-3">{t.rich('envVars.cacheStale', { code })}</td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -140,6 +155,34 @@ criptenv export -e production -o .env.production`}
       <Callout variant="warning">
         {t.rich('envVars.warning', { code })}
       </Callout>
+
+      <h2 className="text-2xl font-semibold mt-10 mb-4">
+        {t('offline.title')}
+      </h2>
+      <p className="mb-4">{t.rich('offline.body', { code })}</p>
+      <CodeBlock
+        language="bash"
+        code={`export CRIPTENV_CACHE_DIR=/var/cache/criptenv   # persistent volume, not tmpfs
+
+criptenv run -e production -p <project-id> -- node server.js
+criptenv cache refresh -e production -p <project-id>   # every few hours
+criptenv cache status`}
+      />
+      <p className="mb-4">{t.rich('offline.refresh', { code })}</p>
+      <p className="mb-4">{t('offline.key')}</p>
+      <Callout variant="warning">
+        {t.rich('offline.tradeoff', { code })}
+      </Callout>
+      <p className="mb-4">
+        <a
+          href="https://github.com/77mdias/criptenv/blob/main/docs/features/offline-cache.md"
+          className="underline"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {t('offline.guide')}
+        </a>
+      </p>
 
       <Callout variant="info">
         {t.rich('doctor', { code })}

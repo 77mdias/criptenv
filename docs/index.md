@@ -48,6 +48,7 @@
 - [Implemented](./features/implemented.md) — Completed features
 - [In Progress](./features/in-progress.md) — Features being developed
 - [Backlog](./features/backlog.md) — Planned and future features
+- [Cache cifrado (offline)](./features/offline-cache.md) — Subir apps com o servidor fora do ar
 
 ### Technical Documentation
 

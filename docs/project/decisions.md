@@ -1741,3 +1741,16 @@ PR #46 sem valor proporcional. Decisão de escopo em fases:
 (PR #47), o que **resolveu o bug de perda de contexto do next-intl no
 runtime dev** que bloqueava o E2E (todas as 3 specs agora verdes; CI do
 PR #46 100% verde em 56e875d).
+
+## DEC-069 — Cache cifrado na CLI para quedas do servidor
+
+**Data**: 2026-12-29 · **Status**: aceita · **Spec**: `docs/superpowers/specs/2026-12-29-server-outage-resilience-design.md`
+
+Os segredos são lidos no start do app; com o servidor fora, nenhum contêiner sobe. Decisões:
+
+1. **Só liga com `CRIPTENV_CACHE_DIR`.** Mantém a promessa de não gravar nada com chave de API e deixa CI de fora sem precisar detectá-la.
+2. **A chave do cache depende da senha do cofre e da credencial.** Só com a senha, o cache derrubaria a regra de duas coisas para ler.
+3. **72 h e falha fechada em todos os ambientes.** Decidir pelo nome `production` deixaria `prod` e `live` sem proteção.
+4. **Recusa nunca cai no cache.** Só falta de resposta e `5xx`. Por isso a API passou a responder `503`, e não `401`, quando não consegue verificar a chave.
+
+**Consequência aceita:** segredo revogado ou rotacionado segue utilizável no host até o contato com o servidor ou o fim do prazo.

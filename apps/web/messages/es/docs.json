@@ -1210,7 +1210,7 @@
         "description": "Descripción",
         "authKey": "Clave local que protege los tokens de sesión de la CLI y de CI.",
         "vaultDb": "Base de datos SQLite con la sesión, el proyecto actual, la caché de metadatos y tablas de compatibilidad.",
-        "backupWarning": "El flujo normal de la CLI no guarda una copia local de los secrets. Aun así, protege las copias de seguridad de <code>~/.criptenv/</code>, porque contienen credenciales de sesión."
+        "backupWarning": "Por defecto, la CLI no guarda una copia local de los secrets, ni siquiera cifrada; la excepción es la caché cifrada que activas con <code>CRIPTENV_CACHE_DIR</code>. Aun así, protege las copias de seguridad de <code>~/.criptenv/</code>, porque contienen credenciales de sesión."
       },
       "vaultPassword": {
         "title": "Contraseña del vault",
@@ -1225,9 +1225,20 @@
         "project": "Proyecto por defecto para los comandos que aceptan <code>--project</code>.",
         "vaultPassword": "Contraseña del vault del proyecto para uso no interactivo.",
         "apiKey": "API key (<code>cek_...</code>) que autentica el proceso directamente, sin login y sin escribir una sesión en disco; ideal para CI, contenedores y HOME de solo lectura. Es de solo lectura: para escribir o sincronizar desde un pipeline, usa un token de CI.",
-        "warning": "Evita exponer <code>CRIPTENV_VAULT_PASSWORD</code> en logs, shells compartidas o historiales persistentes. En CI, usa el mecanismo de secrets del proveedor."
+        "warning": "Evita exponer <code>CRIPTENV_VAULT_PASSWORD</code> en logs, shells compartidas o historiales persistentes. En CI, usa el mecanismo de secrets del proveedor.",
+        "cacheDir": "Activa la caché cifrada en este directorio persistente. Vacío: desactivada.",
+        "cacheMaxAge": "Antigüedad máxima de la caché. Por defecto: <code>72h</code>.",
+        "cacheStale": "Caché por encima del límite: <code>fail</code> no arranca (por defecto); <code>warn</code> arranca con un aviso."
       },
-      "doctor": "Usa <code>criptenv doctor</code> para comprobar la sesión, el proyecto actual, los metadatos locales y la conectividad con la API."
+      "doctor": "Usa <code>criptenv doctor</code> para comprobar la sesión, el proyecto actual, los metadatos locales y la conectividad con la API.",
+      "offline": {
+        "title": "Arrancar con el servidor caído",
+        "body": "Con <code>CRIPTENV_CACHE_DIR</code>, la CLI guarda una copia cifrada de la última versión leída. Si el servidor no responde o devuelve un error 5xx, <code>criptenv run</code> arranca la app con ella y avisa en stderr. Si el servidor rechaza la credencial (401, 403, 404), la caché no se usa.",
+        "key": "La clave de la caché nace de la contraseña del vault y de la credencial juntas, y no se guarda: el archivo y la contraseña no abren nada sin la clave de API que lo escribió.",
+        "refresh": "Los secrets solo se leen al arrancar. Para que la caché no envejezca, ejecuta <code>criptenv cache refresh</code> cada pocas horas, con el mismo usuario y la misma clave de API que la app.",
+        "tradeoff": "Con la caché activa, un secret rotado o una clave revocada sigue siendo utilizable en ese host hasta que hable con el servidor o venza el límite. Para cortarlo al momento, ejecuta <code>criptenv cache clear</code> en el host y cambia el secret en su origen.",
+        "guide": "Guía completa, con Docker Compose y problemas comunes"
+      }
     },
     "commands": {
       "breadcrumb": "Comandos",
@@ -1340,14 +1351,17 @@
             "0": "Formato: env (por defecto) o json",
             "1": "Entorno de origen",
             "2": "Proyecto de origen",
-            "3": "Archivo de salida (por defecto: stdout)"
+            "3": "Archivo de salida (por defecto: stdout)",
+            "4": "Lee solo la caché cifrada (CRIPTENV_CACHE_DIR)"
           }
         },
         "run": {
-          "description": "Ejecuta un comando con los secrets del entorno inyectados como variables de entorno, sin escribir ningún archivo en disco. Se propaga el código de salida del proceso hijo.",
+          "description": "Ejecuta un comando con los secrets del entorno inyectados como variables de entorno, sin escribir ningún archivo en texto claro. Se propaga el código de salida del proceso hijo.",
           "params": {
             "0": "Entorno de origen",
-            "1": "Proyecto de origen"
+            "1": "Proyecto de origen",
+            "2": "Falla si el servidor está caído, aunque haya caché",
+            "3": "Lee solo la caché cifrada (CRIPTENV_CACHE_DIR)"
           }
         },
         "diff": {
@@ -1532,6 +1546,23 @@
             "2": "Limita la clave a un entorno; sin él, vale para todos los no restringidos",
             "3": "Expiración en días (1 a 365)",
             "4": "Proyecto al que pertenece"
+          }
+        },
+        "cacheStatus": {
+          "description": "Muestra lo que hay en la caché cifrada: antigüedad, versión, origen y estado. Nunca nombres ni valores."
+        },
+        "cacheRefresh": {
+          "description": "Lee el entorno y reescribe la caché, sin ejecutar nada. Ejecútalo cada pocas horas junto a una app que casi no se reinicia.",
+          "params": {
+            "0": "Entorno",
+            "1": "Proyecto"
+          }
+        },
+        "cacheClear": {
+          "description": "Borra la caché. Sin opciones, la borra entera.",
+          "params": {
+            "0": "Solo este entorno",
+            "1": "Solo este proyecto"
           }
         }
       }
