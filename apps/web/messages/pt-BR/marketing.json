@@ -13,7 +13,7 @@
       "items": {
         "zeroKnowledge": {
           "title": "Zero-Knowledge",
-          "description": "Criptografia AES-GCM 256-bit client-side. O servidor NUNCA vê seus secrets em plain-text."
+          "description": "Criptografia AES-GCM 256-bit client-side. O servidor guarda só ciphertext e nunca recebe a chave."
         },
         "cli": {
           "title": "CLI remoto",
@@ -25,17 +25,17 @@
         },
         "control": {
           "title": "Controle completo",
-          "description": "Audit logs, roles, invites, CI tokens, API keys, OAuth, 2FA e integrações Vercel/Render sem expor plaintext."
+          "description": "Audit logs, roles, invites, CI tokens, API keys, OAuth, 2FA e integrações com Vercel, Render e Cloudflare."
         }
       }
     },
     "workflow": {
       "label": "How It Works",
-      "title": "Um vault remoto. <accent>Zero plaintext no servidor.</accent>",
+      "title": "Um vault remoto. <accent>Zero plaintext guardado no servidor.</accent>",
       "description": "O CriptEnv funciona como um terminal remoto para o vault do projeto: você autentica, desbloqueia com a Vault password e sincroniza apenas blobs cifrados entre CLI, web, equipe e CI.",
       "panel": {
         "kicker": "fluxo selado",
-        "title": "Do terminal ao deploy, a API só coordena ciphertext."
+        "title": "Do terminal ao vault, a API só coordena ciphertext."
       },
       "proofs": [
         "Vault password nunca enviada",
@@ -86,10 +86,10 @@
     "cta": {
       "label": "Get Started",
       "title": "Leve seu primeiro vault seguro para produção.",
-      "description": "Crie uma conta, conecte o CLI e convide sua equipe quando o vault remoto já estiver selado. Sem trial confuso, sem plaintext no servidor.",
+      "description": "Crie uma conta, conecte o CLI e convide sua equipe quando o vault remoto já estiver selado. Sem trial confuso, sem plaintext guardado no servidor.",
       "proofs": [
         "Open source",
-        "Zero plaintext",
+        "Zero plaintext guardado",
         "Free to start"
       ],
       "primary": "Get Started Free",
@@ -98,11 +98,11 @@
     "problemToVault": {
       "kicker": "Problem to Vault",
       "title": "Do <code>.env</code> solto ao <accent>vault selado</accent>",
-      "description": "O CriptEnv pega variáveis espalhadas, aplica criptografia local autenticada e sincroniza somente blobs opacos. O vault vira a fonte auditável; plaintext nunca cruza a rede.",
+      "description": "O CriptEnv pega variáveis espalhadas, aplica criptografia local autenticada e sincroniza somente blobs opacos. O vault vira a fonte auditável; o servidor guarda só a versão cifrada.",
       "proofs": [
-        "server sees: ciphertext",
-        "plaintext: never",
-        "audit hash: chained"
+        "server stores: ciphertext",
+        "vault password: never sent",
+        "audit log: per project"
       ],
       "pipeline": {
         "plainEnv": "plain env",
@@ -116,14 +116,14 @@
           "iv": "iv + auth tag",
           "keyring": "team keyring"
         },
-        "sync": "cloud sync",
+        "sync": "vault sync",
         "syncValue": "ciphertext only"
       }
     },
     "platformPreview": {
-      "kicker": "O servidor só vê ciphertext.",
+      "kicker": "O servidor só guarda ciphertext.",
       "title": "Você só vê <accent>resultados.</accent>",
-      "badge": "Server saw 0 plaintext",
+      "badge": "Server stores 0 plaintext",
       "desktopAlt": "Dashboard do CriptEnv mostrando projetos, secrets, equipe e auditoria",
       "mobileAlt": "Interface mobile do CriptEnv"
     },
@@ -148,13 +148,13 @@
         "zeroKnowledge": {
           "title": "Zero-knowledge",
           "kicker": "O backend opera sem conhecer o segredo",
-          "description": "O CriptEnv Cloud recebe somente ciphertext, metadados operacionais e trilhas necessárias para sincronização. As chaves de descriptografia ficam fora do servidor, então banco, API e logs não carregam material suficiente para revelar seus secrets.",
+          "description": "O CriptEnv Cloud guarda somente ciphertext, nomes das variáveis, metadados operacionais e a trilha de auditoria. As chaves de descriptografia ficam fora do servidor, então o banco sozinho não revela os valores dos seus secrets.",
           "details": [
-            "Plaintext não cruza a fronteira de rede.",
             "Chaves de conteúdo não são enviadas para a API.",
-            "O servidor coordena acesso e versões sem ver o valor real."
+            "No vault, o servidor coordena acesso e versões sem ver o valor real.",
+            "Exceção: ao sincronizar com Vercel, Render ou Cloudflare, os valores passam pela API, sem ser gravados."
           ],
-          "metricLabel": "plaintext",
+          "metricLabel": "plaintext guardado",
           "imageAlt": "Fechadura iluminada simbolizando acesso privado"
         },
         "clientSide": {
