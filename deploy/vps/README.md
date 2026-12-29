@@ -15,6 +15,8 @@ Stack otimizada para rodar PostgreSQL 15 em uma VPS com Docker.
 |---------|-----------|
 | `docker-compose.yml` | Stack completa da API, scheduler, Redis, PostgreSQL, Cloudflare Tunnel e Watchtower |
 | `postgres-config/postgresql.conf` | Configurações otimizadas para 8GB RAM |
+| `backup.sh`, `restore.sh` | Backup cifrado e restauração numa máquina nova |
+| `test-restore.sh` | Ensaio completo com dados fictícios, só para a sua máquina |
 | `reset-postgres-new-db.sh` | Reset operacional para recriar um banco PostgreSQL vazio quando não houver dados a preservar |
 
 ## Instalação Rápida
@@ -41,7 +43,7 @@ docker compose ps
 
 **Deploy depois do envio.** Nos planos `max` e `unlimited`, uma conexão com hospedagem pode pedir um novo deploy depois de cada envio de variáveis. Quem dispara esse deploy é o serviço `scheduler` (job `deploy_due`, a cada 30 segundos). Com o `scheduler` parado, o envio funciona, mas o deploy fica agendado e não sai.
 
-O repositório não contém instalador automático de Docker, gerador de senha ou job de backup. Esses itens devem ser configurados pela operação da VPS.
+O repositório não contém instalador automático de Docker nem gerador de senha. O backup vem pronto, mas precisa ser configurado e agendado: veja [Backup](#backup).
 
 ### 3. Verifique a API
 
@@ -190,6 +192,103 @@ alembic upgrade head
 
 ---
 
+## Backup
+
+`backup.sh` gera dois arquivos cifrados com uma chave **pública** (`age`). O texto claro não passa pelo disco em nenhum momento.
+
+| Arquivo | Conteúdo |
+|---|---|
+| `criptenv-<data>.dump.age` | O banco inteiro (`pg_dump`) |
+| `criptenv-<data>.config.age` | `.env`, `docker-compose.yml` e `postgres-config/` |
+
+### O que o backup contém
+
+- **Contas:** e-mail, nome, hash da senha, segredo do 2FA, sessões e tokens em hash.
+- **Projetos:** nomes, ambientes, **nomes** das variáveis, membros, auditoria, configuração pública do cofre.
+- **Segredos dos projetos e cofre pessoal:** só o texto cifrado no dispositivo.
+- **Integrações, webhook de alertas e OAuth:** cifrados com o `INTEGRATION_CONFIG_SECRET`.
+- **O `.env` da VPS**, com esse `INTEGRATION_CONFIG_SECRET`, o token do túnel e as chaves de Mercado Pago, Resend e R2. Quem abre o backup com a chave privada tem tudo isso: guarde-a como a senha mais importante do sistema.
+
+### O que ele não contém
+
+- **Valores dos segredos e senhas de cofre.** Se você perder a senha do cofre de um projeto, o backup não ajuda.
+- **Imagens de avatar** (ficam no R2).
+- **O estado do Redis:** só contadores de limite de requisições.
+- **As imagens Docker:** a restauração baixa a versão atual e aplica as migrações que faltarem.
+
+### Configurar
+
+1. **Na sua máquina, não na VPS:** `age-keygen -o criptenv-backup.key`. Guarde o arquivo no gerenciador de senhas, com uma segunda cópia fora do computador. Sem ele, nenhum backup abre.
+2. **Na VPS:** `apt install age rclone`, configure o destino (`rclone config`, por exemplo um bucket privado do R2) e preencha no `.env`:
+
+   ```env
+   # a chave pública que o age-keygen mostrou
+   BACKUP_AGE_RECIPIENT=age1...
+   # vazio: a cópia fica só na VPS e morre com ela
+   BACKUP_REMOTE=r2:criptenv-backups
+   RETENTION_DAYS=14
+   # opcional
+   BACKUP_PING_URL=https://hc-ping.com/...
+   ```
+
+3. **Teste:** `./backup.sh`. Confira na última linha o nome do banco e o número de contas.
+4. **Agende** com `crontab -e`:
+
+   ```cron
+   17 3 * * * /caminho/deploy/vps/backup.sh 2>&1 | logger -t criptenv-backup
+   ```
+
+- O script copia o banco que está na `DATABASE_URL`, que é o que a API usa, e falha se ele não tiver nenhuma conta.
+- **Apague os backups antigos em texto claro,** se você usou o comando manual que havia aqui: `ls backups/*.sql.gz` e `shred -u` neles. A retenção não mexe nesses arquivos.
+- A retenção vale aqui e no destino, e só roda depois de um backup bom. Uma falha nunca apaga os antigos.
+- O agendamento falha em silêncio se a máquina morrer. O `BACKUP_PING_URL` resolve: o serviço avisa quando o ping não chega.
+- Se a pasta `backups/` foi criada pelo Docker (versões antigas do Compose a montavam), ela é do root: `sudo chown "$USER" backups`.
+
+---
+
+## Restaurar numa máquina nova
+
+Precisa do Docker, do `age`, dos dois arquivos do backup e da chave privada.
+
+```bash
+cd deploy/vps
+age -d -i criptenv-backup.key criptenv-<data>.config.age | tar -x      # traz o .env de volta
+./restore.sh criptenv-<data>.dump.age criptenv-backup.key
+```
+
+O script sobe banco, Redis e API em `127.0.0.1`, restaura numa transação só e aplica migrações novas. Papéis do Postgres criados à mão (um usuário só de leitura, por exemplo) não voltam: crie de novo. Ele recusa um banco que já tenha tabelas; com chave errada ou arquivo cortado, o banco continua vazio.
+
+**Túnel e agendador ficam desligados de propósito.** Com a VPS antiga ainda viva, as duas responderiam no mesmo endereço, e alertas e cobranças sairiam em dobro.
+
+1. Confira com uma leitura de verdade (o script imprime o comando).
+2. Garanta que a VPS antiga está desligada.
+3. `docker compose up -d` publica.
+4. `shred -u criptenv-backup.key` na máquina nova.
+
+**Depois:** o que foi gravado entre o backup e a queda se perdeu. Refaça as rotações desse intervalo. Isso importa mais com o cache da CLI ligado: na primeira leitura, os apps trocam o cache pelos valores mais antigos do banco restaurado.
+
+### Ensaio
+
+Backup que nunca foi restaurado não é backup. Dois níveis:
+
+- **Dos scripts, com dados fictícios:** `PYTHON=apps/cli/.venv/bin/python deploy/vps/test-restore.sh`. Sobe uma instância, faz o backup, destrói tudo, restaura e lê um segredo pela CLI. Leva cerca de um minuto e recusa rodar onde já existe um contêiner `criptenv-postgres`.
+- **Do backup real, a cada trimestre:** o roteiro acima numa máquina sua, até o passo 1. Termine com `docker compose down -v` e apague a pasta: ela tem o `.env` de produção.
+
+---
+
+## Monitoramento
+
+| O que vigiar | Como | Pega |
+|---|---|---|
+| `https://<sua-api>/health/ready` | Monitor HTTP **fora da VPS**, alerta se não vier `200` | VPS, túnel, API ou banco fora |
+| Backup diário | `BACKUP_PING_URL` | Backup que falhou ou não rodou |
+
+- Use `/health/ready`, não `/health`: este responde `200` mesmo com o banco fora. `/api/v1/health/ready` e `/api/health/ready` também servem.
+- A resposta traz só `ready` ou `not ready` e o estado do banco. O motivo do erro fica no log.
+- O monitor não pode morar na mesma VPS.
+
+---
+
 ## Comandos Úteis
 
 ### Ver logs
@@ -205,25 +304,6 @@ docker exec -it criptenv-postgres psql -U criptenv -d criptenv
 ### Status do container
 ```bash
 docker stats criptenv-postgres
-```
-
-### Backup manual
-```bash
-docker exec criptenv-postgres pg_dump -U criptenv -d criptenv | gzip > ./backups/criptenv_$(date +%Y%m%d_%H%M%S).sql.gz
-```
-
-### Listar backups
-```bash
-ls -lah ~/projects/criptenv/deploy/vps/backups/
-```
-
-### Restaurar de um backup
-```bash
-# Descompactar
-gunzip -c ~/projects/criptenv/deploy/vps/backups/criptenv_backup_20250115_030000.sql.gz > /tmp/restore.sql
-
-# Aplicar
-docker exec -i criptenv-postgres psql -U criptenv -d criptenv < /tmp/restore.sql
 ```
 
 ### Reiniciar o PostgreSQL
@@ -318,7 +398,7 @@ Se algum desses pontos falhar, desligue com `BILLING_ENABLED=false` e reinicie: 
 
 - ✅ PostgreSQL só escuta em `127.0.0.1:5432` (não está exposto à internet)
 - ✅ Senha gerada automaticamente com 24 caracteres aleatórios
-- ⚠️ O Compose monta `./backups`, mas não agenda backup nem retenção automaticamente; configure e teste isso separadamente.
+- ⚠️ O backup cifrado só roda depois de configurado e agendado ([Backup](#backup)).
 - ✅ Restart automático do container
 - ✅ Healthcheck configurado
 
@@ -347,7 +427,7 @@ docker volume prune -f          # Limpar volumes não usados
 
 ### Backup falhando
 ```bash
-cat ~/projects/criptenv/deploy/vps/backups/backup.log
+journalctl -t criptenv-backup --since today
 ```
 
 ### Resetar senha do PostgreSQL

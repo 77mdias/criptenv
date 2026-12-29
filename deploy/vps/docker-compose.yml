@@ -139,7 +139,6 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./postgres-config/postgresql.conf:/etc/postgresql/postgresql.conf:ro
-      - ./backups:/backups
     ports:
       - "127.0.0.1:5432:5432"
     command: >

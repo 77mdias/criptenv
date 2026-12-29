@@ -70,7 +70,7 @@ O CriptEnv é um gerenciador de segredos zero-knowledge com três superfícies: 
 | GitHub Action Marketplace | Não publicado | O Marketplace exige o `action.yml` na raiz de um repositório público; a Action hoje vive em `packages/github-action` deste monorepo. Publicar pede um repositório só dela (ou um espelho) e uma release. |
 | Alertas em produção | Não validado | Uma entrega real: prazo curto num segredo de teste, esperar o job de hora em hora e conferir sino, e-mail e webhook. |
 | Cobrança | Desligada | Rodar o roteiro de `deploy/vps/README.md` ("Ativar a cobrança") com contas de teste do Mercado Pago. |
-| Operação da VPS | Parcial | Formalizar backup testado, patching, rotação de logs, firewall e monitoramento. |
+| Operação da VPS | Parcial | Backup cifrado e restauração prontos e testados localmente; falta configurar e agendar na VPS, ligar um monitor externo em `/health/ready` e formalizar patching, rotação de logs e firewall. |
 | Tipos no web | Dívida | `npx tsc --noEmit` acusa cerca de 1100 erros (conflito de tipos Jest × Cypress e arquivos antigos); o CI do web não roda tsc. |
 
 ## Validação local em 2026-11-11

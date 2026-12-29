@@ -33,9 +33,9 @@ Planned and future features organized by priority.
 #### VPS Operations Baseline
 
 - [ ] **Operational runbook and monitoring**
-  - Testable PostgreSQL backups and restore procedure
-  - Firewall, OS patching, Docker log rotation and tunnel/uptime checks
-  - Status: Partially documented; not automated in this repository
+  - PostgreSQL backups and restore procedure: scripts ready and tested locally (`deploy/vps/backup.sh`, `restore.sh`, `test-restore.sh`); still to be configured and scheduled on the VPS
+  - Firewall, OS patching, Docker log rotation and an external monitor on `/health/ready`
+  - Status: Partially done
 
 ---
 

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Servidor: backup cifrado, restauração testada e health confiável — 2026-12-29
+
+- **`deploy/vps/backup.sh`:** banco e configuração cifrados com chave pública (`age`), sem texto claro em disco, com retenção, envio para outro provedor (`rclone`) e ping de sucesso ou falha.
+- **`deploy/vps/restore.sh`:** recria a instância numa máquina nova. Recusa banco com dados e deixa túnel e agendador desligados até a conferência.
+- **`deploy/vps/test-restore.sh`:** ensaio com dados fictícios, da instância original até ler um segredo na restaurada.
+- **`/api/v1/health/ready` responde `503` com o banco fora.** Antes devolvia `200`, com o texto da exceção no corpo.
+- **Compose da VPS:** o contêiner do Postgres não monta mais `./backups`.
+- **Proposta de réplica de leitura** em `docs/superpowers/specs/2026-12-29-read-replica-proposal.md`; nada foi provisionado.
+
 ### CLI: subir com o servidor fora do ar (cache cifrado) — 2026-12-29
 
 - **Cache cifrado, desligado por padrão:** com `CRIPTENV_CACHE_DIR`, cada leitura bem-sucedida grava uma cópia cifrada do ambiente. Se o servidor não responder ou devolver `5xx`, `criptenv run` sobe o app com ela e avisa no stderr. Se o servidor recusar a credencial, o cache não é usado; se a chave foi revogada ou expirou, é apagado.
