@@ -7,7 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### CLI: exportação de emergência — 2026-12-29
+### Servidor: ensaio de restauração com o backup real — 2026-12-29
+
+- **`deploy/vps/drill-restore.sh`:** restaura um backup de verdade na sua máquina, compara uma leitura com o servidor no ar e apaga tudo no fim. Não mostra nomes nem valores, e nenhum segredo de produção vai para o disco.
+- **README da VPS:** configuração do `rclone` para o Cloudflare R2, como guardar e provar a chave privada, e o cuidado com um `backup.sh` que já exista na pasta.
+
+### CLI 0.3.0 (PyPI): exportação de emergência — 2026-12-29
 
 - **`emergency export`** grava um ambiente num arquivo cifrado no formato aberto `age`, com senha ou chave pública, depois de uma confirmação. Substitui o `.env` em texto claro guardado para emergências. Exige o programa `age`.
 - **`emergency run`** sobe um comando com esse arquivo, sem falar com o servidor. O arquivo também abre só com `age -d`.
@@ -23,7 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Compose da VPS:** o contêiner do Postgres não monta mais `./backups`.
 - **Proposta de réplica de leitura** em `docs/superpowers/specs/2026-12-29-read-replica-proposal.md`; nada foi provisionado.
 
-### CLI: subir com o servidor fora do ar (cache cifrado) — 2026-12-29
+### CLI 0.3.0 (PyPI): subir com o servidor fora do ar (cache cifrado) — 2026-12-29
 
 - **Cache cifrado, desligado por padrão:** com `CRIPTENV_CACHE_DIR`, cada leitura bem-sucedida grava uma cópia cifrada do ambiente. Se o servidor não responder ou devolver `5xx`, `criptenv run` sobe o app com ela e avisa no stderr. Se o servidor recusar a credencial, o cache não é usado; se a chave foi revogada ou expirou, é apagado.
 - **Precisa da senha do cofre e da credencial:** a chave do cache nasce das duas e não é gravada. Mexer em qualquer byte, inclusive na data, invalida o arquivo.

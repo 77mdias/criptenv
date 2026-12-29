@@ -81,6 +81,18 @@ if grep -rlaE "FICTICIO|LAB_TOKEN|$db_password|restore-test@" "$work/old/backups
   echo "ERROR: plaintext in the backup." >&2; exit 1
 fi
 
+step "Drill of a real backup, next to the instance that is still alive"
+drill() {
+  # Registry and tag: the image built above. The .env inside a backup never chooses what runs here.
+  PATH="$(dirname "$python"):$PATH" DOCKER_REGISTRY=criptenv-restore-test CRIPTENV_VERSION=local "$python" "$here/test_restore_data.py" drill "http://127.0.0.1:$port" \
+    "$work/expected.json" "$here/drill-restore.sh" "$work"/old/backups/*.dump.age "$1" >"$work/drill.log" 2>&1
+}
+drill "$work/chave.txt" || { cat "$work/drill.log" >&2; exit 1; }
+grep -E 'identical values|DRILL' "$work/drill.log"
+if drill "$work/outra-chave.txt"; then echo "ERROR: the drill passed with the wrong key." >&2; exit 1; fi
+tail -n 1 "$work/drill.log"
+if grep -qE 'FICTICIO|LAB_TOKEN' "$work/drill.log"; then echo "ERROR: a secret in the output of the drill." >&2; exit 1; fi
+
 step "A failed backup says so and leaves the good ones alone"
 before="$(ls "$work/old/backups")"
 touch -d '20 days ago' "$work/old/backups/criptenv-old.dump.age"
@@ -102,7 +114,7 @@ rm -rf "$work/old"
 
 step "New machine"
 copy_deploy_files "$work/new"
-age -d -i "$work/chave.txt" "$work"/offsite/*.config.age | tar -x -C "$work/new"
+age -d -i "$work/chave.txt" "$work"/offsite/*.config.age | tar -xp -C "$work/new"
 cmp "$work/env-original" "$work/new/.env" && echo ".env recovered, identical"
 
 step "The wrong private key must change nothing"
