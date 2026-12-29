@@ -1,6 +1,7 @@
 """The encrypted offline cache, against a real local HTTP server that goes down in different ways."""
 
 import json
+import hashlib
 import os
 import stat
 import sys
@@ -11,12 +12,14 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 from click.testing import CliRunner
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 from criptenv import cache
 from criptenv.api.client import CriptEnvClient
 from criptenv.cli import main
-from criptenv.crypto import build_project_vault_config, derive_project_env_key, encrypt
-from criptenv.crypto.utils import to_base64
+from criptenv.crypto import build_project_vault_config, derive_master_key, derive_project_env_key, encrypt
+from criptenv.crypto.utils import from_base64, to_base64
 from criptenv.remote_vault import compute_remote_blob_checksum
 
 PROJECT = "00000000-0000-4000-8000-000000000123"
@@ -294,12 +297,13 @@ def test_server_back_up_refreshes_the_cache_and_the_warning_goes_away(server, cl
     assert value == "FICTICIO-rotacionado" and "vault version 2" in result.stderr
 
 
-def test_an_emptied_environment_replaces_the_old_cache(server, cli):
+def test_an_emptied_environment_drops_the_old_cache(server, cli):
     cli.run()
     server.put({})
     cli.run()
+    assert list((cli.dir / "v1").iterdir()) == []
     server.mode = "tunnel-down"
-    assert cli.run()[1] == "<none>"
+    assert cli.run()[1] is None
 
 
 def test_permissions_and_no_plaintext_on_disk(server, cli, mock_config_dir):
@@ -330,7 +334,7 @@ def test_the_vault_password_alone_does_not_open_it(server, cli, monkeypatch):
     monkeypatch.setenv("CRIPTENV_API_KEY", KEY)
     monkeypatch.setenv("CRIPTENV_VAULT_PASSWORD", "senha-errada")
     result, value = cli.run()
-    assert value is None and "vault password does not open" in result.stderr
+    assert value is None and "vault password is wrong or changed" in result.stderr
 
 
 def test_an_interrupted_write_keeps_the_previous_cache(server, cli, monkeypatch):
@@ -358,7 +362,7 @@ def test_offline_and_online_flags(server, cli, monkeypatch):
     assert cli.run("--online", "--offline")[0].exit_code == 2
 
     monkeypatch.delenv("CRIPTENV_CACHE_DIR")
-    assert "put the command after `--`" in cli.run("--offline")[0].stderr
+    assert "CRIPTENV_CACHE_DIR is not set" in cli.run("--offline")[0].stderr
 
 
 def test_export_and_diff_do_not_fall_back_by_themselves(server, cli, tmp_path):
@@ -424,3 +428,110 @@ def test_a_bad_setting_fails_while_the_server_is_still_up(cli, monkeypatch, name
     monkeypatch.setenv(f"CRIPTENV_CACHE_{name}", value)
     result, started = cli.run()
     assert result.exit_code == 1 and started is None and f"CRIPTENV_CACHE_{name}" in result.output
+
+
+def test_the_file_alone_does_not_help_to_guess_the_vault_password(server, cli):
+    cli.run()
+    header = json.loads(cache_file(cli).read_bytes().split(b"\n")[0])
+    assert set(header["vault_config"]) == {"version", "kdf", "iterations", "salt"}
+
+
+def test_the_token_hash_the_server_stores_does_not_replace_the_token(server):
+    """HMAC shortens keys above 64 bytes to their SHA-256, and a session token has 86: used directly
+    as the salt, whoever copied the server's database could stand in for the token."""
+    token = "s" * 86
+    config = server.vault_config
+    master = derive_master_key(PASSWORD, from_base64(config["salt"]), config["iterations"])
+    from_database = HKDF(
+        algorithm=hashes.SHA256(), length=32, salt=hashlib.sha256(token.encode()).digest(),
+        info=b"criptenv-cache-v1:" + ENV.encode(),
+    ).derive(master)
+    assert cache._key(PASSWORD, config, token, ENV) != from_database
+
+
+def _unreadable(directory):
+    directory.chmod(0o000)
+
+
+def _symlink(directory):
+    target = directory.parent / "elsewhere"
+    directory.rename(target)
+    directory.symlink_to(target)
+
+
+def _write(name, content):
+    return lambda directory: (directory / name).write_bytes(content)
+
+
+@pytest.mark.skipif(os.name != "posix" or os.geteuid() == 0, reason="needs POSIX permissions and a normal user")
+@pytest.mark.parametrize("break_it", [
+    _unreadable,
+    _symlink,
+    _write("deep.cache", b"[" * 100_000 + b"\n\n"),
+    lambda directory: os.mkfifo(directory / "pipe.cache"),
+    lambda directory: rewrite_header(next(directory.glob("*.cache")), project={"id": ["x"]}),
+    lambda directory: rewrite_header(next(directory.glob("*.cache")), vault_config={"salt": "", "iterations": 10**12}),
+], ids=["unreadable", "symlink", "deep-json", "pipe", "wrong-type", "huge-iterations"])
+def test_no_state_of_the_cache_stops_an_online_start(server, cli, break_it):
+    cli.run()
+    directory = cli.dir / "v1"
+    break_it(directory)
+    try:
+        for command in (cli.run, lambda: (cli("cache", "status"), SECRET), lambda: (cli("doctor"), SECRET)):
+            result, value = command()
+            assert value == SECRET and (result.exception is None or isinstance(result.exception, SystemExit))
+        server.mode = (401, "API key has been revoked")
+        assert isinstance(cli.run()[0].exception, SystemExit)  # a clean error, not a traceback
+    finally:
+        if not directory.is_symlink():
+            directory.chmod(0o700)
+
+
+def test_a_symlinked_directory_is_never_cleared(cli):
+    cli.run()
+    _symlink(cli.dir / "v1")
+    assert cli("cache", "clear").exit_code == 1
+    assert len(list((cli.dir / "elsewhere").glob("*.cache"))) == 1
+
+
+def test_an_old_cache_does_not_shorten_the_time_given_to_the_server(server, cli, monkeypatch):
+    cli.run()
+    age_cache(monkeypatch, 80 * 3600)
+    monkeypatch.setattr("criptenv.commands.import_export.ONLINE_DEADLINE_WITH_CACHE", 0.01)
+    result, value = cli.run()
+    assert value == SECRET and "WARNING" not in result.output
+
+
+def test_a_page_that_is_not_even_text_uses_the_cache(server, cli):
+    cli.run()
+    server.answer = lambda path: (200, "manutenção".encode("latin-1"))
+    assert cli.run()[1] == SECRET
+
+
+def test_a_dead_login_keeps_the_cache_of_another_server(server, cli, monkeypatch):
+    cli.run()
+    rewrite_header(cache_file(cli), api_url="https://outra-instancia.example")
+    server.mode = (401, "API key has been revoked")
+    assert "was deleted" not in cli.run()[0].output
+    assert cache_file(cli).exists()
+
+
+def test_an_empty_environment_needs_no_password(server, cli, monkeypatch):
+    server.put({})
+    server.vault_config = None
+    monkeypatch.delenv("CRIPTENV_VAULT_PASSWORD")
+    assert cli.run()[1] == "<none>"
+    monkeypatch.delenv("CRIPTENV_CACHE_DIR")
+    assert cli.run()[1] == "<none>"
+
+
+@pytest.mark.parametrize("flag", ["--offline", "--online"])
+def test_the_flags_of_the_app_are_left_alone(server, cli, tmp_path, monkeypatch, flag):
+    monkeypatch.delenv("CRIPTENV_CACHE_DIR")
+    out = tmp_path / "argv.txt"
+    script = tmp_path / "app.py"
+    script.write_text(f"import sys, pathlib; pathlib.Path({str(out)!r}).write_text(' '.join(sys.argv[1:]))")
+    for separator in ([], ["--"]):
+        out.unlink(missing_ok=True)
+        result = cli("run", "-e", "production", "-p", PROJECT, *separator, sys.executable, str(script), "build", flag)
+        assert result.exit_code == 0 and out.read_text() == f"build {flag}"

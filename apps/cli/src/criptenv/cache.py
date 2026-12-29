@@ -14,6 +14,7 @@ import base64
 import hashlib
 import json
 import os
+import stat
 import tempfile
 import time
 from dataclasses import dataclass
@@ -28,7 +29,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 from criptenv.config import IV_LENGTH, KEY_LENGTH, parse_duration
-from criptenv.crypto import derive_master_key, enforce_pbkdf2_floor, verify_project_vault_password
+from criptenv.crypto import derive_master_key, enforce_pbkdf2_floor
 from criptenv.crypto.utils import from_base64
 
 FORMAT = "criptenv-cache"
@@ -36,6 +37,8 @@ FORMAT_VERSION = 1
 # A weekend. The age counts from the last fetch: `criptenv cache refresh` keeps it low.
 DEFAULT_MAX_AGE = "72h"
 CLOCK_SKEW = 300
+# Far above any real vault: a forged header must not keep the start busy for hours.
+MAX_PBKDF2_ITERATIONS = 10_000_000
 
 
 class CacheError(click.ClickException):
@@ -117,7 +120,9 @@ def _key(password: str, vault_config: dict[str, Any], credential: str, environme
     return HKDF(
         algorithm=hashes.SHA256(),
         length=KEY_LENGTH,
-        salt=credential.encode(),
+        # Hashed with a prefix of our own: HMAC would shorten a long session token to its plain SHA-256,
+        # which is what the server stores.
+        salt=hashlib.sha256(b"criptenv-cache-key\0" + credential.encode()).digest(),
         info=b"criptenv-cache-v1:" + environment_id.encode(),
     ).derive(master)
 
@@ -143,8 +148,9 @@ def save(
         "vault_version": vault_version,
         "fetched_at": int(time.time()),
         "credential": credential_id(credential),
-        # Public configuration, minus the salt of the write proof: reading does not need it.
-        "vault_config": {key: value for key, value in project["vault_config"].items() if key != "proof_salt"},
+        # Only what the key derivation needs. Never the verifier: with it, a copy of this file would be
+        # enough to try vault passwords offline, without the credential.
+        "vault_config": {key: project["vault_config"].get(key) for key in ("version", "kdf", "iterations", "salt")},
     }
     header_line = json.dumps(header, separators=(",", ":")).encode()
     iv = os.urandom(IV_LENGTH)
@@ -155,7 +161,7 @@ def save(
     identity = "\n".join((api_url, header["project"]["id"], environment["id"], header["credential"]))
     path = policy.directory / f"{hashlib.sha256(identity.encode()).hexdigest()[:32]}.cache"
 
-    policy.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    _prepare_directory(policy.directory)
     fd, temporary = tempfile.mkstemp(prefix=".tmp-", dir=policy.directory)  # created 0600
     try:
         with os.fdopen(fd, "wb") as file:
@@ -169,9 +175,26 @@ def save(
     return path
 
 
+def _prepare_directory(directory: Path) -> None:
+    """Create it, or check the one that is there: in a shared place somebody else may have made it first."""
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    _refuse_symlink(directory)
+    if os.name == "posix":
+        if directory.stat().st_uid != os.geteuid():
+            raise CacheError(f"{directory} belongs to another user.")
+        directory.chmod(0o700)
+
+
+def _refuse_symlink(directory: Path) -> None:
+    if directory.is_symlink():
+        raise CacheError(f"{directory} is a symbolic link.")
+
+
 def _read(path: Path) -> Entry:
     """Parse a file. Raises CacheError; nothing in the entry is trusted until `open_entry`."""
     try:
+        if not stat.S_ISREG(path.lstat().st_mode):
+            raise ValueError("not a regular file")  # reading a pipe would wait forever
         header_line, body = path.read_bytes().rstrip(b"\n").split(b"\n")
         header = json.loads(header_line)
         if header["format"] != FORMAT:
@@ -179,13 +202,20 @@ def _read(path: Path) -> Entry:
         if header["v"] != FORMAT_VERSION:
             raise CacheError(f"it uses cache format {header['v']!r}, and this CLI reads {FORMAT_VERSION}")
         entry = Entry(path, header, header_line, base64.b64decode(body, validate=True))
-        # Touch every field used later, so a damaged header fails here and not half way.
-        entry.describe(), entry.environment_gone, entry.environment["id"], entry.environment["name"]
-        header["api_url"], header["project"]["id"], header["credential"], header["vault_config"]["salt"]
+        # Check every field used later, so a damaged header fails here and not half way.
+        entry.describe(), entry.environment_gone
+        texts = (
+            header["api_url"], header["credential"], header["project"]["id"], header["vault_config"]["salt"],
+            entry.environment["id"], entry.environment["name"],
+        )
+        if not all(isinstance(text, str) for text in texts):
+            raise ValueError("unexpected type")
+        if not 0 < int(header["vault_config"]["iterations"]) <= MAX_PBKDF2_ITERATIONS:
+            raise ValueError("unexpected iterations")
         return entry
     except OSError as exc:
         raise CacheError(f"it cannot be read ({exc.strerror})") from exc
-    except (ValueError, KeyError, TypeError, AttributeError, OverflowError) as exc:
+    except (ValueError, KeyError, TypeError, AttributeError, OverflowError, RecursionError) as exc:
         raise CacheError("it is damaged") from exc
 
 
@@ -193,7 +223,14 @@ def entries(policy: Policy) -> tuple[list[Entry], list[tuple[Path, str]]]:
     """Every readable entry, and the files that are not, with the reason."""
     good: list[Entry] = []
     bad: list[tuple[Path, str]] = []
-    for path in sorted(policy.directory.glob("*.cache")):
+    try:
+        _refuse_symlink(policy.directory)
+        paths = sorted(path for path in policy.directory.iterdir() if path.suffix == ".cache")
+    except FileNotFoundError:
+        return good, bad
+    except OSError as exc:
+        raise CacheError(f"{policy.directory} cannot be read ({exc.strerror}).") from exc
+    for path in paths:
         try:
             good.append(_read(path))
         except CacheError as exc:
@@ -234,20 +271,14 @@ def find(policy: Policy, *, api_url: str, credential: str, project_ref: str, env
 
 def open_entry(entry: Entry, *, password: str, credential: str) -> list[dict[str, Any]]:
     """Authenticate the whole file and return its (still encrypted) vault blobs."""
-    vault_config = entry.header["vault_config"]
-    if not verify_project_vault_password(password, vault_config):
-        raise CacheError(
-            "The vault password does not open the cache: the password is wrong or changed since, "
-            "or the file was altered."
-        )
-    key = _key(password, vault_config, credential, entry.environment["id"])
     try:
+        key = _key(password, entry.header["vault_config"], credential, entry.environment["id"])
         payload = AESGCM(key).decrypt(entry.body[:IV_LENGTH], entry.body[IV_LENGTH:], entry.header_line)
         return json.loads(payload)["blobs"]
     except (InvalidTag, ValueError, KeyError) as exc:
         raise CacheError(
-            f"The cache was rejected: {entry.path.name} is damaged or was altered. "
-            "It is rewritten on the next start with the server up."
+            f"The cache was rejected: the vault password is wrong or changed since, or {entry.path.name} "
+            "is damaged or was altered. It is rewritten on the next start with the server up."
         ) from exc
 
 
@@ -274,15 +305,21 @@ def clear(policy: Policy, project_ref: str | None = None, env_ref: str | None = 
     if project_ref or env_ref:
         paths = [entry.path for entry in entries(policy)[0] if matches(entry, project_ref, env_ref)]
     else:
+        _refuse_symlink(policy.directory)
         paths = [*policy.directory.glob("*.cache"), *policy.directory.glob(".tmp-*")]
     for path in paths:
         path.unlink(missing_ok=True)
     return len(paths)
 
 
-def forget_credential(policy: Policy, credential: str) -> int:
-    """Delete everything a revoked or expired credential wrote."""
-    paths = [e.path for e in entries(policy)[0] if e.header["credential"] == credential_id(credential)]
+def forget(policy: Policy, *, api_url: str, credential: str, environment_id: str | None = None) -> int:
+    """Delete what this credential cached from this server, or only one environment of it."""
+    paths = [
+        entry.path for entry in entries(policy)[0]
+        if entry.header["credential"] == credential_id(credential)
+        and entry.header["api_url"] == api_url
+        and environment_id in (None, entry.environment["id"])
+    ]
     for path in paths:
         path.unlink(missing_ok=True)
     return len(paths)

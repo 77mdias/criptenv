@@ -83,9 +83,11 @@ Valem para o processo. Como cada contêiner lê um projeto e um ambiente, dá pa
 
 | O servidor... | `run` |
 |---|---|
-| não conecta, não responde em 10 s ou devolve `5xx` | Tenta mais uma vez; depois usa o cache, com aviso no stderr |
+| não conecta, não responde em 10 s ou devolve `5xx` | Tenta mais uma vez; depois usa o cache, com aviso no stderr. Com o DNS do host travado, a espera vai até o resolvedor desistir (cerca de 30 s) |
 | recusa: `401`, `403`, `404`, `429` | **Falha.** Nunca usa o cache |
 | diz que a chave foi revogada ou expirou | Falha e apaga o que ela tinha gravado |
+
+Um ambiente sem segredos não gera cache.
 
 Só `run` recorre ao cache sozinho. `export` e `pull` o usam com `--offline`; `diff`, nunca.
 
@@ -109,17 +111,17 @@ Essa linha no log do contêiner é o registro do uso offline: a leitura não che
 
 ## Segurança
 
-**No arquivo:** um cabeçalho legível (URL da API, nome e ID do projeto e do ambiente, versão, data, configuração pública do cofre) e o corpo cifrado com AES-256-GCM, com os blobs já cifrados que vieram do servidor. Nomes de variáveis ficam no corpo.
+**No arquivo:** um cabeçalho legível (URL da API, nome e ID do projeto e do ambiente, versão, data, sal e iterações do cofre) e o corpo cifrado com AES-256-GCM, com os blobs já cifrados que vieram do servidor. Nomes de variáveis ficam no corpo.
 
-**A chave** nasce da senha do cofre e da credencial juntas, a cada uso, e não é gravada. Quem copiar o arquivo e souber a senha do cofre não abre nada sem a chave de API ou a sessão que o gravou.
+**A chave** nasce da senha do cofre e da credencial juntas, a cada uso, e não é gravada. Quem copiar o arquivo e souber a senha do cofre não abre nada sem a chave de API ou a sessão que o gravou. O arquivo também não traz o verificador da senha: sozinho, não serve para testar senhas.
 
-**Adulteração:** mexer em qualquer byte, inclusive na data, invalida o arquivo. Com o servidor no ar isso não atrapalha: o caminho online nunca lê o cache, só o regrava.
+**Adulteração:** mexer em qualquer byte, inclusive na data, invalida o arquivo. Com o servidor no ar isso não atrapalha: um cache ruim é ignorado e regravado. Se o diretório for ilegível, um link simbólico ou de outro usuário, a CLI avisa que não conseguiu gravar e o app sobe assim mesmo.
 
 ### O que você aceita ao ligar
 
-- **Revogação e rotação demoram a valer.** Um segredo trocado ou uma chave revogada continua utilizável naquele host até ele falar com o servidor ou o limite vencer. Para cortar na hora: `criptenv cache clear` no host e trocar o segredo na origem (banco, Stripe etc.).
+- **Revogação e rotação demoram a valer.** Um segredo trocado continua utilizável naquele host até a próxima leitura bem-sucedida ou o limite vencer. O cache só é apagado quando o servidor responde que a chave foi revogada ou expirou, ou que a sessão não vale mais. Outras recusas (ambiente apagado, acesso retirado) impedem o start naquela hora, mas o arquivo fica, e volta a servir se o servidor cair dentro do prazo. Para cortar na hora: `criptenv cache clear` no host e trocar o segredo na origem (banco, Stripe etc.).
 - **Dá para ler offline.** Quem tem o host, a senha do cofre e a chave de API já podia ler tudo; agora pode sem o servidor ver.
-- **Reposição de um cache antigo.** Quem escreve no diretório pode devolver uma cópia anterior autêntica, ainda dentro do prazo. A CLI não tem como perceber.
+- **Quem escreve no diretório manda no cache.** Pode apagá-lo, estragá-lo ou devolver uma cópia anterior autêntica, ainda dentro do prazo. A CLI não tem como perceber a cópia antiga.
 - **O relógio do host manda.** Data no futuro é recusada, mas um relógio atrasado de propósito estica o prazo.
 
 ## Problemas comuns
@@ -130,7 +132,7 @@ Essa linha no log do contêiner é o registro do uso offline: a leitura não che
 | `There is no cache for environment...` | Nunca houve leitura com sucesso nesse volume, ou o ambiente é outro. Rode `cache refresh` com o servidor no ar |
 | `written with another API key or login` | A chave mudou desde a última leitura. Suba uma vez com o servidor no ar |
 | `past the 3d 0h limit` | Queda longa ou falta de renovação. Para subir assim mesmo: `CRIPTENV_CACHE_STALE=warn` |
-| `is damaged or was altered` | Arquivo corrompido ou mexido. É refeito na próxima leitura online |
+| `the vault password is wrong or changed since, or ... is damaged` | Senha do cofre errada ou trocada, ou arquivo corrompido. É refeito na próxima leitura online |
 | `Could not write the offline cache` | Volume do root ou disco cheio. O app sobe, mas sem proteção para a próxima queda |
 | `failed to map segment from shared object` | Binário único com `/tmp` `noexec` (ver acima) |
 

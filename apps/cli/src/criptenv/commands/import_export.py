@@ -124,16 +124,16 @@ def export_entries_remote(
         deadline = ONLINE_DEADLINE
         if fallback and policy:
             try:
-                cached_entry()
+                cache.check_usable(cached_entry(), policy)
                 deadline = ONLINE_DEADLINE_WITH_CACHE
-            except click.ClickException:
-                pass  # nothing to fall back to: give the server all the time
+            except Exception:
+                pass  # Nothing usable: give the server all the time. A bad cache never stops an online start.
 
         try:
             vault, state = run_async(_fetch_resolved(db, client, env_name, project, deadline))
         except CriptEnvAPIError as exc:
-            if policy and exc.server_detail in _DEAD_CREDENTIAL and cache.forget_credential(policy, client.session_token):
-                click.echo("The offline cache written with this credential was deleted.", err=True)
+            if policy and exc.server_detail in _DEAD_CREDENTIAL:
+                _forget_dead_credential(client, policy)
             if not exc.unavailable or not fallback:
                 raise
             if policy is None:
@@ -161,9 +161,10 @@ async def _fetch_resolved(
             vault = RemoteVault(client, await resolve_project_id_async(db, project, client))
             # Resolved: a child environment exports what it inherits too (what `run` injects).
             state = await vault.load_resolved(env_name)
-            await vault.get_vault_config()
+            if state.blobs:
+                await vault.get_vault_config()
             return vault, state
-        except json.JSONDecodeError as exc:
+        except ValueError as exc:  # not JSON, or not even text
             raise CriptEnvAPIError(502, f"{client.base_url} did not answer like a CriptEnv server.") from exc
 
     async def fetch_twice():
@@ -200,10 +201,27 @@ def _entries_from_cache(client, policy: cache.Policy, entry: cache.Entry, reason
     return entries
 
 
+def _forget_dead_credential(client, policy: cache.Policy) -> None:
+    try:
+        deleted = cache.forget(policy, api_url=client.base_url, credential=client.session_token)
+    except (cache.CacheError, OSError) as exc:
+        reason = exc.message if isinstance(exc, cache.CacheError) else exc.strerror
+        click.echo(f"WARNING: the offline cache written with this credential could not be deleted: {reason}", err=True)
+        return
+    if deleted:
+        click.echo("The offline cache written with this credential was deleted.", err=True)
+
+
 def _save_cache(client, policy: cache.Policy, vault: RemoteVault, state: RemoteVaultState, required: bool) -> None:
     """Only after everything was decrypted: what is cached is known to be good."""
 
     async def write():
+        if not state.blobs:
+            # Nothing to seal, and no password needed to run: just do not keep the secrets it had before.
+            cache.forget(
+                policy, api_url=client.base_url, credential=client.session_token, environment_id=state.environment.id
+            )
+            return
         _config, password = await vault.unlock()
         environment = state.environment
         cache.save(
@@ -224,8 +242,9 @@ def _save_cache(client, policy: cache.Policy, vault: RemoteVault, state: RemoteV
 
     try:
         run_async(write())
-    except OSError as exc:
-        message = f"Could not write the offline cache in {policy.directory}: {exc.strerror}."
+    except (cache.CacheError, OSError) as exc:
+        reason = exc.message if isinstance(exc, cache.CacheError) else f"{policy.directory}: {exc.strerror}."
+        message = f"Could not write the offline cache. {reason}"
         if required:
             raise click.ClickException(message) from exc
         # The app has its secrets: a full disk must not stop it, but nobody should count on the cache.

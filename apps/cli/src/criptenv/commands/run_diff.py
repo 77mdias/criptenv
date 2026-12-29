@@ -14,8 +14,7 @@ from typing import Optional
 
 import click
 
-from criptenv import cache
-from criptenv.commands.import_export import CACHE_OFF, _parse_env_file, export_entries_remote
+from criptenv.commands.import_export import _parse_env_file, export_entries_remote
 
 _CREDENTIAL_ENV_VARS = frozenset(
     {"CRIPTENV_API_KEY", "CRIPTENV_VAULT_PASSWORD", "CRIPTENV_MASTER_PASSWORD"}
@@ -38,8 +37,30 @@ def _diff_keys(
     return missing_remote, missing_local, changed
 
 
+class _RunCommand(click.Command):
+    """`--online` and `--offline` are ours only before the app's command.
+
+    Without `--`, click also takes options from the middle of it, and `criptenv run cargo build --offline`
+    would lose a flag that belongs to cargo.
+    """
+
+    _MARK = "\0"
+
+    def parse_args(self, ctx: click.Context, args: list[str]) -> list[str]:
+        start = 0
+        while start < len(args) and args[start].startswith("-") and args[start] != "--":
+            start += 2 if args[start] in ("-e", "--env", "-p", "--project") else 1
+        args = args[:start] + [
+            self._MARK + arg if arg in ("--online", "--offline") else arg for arg in args[start:]
+        ]
+        rest = super().parse_args(ctx, args)
+        ctx.params["command"] = tuple(arg.removeprefix(self._MARK) for arg in ctx.params["command"])
+        return rest
+
+
 @click.command(
     "run",
+    cls=_RunCommand,
     context_settings={"ignore_unknown_options": True, "allow_extra_args": True},
 )
 @click.argument("command", nargs=-1, type=click.UNPROCESSED)
@@ -66,10 +87,6 @@ def run_command(
     """
     if online and offline:
         raise click.UsageError("Use --online or --offline, not both.")
-    if offline and cache.policy() is None:
-        raise click.ClickException(
-            f"{CACHE_OFF}\nIf --offline belongs to your command, put the command after `--`: criptenv run -- <command>"
-        )
     if not command:
         raise click.ClickException("Missing command. Usage: criptenv run -- <command> [args]")
 

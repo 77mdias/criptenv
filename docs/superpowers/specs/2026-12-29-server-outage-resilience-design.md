@@ -32,16 +32,16 @@ Três PRs, um por assunto:
 
 Um arquivo por projeto, ambiente e credencial, em `<dir>/v1/`, diretório `0700` e arquivo `0600`:
 
-- **Cabeçalho legível:** formato, URL da API, projeto, ambiente, versão do cofre, data da busca, impressão da credencial e a configuração pública do cofre (sal, iterações, verificador).
+- **Cabeçalho legível:** formato, URL da API, projeto, ambiente, versão do cofre, data da busca, impressão da credencial, sal e iterações do cofre. O verificador da senha fica de fora: com ele, uma cópia do arquivo bastaria para testar senhas offline.
 - **Corpo cifrado:** os blobs, que já vêm cifrados do servidor. Os nomes das variáveis ficam aqui, não no cabeçalho.
 
 O corpo usa AES-256-GCM, e o cabeçalho entra como dado autenticado: mudar a data para "rejuvenescer" o cache o invalida.
 
 ### A chave
 
-`HKDF-SHA256(chave mestra do projeto, sal = credencial, info = "criptenv-cache-v1:" + ambiente)`
+`HKDF-SHA256(chave mestra do projeto, sal = SHA-256("criptenv-cache-key\0" + credencial), info = "criptenv-cache-v1:" + ambiente)`
 
-O sal é a credencial em si, não o hash dela: o servidor guarda o hash, e quem copiasse o banco não pode ganhar metade da chave.
+O prefixo importa. O servidor guarda o SHA-256 puro da credencial, e o HMAC reduz a isso qualquer chave acima de 64 bytes (um token de sessão tem 86). Sem o prefixo, quem copiasse o banco poderia usar o hash no lugar do token.
 
 - Nada novo é guardado em disco: a chave nasce da senha do cofre **e** da credencial, a cada uso.
 - Mantém a regra atual de duas coisas para ler. Cache mais senha do cofre não abre nada sem a credencial que o gravou.
@@ -91,7 +91,7 @@ A configuração é por processo. Cada contêiner lê um projeto e um ambiente, 
 ### Falhas do próprio cache
 
 - **Gravação:** arquivo temporário no mesmo diretório, `fsync`, troca atômica. Se falhar (disco cheio, sem permissão), avisa e o app sobe.
-- **Corrompido, adulterado ou de outro formato:** recusado com a causa. O caminho online nunca lê o cache; só o regrava.
+- **Corrompido, adulterado ou de outro formato:** recusado com a causa. Com o servidor no ar, um cache ruim é ignorado e regravado.
 - **Ambiente filho com TTL vencido:** o cache é recusado, como o servidor faria.
 
 ### Trade-offs assumidos
