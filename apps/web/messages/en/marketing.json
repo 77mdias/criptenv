@@ -13,7 +13,7 @@
       "items": {
         "zeroKnowledge": {
           "title": "Zero-Knowledge",
-          "description": "AES-GCM 256-bit encryption client-side. The server NEVER sees your secrets in plain text."
+          "description": "AES-GCM 256-bit encryption client-side. The server stores only ciphertext and never receives the key."
         },
         "cli": {
           "title": "Remote CLI",
@@ -25,17 +25,17 @@
         },
         "control": {
           "title": "Full control",
-          "description": "Audit logs, roles, invites, CI tokens, API keys, OAuth, 2FA and Vercel/Render integrations without exposing plaintext."
+          "description": "Audit logs, roles, invites, CI tokens, API keys, OAuth, 2FA and integrations with Vercel, Render and Cloudflare."
         }
       }
     },
     "workflow": {
       "label": "How It Works",
-      "title": "One remote vault. <accent>Zero plaintext on the server.</accent>",
+      "title": "One remote vault. <accent>Zero plaintext stored on the server.</accent>",
       "description": "CriptEnv acts as a remote terminal for your project vault: you authenticate, unlock with the Vault password and sync only encrypted blobs between CLI, web, team and CI.",
       "panel": {
         "kicker": "sealed flow",
-        "title": "From terminal to deploy, the API only coordinates ciphertext."
+        "title": "From terminal to vault, the API only coordinates ciphertext."
       },
       "proofs": [
         "Vault password never sent",
@@ -86,10 +86,10 @@
     "cta": {
       "label": "Get Started",
       "title": "Ship your first secure vault to production.",
-      "description": "Create an account, connect the CLI and invite your team once the remote vault is sealed. No confusing trial, no plaintext on the server.",
+      "description": "Create an account, connect the CLI and invite your team once the remote vault is sealed. No confusing trial, no plaintext stored on the server.",
       "proofs": [
         "Open source",
-        "Zero plaintext",
+        "Zero plaintext stored",
         "Free to start"
       ],
       "primary": "Get Started Free",
@@ -98,11 +98,11 @@
     "problemToVault": {
       "kicker": "Problem to Vault",
       "title": "From a loose <code>.env</code> to a <accent>sealed vault</accent>",
-      "description": "CriptEnv takes variables scattered across machines, applies authenticated local encryption and syncs only opaque blobs. The vault becomes the auditable source of truth; plaintext never crosses the network.",
+      "description": "CriptEnv takes variables scattered across machines, applies authenticated local encryption and syncs only opaque blobs. The vault becomes the auditable source of truth; the server stores only the encrypted version.",
       "proofs": [
-        "server sees: ciphertext",
-        "plaintext: never",
-        "audit hash: chained"
+        "server stores: ciphertext",
+        "vault password: never sent",
+        "audit log: per project"
       ],
       "pipeline": {
         "plainEnv": "plain env",
@@ -116,14 +116,14 @@
           "iv": "iv + auth tag",
           "keyring": "team keyring"
         },
-        "sync": "cloud sync",
+        "sync": "vault sync",
         "syncValue": "ciphertext only"
       }
     },
     "platformPreview": {
-      "kicker": "The server only sees ciphertext.",
+      "kicker": "The server only stores ciphertext.",
       "title": "You only see <accent>results.</accent>",
-      "badge": "Server saw 0 plaintext",
+      "badge": "Server stores 0 plaintext",
       "desktopAlt": "CriptEnv dashboard showing projects, secrets, team and audit",
       "mobileAlt": "CriptEnv mobile interface"
     },
@@ -148,13 +148,13 @@
         "zeroKnowledge": {
           "title": "Zero-knowledge",
           "kicker": "The backend runs without knowing the secret",
-          "description": "CriptEnv Cloud receives only ciphertext, operational metadata and the trails needed for synchronization. Decryption keys stay off the server, so the database, the API and the logs never hold enough material to reveal your secrets.",
+          "description": "CriptEnv Cloud stores only ciphertext, variable names, operational metadata and the audit trail. Decryption keys stay off the server, so the database alone does not reveal your secret values.",
           "details": [
-            "Plaintext never crosses the network boundary.",
             "Content keys are never sent to the API.",
-            "The server coordinates access and versions without seeing the real value."
+            "In the vault, the server coordinates access and versions without seeing the real value.",
+            "Exception: when you sync with Vercel, Render or Cloudflare, values pass through the API without being stored."
           ],
-          "metricLabel": "plaintext",
+          "metricLabel": "plaintext stored",
           "imageAlt": "Glowing keyhole symbolizing private access"
         },
         "clientSide": {

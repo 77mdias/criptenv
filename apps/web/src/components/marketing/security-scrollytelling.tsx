@@ -54,9 +54,9 @@ const securityTopics: SecurityTopic[] = [
     image: keyholeImage,
     icon: Eye,
     code: [
-      "server.sees = ciphertext",
+      "server.stores = ciphertext",
       "server.keys = null",
-      "plainText: never",
+      "vaultPassword.sent = false",
     ],
   },
   {

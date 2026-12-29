@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Web: textos de segurança da landing fiéis ao código — 2026-12-29
+
+- **"Plaintext nunca cruza a rede" saiu.** Na sincronização com Vercel, Render e Cloudflare os valores passam pela API até o provedor, sem ser gravados. A seção de zero-knowledge agora declara essa exceção, e os outros trechos dizem o que o servidor **guarda** (só ciphertext), em vez do que ele "vê".
+- **"Audit hash: chained" saiu.** A auditoria é um registro por projeto, sem encadeamento de hash.
+- Mesma correção em português, inglês e espanhol.
+
 ### Servidor: ensaio de restauração com o backup real — 2026-12-29
 
 - **`deploy/vps/drill-restore.sh`:** restaura um backup de verdade na sua máquina, compara uma leitura com o servidor no ar e apaga tudo no fim. Não mostra nomes nem valores, e nenhum segredo de produção vai para o disco.
