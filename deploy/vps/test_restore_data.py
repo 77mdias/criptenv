@@ -1,4 +1,4 @@
-"""Fictitious account for test-restore.sh: `seed` creates it through the API, `check` reads it back."""
+"""Fictitious account for test-restore.sh: `seed` creates it through the API, `check` reads it back, `drill` runs drill-restore.sh."""
 
 import asyncio
 import json
@@ -59,8 +59,15 @@ def check_cli(url: str, expected: dict) -> None:
     print(f"secrets: {len(SECRETS)} read and decrypted with the original API key, values match")
 
 
+def drill(url: str, expected: dict, command: list[str]) -> None:
+    """Run `command <project> production` with the credentials of the account and `url` as the live server."""
+    env = {**os.environ, "CRIPTENV_API_URL": url, "CRIPTENV_API_KEY": expected["api_key"],
+           "CRIPTENV_VAULT_PASSWORD": VAULT_PASSWORD}
+    sys.exit(subprocess.run([*command, expected["project"], "production"], env=env).returncode)
+
+
 if __name__ == "__main__":
-    action, url, path = sys.argv[1:]
+    action, url, path, *command = sys.argv[1:]
     remote_vault.get_vault_password = lambda: VAULT_PASSWORD
     if action == "seed":
         with open(path, "w") as file:
@@ -69,5 +76,7 @@ if __name__ == "__main__":
     else:
         with open(path) as file:
             expected = json.load(file)
+        if action == "drill":
+            drill(url, expected, command)
         asyncio.run(check(url, expected))
         check_cli(url, expected)

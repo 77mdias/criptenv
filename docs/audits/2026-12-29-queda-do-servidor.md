@@ -84,6 +84,8 @@ Hoje são precisas duas coisas para ler: a credencial **e** a senha do cofre. Um
 - O comando de restauração do README aplica o dump sobre o banco que estiver lá, sem criar um banco limpo.
 - Restauração testada: nenhum registro. `docs/features/backlog.md` e `docs/project/current-state.md` listam como pendente. **Não verifiquei a VPS**: se existe backup feito por fora, não aparece aqui.
 
+> **Atualização, no mesmo dia, ao configurar o backup novo:** existia. A VPS tinha um `backup.sh` próprio, fora do repositório, rodando todo dia pelo cron, com 14 dias de retenção. Ele conferia se o dump estava completo, mas gravava sem cifra e só no disco da própria VPS: perder a máquina era perder o backup. Foi trocado pelo do repositório, com cópia cifrada em outro provedor; os dumps antigos foram cifrados e os originais, apagados. A restauração foi provada com o backup real (`deploy/vps/drill-restore.sh`).
+
 Para restaurar é preciso o banco **e** o `INTEGRATION_CONFIG_SECRET`, que cifra as credenciais das integrações, o webhook de alertas e os tokens OAuth (`app/crypto/`). Segredos dos projetos não dependem dele. `SECRET_KEY` é obrigatória na configuração, mas nenhum código da API a usa.
 
 ## 6. Outros achados que afetam o desenho

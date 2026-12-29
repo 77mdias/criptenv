@@ -17,6 +17,7 @@ Stack otimizada para rodar PostgreSQL 15 em uma VPS com Docker.
 | `postgres-config/postgresql.conf` | Configurações otimizadas para 8GB RAM |
 | `backup.sh`, `restore.sh` | Backup cifrado e restauração numa máquina nova |
 | `test-restore.sh` | Ensaio completo com dados fictícios, só para a sua máquina |
+| `drill-restore.sh` | Ensaio com um backup real, só para a sua máquina |
 | `reset-postgres-new-db.sh` | Reset operacional para recriar um banco PostgreSQL vazio quando não houver dados a preservar |
 
 ## Instalação Rápida
@@ -218,8 +219,11 @@ alembic upgrade head
 
 ### Configurar
 
-1. **Na sua máquina, não na VPS:** `age-keygen -o criptenv-backup.key`. Guarde o arquivo no gerenciador de senhas, com uma segunda cópia fora do computador. Sem ele, nenhum backup abre.
-2. **Na VPS:** `apt install age rclone`, configure o destino (`rclone config`, por exemplo um bucket privado do R2) e preencha no `.env`:
+1. **Na sua máquina, não na VPS:** `age-keygen -o criptenv-backup.key`. Guarde a chave em dois lugares; sem ela, nenhum backup abre.
+   - **Nunca só no cofre do próprio CriptEnv.** Se o servidor morrer, ela morre junto com o que deveria recuperar. O mesmo vale para o acesso à conta onde o backup fica.
+   - **No gerenciador de senhas, basta a linha `AGE-SECRET-KEY-1...`.** Num campo de uma linha só, o arquivo inteiro perde as quebras e deixa de funcionar; um espaço sobrando também.
+   - **Prove a cópia:** `age-keygen -y`, cole o que está no gerenciador e termine com Enter e `Ctrl+D`. Tem que sair a sua chave pública, `age1...`. A chave colada aparece na tela: limpe o terminal depois.
+2. **Na VPS:** `apt install age rclone`, configure o destino (`rclone config`; para o R2, veja [abaixo](#destino-no-cloudflare-r2)) e preencha no `.env`:
 
    ```env
    # a chave pública que o age-keygen mostrou
@@ -238,6 +242,31 @@ alembic upgrade head
    17 3 * * * /caminho/deploy/vps/backup.sh 2>&1 | logger -t criptenv-backup
    ```
 
+#### Destino no Cloudflare R2
+
+1. Crie um bucket privado (`criptenv-backups`) e, em **R2 > Overview > API Tokens > Manage**, um token com **Object Read & Write** limitado a ele.
+2. Em `~/.config/rclone/rclone.conf`, do usuário que roda o cron, com `chmod 600`:
+
+   ```ini
+   [r2]
+   type = s3
+   provider = Cloudflare
+   access_key_id = <Access Key ID>
+   secret_access_key = <Secret Access Key>
+   endpoint = https://<id-da-conta>.r2.cloudflarestorage.com
+   acl = private
+   no_check_bucket = true
+   no_head = true
+   ```
+
+- São o **Access Key ID** e o **Secret Access Key**, não o **Token value** da mesma tela. O endpoint vai sem o nome do bucket.
+- `no_check_bucket`: um token limitado a um bucket não pode conferir nem criar buckets, e sem isso o envio falha.
+- `no_head`: o `rclone` 1.60, do `apt`, confere o arquivo depois do envio de um jeito que o R2 recusa com `501` quando o bucket tem Bucket Lock. Em troca, o tamanho não é conferido na hora; quem prova que o arquivo está inteiro é o [ensaio](#ensaio).
+- **Bucket Lock** (opcional) impede que uma VPS invadida apague os backups. A trava tem que ser mais curta que `RETENTION_DAYS`; senão a limpeza falha e o `backup.sh` acusa erro todo dia.
+
+#### Bom saber
+
+- **Já tem um `backup.sh` seu nesta pasta?** Trazer o do repositório por cima apaga o seu. Renomeie antes e só remova o antigo depois de um [ensaio](#ensaio) com o novo.
 - O script copia o banco que está na `DATABASE_URL`, que é o que a API usa, e falha se ele não tiver nenhuma conta.
 - **Apague os backups antigos em texto claro,** se você usou o comando manual que havia aqui: `ls backups/*.sql.gz` e `shred -u` neles. A retenção não mexe nesses arquivos.
 - A retenção vale aqui e no destino, e só roda depois de um backup bom. Uma falha nunca apaga os antigos.
@@ -252,7 +281,7 @@ Precisa do Docker, do `age`, dos dois arquivos do backup e da chave privada.
 
 ```bash
 cd deploy/vps
-age -d -i criptenv-backup.key criptenv-<data>.config.age | tar -x      # traz o .env de volta
+age -d -i criptenv-backup.key criptenv-<data>.config.age | tar -xp     # traz o .env de volta
 ./restore.sh criptenv-<data>.dump.age criptenv-backup.key
 ```
 
@@ -271,8 +300,18 @@ O script sobe banco, Redis e API em `127.0.0.1`, restaura numa transação só e
 
 Backup que nunca foi restaurado não é backup. Dois níveis:
 
-- **Dos scripts, com dados fictícios:** `PYTHON=apps/cli/.venv/bin/python deploy/vps/test-restore.sh`. Sobe uma instância, faz o backup, destrói tudo, restaura e lê um segredo pela CLI. Leva cerca de um minuto e recusa rodar onde já existe um contêiner `criptenv-postgres`.
-- **Do backup real, a cada trimestre:** o roteiro acima numa máquina sua, até o passo 1. Termine com `docker compose down -v` e apague a pasta: ela tem o `.env` de produção.
+- **Dos scripts, com dados fictícios:** `PYTHON=apps/cli/.venv/bin/python deploy/vps/test-restore.sh`. Sobe uma instância, faz o backup, destrói tudo, restaura e lê um segredo pela CLI. Leva um a dois minutos e recusa rodar onde já existe um contêiner `criptenv-postgres`.
+- **Do backup real, a cada trimestre:** baixe do destino (não da VPS) os dois arquivos do mesmo dia e rode na sua máquina. Precisa de Linux, Docker Compose 2.24.4 ou mais novo, `age` e a CLI:
+
+  ```bash
+  deploy/vps/drill-restore.sh criptenv-<data>.dump.age criptenv-backup.key <id-do-projeto> <ambiente>
+  ```
+
+  Ele pede a chave de API (só leitura basta) e a senha do cofre, restaura numa instância descartável, lê o ambiente nela e no servidor de verdade, compara sem mostrar nada e apaga tudo. Sem projeto e ambiente, só restaura e conta.
+
+  - **Nenhum segredo de produção vai para o disco:** a instância usa senhas sorteadas e guarda o banco em memória. O `.env` do backup só é conferido.
+  - **O que ele não prova:** que as credenciais das integrações decifram, porque isso depende do `INTEGRATION_CONFIG_SECRET` real, nem o túnel.
+  - A leitura no servidor de verdade aparece na auditoria do projeto.
 
 ---
 

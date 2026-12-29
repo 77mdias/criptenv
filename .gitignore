@@ -33,6 +33,8 @@ out/
 # VPS deployment secrets
 deploy/vps/.env.db
 deploy/vps/backups/
+*.age
+criptenv-backup*.key
 *.sql
 criptenv_dump.sql
 *~

@@ -2,7 +2,7 @@
 # Rebuild the instance from an encrypted backup, on a clean machine.
 #
 #   1. Copy deploy/vps to the new machine and enter it.
-#   2. age -d -i chave.txt criptenv-<date>.config.age | tar -x        (brings .env back)
+#   2. age -d -i chave.txt criptenv-<date>.config.age | tar -xp       (brings .env back)
 #   3. ./restore.sh criptenv-<date>.dump.age chave.txt
 #   4. Check it (login, projects, one secret), then `docker compose up -d` to go public.
 #
@@ -15,7 +15,7 @@ identity="$(realpath -e "${2:?usage: ./restore.sh <backup.dump.age> <age private
 cd "$(dirname "$0")"
 . ./lib.sh
 
-[[ -f .env ]] || fail "Missing .env. Recover it first: age -d -i <key> <backup>.config.age | tar -x"
+[[ -f .env ]] || fail "Missing .env. Recover it first: age -d -i <key> <backup>.config.age | tar -xp"
 command -v age >/dev/null || fail "age is not installed (apt install age)."
 db_user="$(read_env_var DB_USER)"; db_user="${db_user:-criptenv}"
 db_name="$(api_database)"

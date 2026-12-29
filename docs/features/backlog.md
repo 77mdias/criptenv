@@ -33,8 +33,9 @@ Planned and future features organized by priority.
 #### VPS Operations Baseline
 
 - [ ] **Operational runbook and monitoring**
-  - PostgreSQL backups and restore procedure: scripts ready and tested locally (`deploy/vps/backup.sh`, `restore.sh`, `test-restore.sh`); still to be configured and scheduled on the VPS
-  - Firewall, OS patching, Docker log rotation and an external monitor on `/health/ready`
+  - PostgreSQL backups and restore procedure: done on 2026-12-29. Encrypted daily backup with a copy in another provider, and a real backup restored and compared with the live server (`deploy/vps/drill-restore.sh`, to repeat every quarter)
+  - External monitor on `/health/ready`: done on 2026-12-29
+  - Firewall, OS patching and Docker log rotation
   - Status: Partially done
 
 ---
