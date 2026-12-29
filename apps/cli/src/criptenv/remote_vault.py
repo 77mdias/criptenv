@@ -72,15 +72,18 @@ class RemoteEnvironment:
     # Set on a child environment: it stores only overrides and reads through this parent.
     parent_id: str | None = None
     expires_at: str | None = None
+    # What a command without --env resolves to.
+    implicit: bool = False
 
     @classmethod
-    def from_api(cls, env: dict[str, Any]) -> "RemoteEnvironment":
+    def from_api(cls, env: dict[str, Any], implicit: bool = False) -> "RemoteEnvironment":
         return cls(
             id=env["id"],
             name=env.get("name", env["id"]),
             is_default=bool(env.get("is_default")),
             parent_id=env.get("parent_id"),
             expires_at=env.get("expires_at"),
+            implicit=implicit,
         )
 
 
@@ -168,20 +171,21 @@ class RemoteVault:
                 f"and cannot access '{env_name_or_id}'."
             )
 
+        default_env = next((env for env in environments if env.get("is_default")), None)
+        production_env = next((env for env in environments if env.get("name") == "production"), None)
+        implicit = default_env or production_env or (environments[0] if environments else None)
+
         if env_name_or_id:
             for env in environments:
                 if env.get("id") == env_name_or_id or env.get("name") == env_name_or_id:
-                    return RemoteEnvironment.from_api(env)
+                    return RemoteEnvironment.from_api(env, implicit=env is implicit)
             raise click.ClickException(
                 f"Environment '{env_name_or_id}' not found in project '{self.project_id}'. "
                 f"Run 'criptenv env list --project {self.project_id}' to see available environments."
             )
 
-        default_env = next((env for env in environments if env.get("is_default")), None)
-        production_env = next((env for env in environments if env.get("name") == "production"), None)
-        selected = default_env or production_env or (environments[0] if environments else None)
-        if selected and selected.get("id"):
-            return RemoteEnvironment.from_api(selected)
+        if implicit and implicit.get("id"):
+            return RemoteEnvironment.from_api(implicit, implicit=True)
 
         raise click.ClickException(
             f"No environments found in project '{self.project_id}'. "
@@ -232,6 +236,19 @@ class RemoteVault:
             environment=RemoteEnvironment(id=ci_secrets["environment_id"], name=env_name),
             blobs=list(ci_secrets.get("blobs", [])),
             version=int(ci_secrets.get("version", 0)),
+            resolved=True,
+        )
+
+    def load_cached_state(self, header: dict[str, Any], blobs: list[dict[str, Any]], password: str) -> RemoteVaultState:
+        """Build state from an offline cache entry already authenticated with `password`."""
+        self._vault_config = header["vault_config"]
+        self._vault_password = password
+        environment = header["environment"]
+        return RemoteVaultState(
+            project_id=self.project_id,
+            environment=RemoteEnvironment(id=environment["id"], name=environment["name"]),
+            blobs=blobs,
+            version=int(header["vault_version"]),
             resolved=True,
         )
 

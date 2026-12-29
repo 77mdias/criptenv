@@ -75,7 +75,8 @@ def push_command(file: str | None, env_name: str | None, project_id: str | None,
 @click.option("--project", "-p", "project_id", default=None, help="Project ID")
 @click.option("--output", "-o", required=False, help="Output file")
 @click.option("--format", "fmt", type=click.Choice(["env", "json"]), default="env", help="Output format")
-def pull_command(env_name: str | None, project_id: str | None, output: str | None, fmt: str):
+@click.option("--offline", is_flag=True, help="Read only the encrypted offline cache (CRIPTENV_CACHE_DIR)")
+def pull_command(env_name: str | None, project_id: str | None, output: str | None, fmt: str, offline: bool):
     """Export remote project vault secrets to a local file.
 
     \b
@@ -92,7 +93,7 @@ def pull_command(env_name: str | None, project_id: str | None, output: str | Non
         raise SystemExit(1)
 
     try:
-        entries = export_entries_remote(env_name, project_id)
+        entries = export_entries_remote(env_name, project_id, offline=offline)
     except click.ClickException as e:
         click.echo(f"Error: {e.message}", err=True)
         raise SystemExit(1)

@@ -37,28 +37,60 @@ def _diff_keys(
     return missing_remote, missing_local, changed
 
 
+class _RunCommand(click.Command):
+    """`--online` and `--offline` are ours only before the app's command.
+
+    Without `--`, click also takes options from the middle of it, and `criptenv run cargo build --offline`
+    would lose a flag that belongs to cargo.
+    """
+
+    _MARK = "\0"
+
+    def parse_args(self, ctx: click.Context, args: list[str]) -> list[str]:
+        start = 0
+        while start < len(args) and args[start].startswith("-") and args[start] != "--":
+            start += 2 if args[start] in ("-e", "--env", "-p", "--project") else 1
+        args = args[:start] + [
+            self._MARK + arg if arg in ("--online", "--offline") else arg for arg in args[start:]
+        ]
+        rest = super().parse_args(ctx, args)
+        ctx.params["command"] = tuple(arg.removeprefix(self._MARK) for arg in ctx.params["command"])
+        return rest
+
+
 @click.command(
     "run",
+    cls=_RunCommand,
     context_settings={"ignore_unknown_options": True, "allow_extra_args": True},
 )
 @click.argument("command", nargs=-1, type=click.UNPROCESSED)
 @click.option("--env", "-e", "env_name", default=None, help="Environment name or ID")
 @click.option("--project", "-p", default=None, help="Project name or ID")
-def run_command(command: tuple[str, ...], env_name: Optional[str], project: Optional[str]):
+@click.option("--online", is_flag=True, help="Fail if the server is down, even with an offline cache")
+@click.option("--offline", is_flag=True, help="Read only the encrypted offline cache (CRIPTENV_CACHE_DIR)")
+def run_command(
+    command: tuple[str, ...], env_name: Optional[str], project: Optional[str], online: bool, offline: bool
+):
     """Run a command with the vault secrets injected as environment variables.
 
     Secrets are decrypted in memory and passed to the child process — nothing
-    is written to disk. The child's exit code is propagated.
+    is written to disk in plaintext. The child's exit code is propagated.
+
+    With CRIPTENV_CACHE_DIR set, an encrypted copy is kept there and used, with
+    a warning, when the server is down (see `criptenv cache --help`).
 
     \b
     Examples:
         criptenv run -- npm start
         criptenv run -e staging -- python manage.py migrate
+        criptenv run -e production --offline -- true    # test the cache
     """
+    if online and offline:
+        raise click.UsageError("Use --online or --offline, not both.")
     if not command:
         raise click.ClickException("Missing command. Usage: criptenv run -- <command> [args]")
 
-    entries = export_entries_remote(env_name, project)
+    entries = export_entries_remote(env_name, project, fallback=not online, offline=offline)
     if not entries:
         click.echo("Warning: no secrets found for this environment.", err=True)
 

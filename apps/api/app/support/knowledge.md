@@ -61,7 +61,7 @@ No painel, abra o projeto, escolha o ambiente, destrave o cofre e adicione. Pela
 `criptenv import .env -e development` (ou o botão Importar no painel). Depois apague o arquivo do disco. Guia de migração: /docs/guides/migration
 
 **Como uso os segredos na minha máquina sem arquivo `.env`?**
-`criptenv run -p <project-id> -e development -- npm run dev`: o comando recebe as variáveis do ambiente e nada é gravado em disco.
+`criptenv run -p <project-id> -e development -- npm run dev`: o comando recebe as variáveis do ambiente e nada é gravado em texto claro no disco.
 
 ## Credenciais: qual usar
 
@@ -93,6 +93,9 @@ Se você não escolher um ambiente ao criar, alcança todos os ambientes que **n
    ```
    Os segredos entram como variáveis do processo, sem `.env` em disco.
 Se o ambiente for restrito, a chave precisa ter sido criada para ele. Instalação e binário: /docs/getting-started/installation
+
+**E se o servidor do CriptEnv cair?**
+O app que já está rodando continua: os segredos são lidos só no start. Para um contêiner conseguir subir durante a queda, defina `CRIPTENV_CACHE_DIR` num volume persistente (CLI posterior à 0.2.5): a CLI guarda uma cópia cifrada da última leitura e a usa, com aviso, se o servidor não responder. O limite padrão é de 72 horas (`CRIPTENV_CACHE_MAX_AGE`); passou disso, o app não sobe, a não ser com `CRIPTENV_CACHE_STALE=warn`. Rode `criptenv cache refresh` a cada poucas horas para o cache não envelhecer. Em troca, um segredo revogado pode seguir valendo naquele host até ele falar com o servidor ou o limite vencer. Página: /docs/cli/configuration
 
 ## CI/CD
 

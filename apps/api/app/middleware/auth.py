@@ -1,3 +1,4 @@
+import logging
 from dataclasses import dataclass
 from typing import Optional
 
@@ -9,6 +10,8 @@ from app.services.auth_service import AuthService
 from app.models.user import User
 from app.models.api_key import APIKey
 from app.models.api_key import API_KEY_PREFIX
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -141,11 +144,13 @@ async def get_current_auth_context(
             )
         except APIKeyError:
             raise
-        except Exception:
+        except Exception as exc:
+            # The key was not judged (the database is down, for example). A 401 here told clients that a
+            # good key was revoked, and kept them from using what they have for a server outage.
+            logger.error("API key check failed: %s", type(exc).__name__)
             raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid API key",
-                headers={"WWW-Authenticate": "Bearer"},
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="The API key could not be checked right now. Try again shortly.",
             )
     
     # Session authentication

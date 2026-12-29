@@ -53,7 +53,7 @@ async def test_request_uses_explicit_timeout(monkeypatch):
 
     await client._request("GET", "/health")
 
-    assert captured["timeout"].connect == 15.0
+    assert captured["timeout"].connect == 5.0
     assert captured["timeout"].read == 30.0
 
 

@@ -6,16 +6,23 @@ from typing import Optional, Any
 
 from criptenv.config import API_BASE_URL
 
-REQUEST_TIMEOUT = httpx.Timeout(timeout=30.0, connect=15.0)
+REQUEST_TIMEOUT = httpx.Timeout(timeout=30.0, connect=5.0)
 
 
 class CriptEnvAPIError(click.ClickException):
     """API request error. A ClickException so an unhandled one prints a clean error, not a traceback."""
 
-    def __init__(self, status_code: int, detail: str):
+    def __init__(self, status_code: int, detail: str, server_detail: str | None = None):
         self.status_code = status_code
         self.detail = detail
-        super().__init__(f"API error {status_code}: {detail}")
+        # What the server said, when `detail` is our own wording of it.
+        self.server_detail = server_detail
+        super().__init__(f"API error {status_code}: {detail}" if status_code else detail)
+
+    @property
+    def unavailable(self) -> bool:
+        """No usable answer (network, timeout, 5xx), as opposed to an answer that refuses the request."""
+        return self.status_code == 0 or self.status_code >= 500
 
 
 class CriptEnvClient:
@@ -63,7 +70,9 @@ class CriptEnvClient:
                 raise CriptEnvAPIError(
                     0,
                     f"Timed out connecting to {self.base_url}. "
-                    "Check your network and try again.",
+                    "Check your network and try again."
+                    if isinstance(exc, httpx.ConnectTimeout)
+                    else f"{self.base_url} accepted the connection but did not answer in time.",
                 ) from exc
             except httpx.RequestError as exc:
                 detail = str(exc) or exc.__class__.__name__
@@ -75,7 +84,12 @@ class CriptEnvClient:
             try:
                 detail = response.json().get("detail", response.text)
             except Exception:
-                detail = response.text
+                # Not our API: a proxy or tunnel in front of it answers with a whole HTML page.
+                detail = (
+                    f"{self.base_url} is unavailable (the answer came from a proxy, not from CriptEnv)."
+                    if response.status_code >= 500
+                    else response.text
+                )
             if response.status_code == 401 and not url.rstrip("/").endswith(
                 ("/api/auth/signin", "/api/auth/signup")
             ):
@@ -87,11 +101,13 @@ class CriptEnvClient:
                         "The API key was rejected: it is invalid, expired or revoked. "
                         "Check CRIPTENV_API_KEY, or create a new key in the dashboard "
                         "or with `criptenv api-keys create`.",
+                        server_detail=str(detail),
                     )
                 raise CriptEnvAPIError(
                     401,
                     "Your session has expired or been revoked. "
                     "Run `criptenv login` to authenticate again.",
+                    server_detail=str(detail),
                 )
             raise CriptEnvAPIError(response.status_code, str(detail))
         return response

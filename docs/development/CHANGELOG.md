@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### CLI: subir com o servidor fora do ar (cache cifrado) — 2026-12-29
+
+- **Cache cifrado, desligado por padrão:** com `CRIPTENV_CACHE_DIR`, cada leitura bem-sucedida grava uma cópia cifrada do ambiente. Se o servidor não responder ou devolver `5xx`, `criptenv run` sobe o app com ela e avisa no stderr. Se o servidor recusar a credencial, o cache não é usado; se a chave foi revogada ou expirou, é apagado.
+- **Precisa da senha do cofre e da credencial:** a chave do cache nasce das duas e não é gravada. Mexer em qualquer byte, inclusive na data, invalida o arquivo.
+- **Idade máxima de 72 h, falha fechada:** `CRIPTENV_CACHE_MAX_AGE` e `CRIPTENV_CACHE_STALE=warn` mudam a regra.
+- **Comandos:** `cache status`, `cache refresh` e `cache clear`; `run --offline` e `run --online`; `export --offline` e `pull --offline`.
+- **Queda mais rápida de perceber:** `run`, `export`, `pull` e `diff` fazem uma nova tentativa e param em 30 s no total (10 s se houver cache). O limite para conectar caiu de 15 para 5 s em todos os comandos. Página HTML de proxy não é mais despejada no terminal.
+- **API:** quando a chave não pode ser verificada (banco fora, por exemplo), a resposta passa de `401 Invalid API key` para `503`. A CLI dizia que uma chave boa tinha sido revogada.
+- Guia: `docs/features/offline-cache.md`.
+
 ### Cofre pessoal: pastas dentro de pastas — 2026-12-28
 
 - **Subpastas:** "Nova pasta" ganhou o campo "Dentro de", que já vem com a pasta selecionada. Não há limite de níveis, e cada subpasta conta no limite de pastas do plano.

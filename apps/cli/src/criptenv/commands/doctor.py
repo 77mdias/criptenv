@@ -2,6 +2,7 @@
 
 import click
 
+from criptenv import cache
 from criptenv.config import CONFIG_DIR, DB_FILE, API_BASE_URL
 from criptenv.context import local_vault, run_async
 from criptenv.vault import queries
@@ -98,8 +99,17 @@ def doctor_command(verbose: bool):
             click.echo(f"  ⚠ API server responded with {response.status_code}")
     except Exception:
         click.echo(f"  ⚠ API server not reachable ({API_BASE_URL})")
-        if verbose:
-            click.echo("    This is OK for local-only usage")
+
+    # Offline cache: what lets an app start while the server is down
+    try:
+        policy = cache.policy()
+        if policy is None:
+            click.echo("  ℹ Offline cache off (CRIPTENV_CACHE_DIR is not set)")
+        else:
+            click.echo(f"  ℹ Offline cache: {len(cache.entries(policy)[0])} environment(s) in {policy.directory}")
+    except click.ClickException as e:
+        click.echo(f"  ✗ Offline cache: {e.message}")
+        checks_failed += 1
 
     # Summary
     click.echo("")

@@ -120,7 +120,7 @@ criptenv import secrets.env --overwrite`,
       {
         key: 'export',
         name: 'criptenv export',
-        params: [['--format', 'string', false], ['--env, -e', 'string', false], ['--project, -p', 'string', false], ['--output, -o', 'string', false]],
+        params: [['--format', 'string', false], ['--env, -e', 'string', false], ['--project, -p', 'string', false], ['--output, -o', 'string', false], ['--offline', 'boolean', false]],
         code: `criptenv export
 criptenv export --format json -o secrets.json
 criptenv export -e production -o .env.production`,
@@ -128,9 +128,10 @@ criptenv export -e production -o .env.production`,
       {
         key: 'run',
         name: 'criptenv run',
-        params: [['--env, -e', 'string', false], ['--project, -p', 'string', false]],
+        params: [['--env, -e', 'string', false], ['--project, -p', 'string', false], ['--online', 'boolean', false], ['--offline', 'boolean', false]],
         code: `criptenv run -- npm start
-criptenv run -e staging -- python manage.py migrate`,
+criptenv run -e staging -- python manage.py migrate
+criptenv run -e production --offline -- true`,
       },
       {
         key: 'diff',
@@ -276,6 +277,20 @@ criptenv integrations sync --provider render --env production --direction pull`,
   {
     id: 'maintenance',
     commands: [
+      { key: 'cacheStatus', name: 'criptenv cache status', code: 'criptenv cache status' },
+      {
+        key: 'cacheRefresh',
+        name: 'criptenv cache refresh',
+        params: [['--env, -e', 'string', false], ['--project, -p', 'string', false]],
+        code: 'criptenv cache refresh -e production -p <project-id>',
+      },
+      {
+        key: 'cacheClear',
+        name: 'criptenv cache clear',
+        params: [['--env, -e', 'string', false], ['--project, -p', 'string', false]],
+        code: `criptenv cache clear
+criptenv cache clear -e production -p <project-id>`,
+      },
       {
         key: 'secretsExpire',
         name: 'criptenv secrets expire',

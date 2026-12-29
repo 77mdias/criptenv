@@ -1,21 +1,17 @@
 """Environment management commands."""
 
-import re
-
 import click
 
+from criptenv.config import parse_duration
 from criptenv.context import cli_context, run_async, resolve_project_id
 from criptenv.remote_vault import RemoteVault
 
-_TTL_UNITS = {"m": 60, "h": 3600, "d": 86400, "w": 7 * 86400}
-
-
 def parse_ttl(value: str) -> int:
     """'30m', '12h', '7d', '2w' -> seconds."""
-    match = re.fullmatch(r"\s*(\d+)\s*([mhdw])\s*", value or "")
-    if not match or int(match.group(1)) <= 0:
-        raise click.BadParameter("use a positive number with m, h, d or w (e.g. 7d)", param_hint="--ttl")
-    return int(match.group(1)) * _TTL_UNITS[match.group(2)]
+    try:
+        return parse_duration(value)
+    except ValueError as exc:
+        raise click.BadParameter(str(exc), param_hint="--ttl") from exc
 
 
 def _environment(client, project_id: str, name_or_id: str):
