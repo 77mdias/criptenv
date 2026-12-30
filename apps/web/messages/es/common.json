@@ -64,7 +64,7 @@
     "description": "Ocurrió un error inesperado, pero tranquilo: tus secrets están protegidos.",
     "errorId": "ID del error",
     "retry": "Intentar de nuevo",
-    "safe": "Arquitectura zero-knowledge — nada sale de tu dispositivo sin cifrado AES-256-GCM."
+    "safe": "Arquitectura zero-knowledge — el vault guarda tus secrets solo en forma cifrada (AES-256-GCM)."
   },
   "codeBlock": {
     "copy": "Copiar",

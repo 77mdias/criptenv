@@ -14,7 +14,7 @@ Para quem cria e mantém várias aplicações e se perde nas variáveis de cada 
 Um `.env` em disco vaza fácil (commit por engano, backup, imagem Docker, máquina compartilhada) e não tem histórico nem controle de quem vê. No CriptEnv os segredos ficam cifrados, com papéis por pessoa, auditoria e envio direto para a hospedagem. Com `criptenv run`, o programa recebe as variáveis sem nenhum arquivo em disco.
 
 **Qual a diferença para Doppler e Infisical?**
-O ponto central é o zero-knowledge: nem o servidor do CriptEnv consegue ler seus segredos, porque a chave nunca sai do seu lado. O preço é fixo por conta, em reais, e não por usuário. O código é aberto (licença MIT) e pode ser auto-hospedado. Em troca, o envio automático para a hospedagem só existe no plano Max, enquanto alguns concorrentes oferecem sincronizações no plano grátis.
+O ponto central é o zero-knowledge: o servidor do CriptEnv guarda seus segredos só em forma cifrada e nunca recebe a chave. O preço é fixo por conta, em reais, e não por usuário. O código é aberto (licença MIT) e pode ser auto-hospedado. Em troca, o envio automático para a hospedagem só existe no plano Max, enquanto alguns concorrentes oferecem sincronizações no plano grátis.
 
 **É código aberto? Posso hospedar eu mesmo?**
 Sim. O código está em https://github.com/77mdias/criptenv, sob licença MIT. Uma instância própria não tem limites de plano nem cobrança.
@@ -22,11 +22,12 @@ Sim. O código está em https://github.com/77mdias/criptenv, sob licença MIT. U
 ## Segurança
 
 **O que é zero-knowledge, na prática?**
-Seus segredos são cifrados no navegador (Web Crypto) ou na CLI com AES-256-GCM antes de qualquer envio. A chave vem da senha do cofre do projeto, por PBKDF2-HMAC-SHA256 com 100.000 iterações, e cada ambiente tem uma chave própria derivada por HKDF-SHA256. O servidor recebe só o bloco cifrado. Detalhes: /docs/security/zero-knowledge e /docs/security/encryption
+Seus segredos são cifrados no navegador (Web Crypto) ou na CLI com AES-256-GCM antes de ir para o cofre. A chave vem da senha do cofre do projeto, por PBKDF2-HMAC-SHA256 com 100.000 iterações, e cada ambiente tem uma chave própria derivada por HKDF-SHA256. O servidor guarda só o bloco cifrado. A exceção é a sincronização com a hospedagem, explicada logo abaixo. Detalhes: /docs/security/zero-knowledge e /docs/security/encryption
 
 **O que o servidor vê e o que nunca vê?**
 Vê: blocos cifrados, nomes de projetos, ambientes e chaves (os nomes das variáveis, não os valores), versões, datas, auditoria (quem fez o quê e quando, sem valores), IP e navegador das sessões e, de quem assina um plano, os dados para nota fiscal.
-Nunca vê: a senha do cofre, as chaves derivadas, os valores dos segredos, a senha da conta em texto (só um hash) e os dados do cartão (ficam no Mercado Pago).
+Nunca vê: a senha do cofre, as chaves derivadas, a senha da conta em texto (só um hash) e os dados do cartão (ficam no Mercado Pago).
+Os valores dos segredos do projeto ficam no servidor só cifrados. Exceção: na sincronização com Vercel, Render ou Cloudflare, o navegador ou a CLI decifra os valores e a API os repassa à hospedagem. Nesse momento eles passam em texto claro pela memória do servidor e não são gravados.
 
 **E se eu perder a senha do cofre?**
 Os segredos cifrados ficam perdidos para sempre. Ninguém, nem a equipe do CriptEnv, consegue recuperá-los: não existe senha mestra nem porta dos fundos. Trocar a senha da conta não recupera o cofre. Guarde a senha do cofre num gerenciador de senhas e mantenha cópia dos valores originais.
@@ -38,7 +39,7 @@ Quem invadir o banco de dados leva blocos ilegíveis. Os valores só podem ser l
 Sim, 2FA por app autenticador (TOTP), com códigos de recuperação. Ative em Conta. Com o 2FA ativo, apagar um segredo de projeto ou um item do cofre pessoal no painel também pede o código do autenticador (ou um código de recuperação). A página Segurança, no painel, mostra o que falta proteger na sua conta.
 
 **O que o zero-knowledge não protege?**
-O texto que aparece na sua tela depois de destravar o cofre, arquivos `.env` que você exportar, variáveis injetadas no seu CI e o que acontece na sua máquina ou no seu servidor.
+O texto que aparece na sua tela depois de destravar o cofre, arquivos `.env` que você exportar, variáveis injetadas no seu CI, os valores durante a sincronização com a hospedagem (passam em texto claro pela memória da API) e o que acontece na sua máquina ou no seu servidor.
 
 **Como reporto uma vulnerabilidade?**
 Escreva para support@criptenv.dev com os detalhes técnicos e dê um prazo razoável para a correção antes de divulgar.

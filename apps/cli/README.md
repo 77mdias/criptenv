@@ -4,11 +4,11 @@
 
 **Website:** [criptenv.77mdevseven.tech](https://criptenv.77mdevseven.tech) · **Docs:** [criptenv.77mdevseven.tech/docs](https://criptenv.77mdevseven.tech/docs) · **Source:** [github.com/77mdias/criptenv](https://github.com/77mdias/criptenv)
 
-CriptEnv CLI is the command-line interface for the [CriptEnv](https://criptenv.77mdevseven.tech) platform — an open-source alternative to Doppler and Infisical. Manage environment variables, API keys, and sensitive credentials with client-side AES-256-GCM encryption. Your secrets never reach our servers in plaintext.
+CriptEnv CLI is the command-line interface for the [CriptEnv](https://criptenv.77mdevseven.tech) platform — an open-source alternative to Doppler and Infisical. Manage environment variables, API keys, and sensitive credentials with client-side AES-256-GCM encryption. The server stores only ciphertext; the exception is `integrations sync`, where values pass through the API on their way to the provider without being stored.
 
 ## Features
 
-- **Zero-Knowledge Encryption** — Secrets are encrypted 100% client-side with AES-256-GCM before leaving your machine.
+- **Zero-Knowledge Encryption** — Secrets are encrypted 100% client-side with AES-256-GCM before they reach the vault.
 - **Remote Terminal** — Commands operate directly on the encrypted project vault in CriptEnv Cloud.
 - **Lightweight Local Metadata** — `~/.criptenv/` stores session/config metadata, not a local secrets vault.
 - **Team Sync** — Everyone reads and writes the same remote encrypted vault.

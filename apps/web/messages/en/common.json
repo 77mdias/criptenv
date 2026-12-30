@@ -64,7 +64,7 @@
     "description": "Something unexpected happened, but don't worry: your secrets are protected.",
     "errorId": "Error ID",
     "retry": "Try again",
-    "safe": "Zero-knowledge architecture — nothing leaves your device without AES-256-GCM encryption."
+    "safe": "Zero-knowledge architecture — the vault keeps your secrets only in encrypted form (AES-256-GCM)."
   },
   "codeBlock": {
     "copy": "Copy",

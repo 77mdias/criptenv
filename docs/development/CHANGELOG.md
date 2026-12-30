@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **"Audit hash: chained" saiu.** A auditoria é um registro por projeto, sem encadeamento de hash.
 - Mesma correção em português, inglês e espanhol.
 
+### Documentação: o que o servidor guarda e a exceção da sincronização — 2026-12-29
+
+- **`/docs`, login, ajuda e READMEs** deixam de dizer que o servidor "nunca vê" ou "nunca recebe" os valores em claro. Dizem que ele guarda só ciphertext e nunca recebe a chave.
+- **Exceção declarada:** a página de zero-knowledge ganhou um aviso, e o modelo de ameaças explica o risco: na sincronização com Vercel, Render e Cloudflare, os valores passam em texto claro pela memória da API.
+- **Imagem de compartilhamento** (`og-cover.png`) com a frase corrigida.
+
 ### Servidor: ensaio de restauração com o backup real — 2026-12-29
 
 - **`deploy/vps/drill-restore.sh`:** restaura um backup de verdade na sua máquina, compara uma leitura com o servidor no ar e apaga tudo no fim. Não mostra nomes nem valores, e nenhum segredo de produção vai para o disco.

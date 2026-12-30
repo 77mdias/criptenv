@@ -10,7 +10,7 @@
 
 <p align="center">
   <strong>Zero-Knowledge Secret Management for Developers & Teams</strong><br>
-  The open-source alternative to Doppler and Infisical. Your secrets never leave your device unencrypted.
+  The open-source alternative to Doppler and Infisical. Your secrets are encrypted on your device and stored only as ciphertext.
 </p>
 
 <p align="center">
@@ -45,7 +45,7 @@
 
 **CriptEnv** is a secret management platform built for developers who need to securely store, share, and sync environment variables, API keys, and sensitive credentials across teams and infrastructure.
 
-Unlike traditional secret managers, CriptEnv uses **Zero-Knowledge Encryption**: your secrets are encrypted **on your device** with AES-256-GCM before ever reaching our servers. We store only opaque encrypted blobs — we cannot read your secrets, even if we wanted to.
+Unlike traditional secret managers, CriptEnv uses **Zero-Knowledge Encryption**: your secrets are encrypted **on your device** with AES-256-GCM before they reach the vault. We store only opaque encrypted blobs and never receive the key. The one exception is [cloud sync](#-cicd--cloud-sync): to push to or pull from a provider, values pass through the API without being stored.
 
 It ships as three pieces that share the same encrypted vault:
 
@@ -220,6 +220,8 @@ criptenv integrations connect vercel --token <vercel-token> --project-id <vercel
 criptenv integrations sync --provider vercel --env production
 ```
 
+During a sync, the client decrypts the values and the API relays them to the provider: they pass through the server in plaintext, in memory, and are not stored.
+
 Each variable is a **Config** (default) or a **Secret**. Both stay readable inside CriptEnv; on Vercel a Secret is stored as write-only (`sensitive`).
 
 ---
@@ -243,7 +245,7 @@ Prefer a visual interface? Use the web dashboard at **[criptenv.77mdevseven.tech
 
 | Feature | Description |
 |---------|-------------|
-| 🔒 **Zero-Knowledge** | Server never sees plaintext. AES-256-GCM client-side encryption. |
+| 🔒 **Zero-Knowledge** | Server stores only ciphertext. AES-256-GCM client-side encryption. |
 | ⚡ **CLI-First** | `run`, `diff`, import/export, shell completion — fast and scriptable. |
 | 🌐 **Web Dashboard** | Visual interface for teams and non-technical members, in 3 languages. |
 | 🔄 **Team Sync** | Securely share encrypted vaults across devices and teammates. |
@@ -268,7 +270,7 @@ CriptEnv is built with security as the primary design constraint:
 - **Rate limiting** — Tiered protection against abuse
 - **Audit logs** — Traceability of all operations
 
-> **We cannot decrypt your secrets.** Even with full database access, your data remains cryptographically secure because the encryption key never leaves your devices. If you lose a project's Vault password, its secrets cannot be recovered.
+> **We cannot decrypt your vault.** Even with full database access, your data remains cryptographically secure because the encryption key never leaves your devices. If you lose a project's Vault password, its secrets cannot be recovered.
 
 More in the [security docs](https://criptenv.77mdevseven.tech/docs/security) (encryption, zero-knowledge model, threat model).
 

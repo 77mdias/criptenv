@@ -219,14 +219,14 @@
     "whatIs": {
       "title": "What is CriptEnv?",
       "paragraph1": "CriptEnv is an open-source secrets management platform with a <strong>Zero-Knowledge</strong> architecture. An alternative to Doppler and Infisical, it lets developers and teams manage environment variables, API keys and sensitive credentials with end-to-end encryption.",
-      "paragraph2": "All secrets are encrypted <strong>100% client-side</strong> with AES-256-GCM. The server never receives plaintext data — even with full access to the database, it is impossible to decrypt your credentials.",
+      "paragraph2": "All secrets are encrypted <strong>100% client-side</strong> with AES-256-GCM. The server stores only ciphertext: even with full access to the database, your credentials cannot be decrypted without the vault password.",
       "exampleTitle": "Quick example"
     },
     "principles": {
       "title": "API Principles",
       "zeroKnowledge": {
         "title": "Zero-Knowledge",
-        "description": "Secrets are encrypted 100% client-side. The server stores only ciphertext — it never sees your real data."
+        "description": "Secrets are encrypted 100% client-side. The server stores only ciphertext and never receives the key."
       },
       "consistent": {
         "title": "Consistent",
@@ -360,7 +360,7 @@
         "secrets": {
           "title": "Set your secrets",
           "text": "Now add secret environment variables to the project:",
-          "note": "All secrets are encrypted in the CLI with AES-256-GCM before being sent. CriptEnv never receives plaintext data."
+          "note": "All secrets are encrypted in the CLI with AES-256-GCM before being sent. The vault stores only the encrypted version."
         },
         "list": {
           "title": "List your secrets",
@@ -427,7 +427,7 @@
       "cards": {
         "zeroKnowledge": {
           "title": "Zero-Knowledge",
-          "description": "All encryption happens on your device. The API never receives plaintext secrets or the project's Vault password."
+          "description": "All encryption happens on your device. The API stores only ciphertext and never receives the project's Vault password."
         },
         "projects": {
           "title": "Projects",
@@ -883,13 +883,13 @@
   "security": {
     "overview": {
       "title": "Security",
-      "description": "CriptEnv is built on a <strong>zero-knowledge</strong> architecture, so your environment secrets are never exposed to the server. All encryption happens on the client: the server only stores encrypted data that cannot be decrypted without the project's vault password.",
+      "description": "CriptEnv is built on a <strong>zero-knowledge</strong> architecture. All encryption happens on the client: the server only stores encrypted data that cannot be decrypted without the project's vault password. The exception is syncing with Vercel, Render or Cloudflare: values pass through the API on their way to the provider, without being stored.",
       "passwordCallout": "The project vault password is never sent to the server. It is used locally to derive encryption keys that never leave your device.",
       "principles": {
         "title": "Security principles",
         "confidentiality": {
           "title": "Confidentiality",
-          "body": "Every secret is encrypted with AES-256-GCM before it is stored or transmitted. The server never sees plaintext."
+          "body": "Every secret is encrypted with AES-256-GCM before it reaches the vault. The server stores only the encrypted version."
         },
         "integrity": {
           "title": "Integrity",
@@ -930,7 +930,7 @@
     },
     "zeroKnowledge": {
       "title": "Zero-Knowledge Architecture",
-      "description": "CriptEnv's zero-knowledge architecture ensures the server <strong>never has access</strong> to your secret values in plaintext. All encryption and decryption happen exclusively on the user's client, using the project's vault password, which is never transmitted.",
+      "description": "In CriptEnv's zero-knowledge architecture, the server stores your secret values <strong>only in encrypted form</strong> and does not have the key to open them. All encryption and decryption happen on the user's client, using the project's vault password, which is never transmitted.",
       "simpleCallout": "Put simply: even if the server were fully compromised, attackers would only get encrypted data, which is useless without the project's vault password.",
       "what": {
         "title": "What is zero knowledge?",
@@ -946,7 +946,8 @@
         "seesTab": "The server sees",
         "notSeesTab": "The server does NOT see",
         "sees": "✓ Ciphertext (values encrypted with AES-256-GCM)\n✓ Variable names (keys) — only values are encrypted\n✓ IVs (initialization vectors — not secret)\n✓ Auth tags (GCM authentication tags)\n✓ PBKDF2 salts (random per project, public by design)\n✓ bcrypt hash of the vault proof\n✓ Environment and project IDs (non-secret metadata)\n✓ Creation and modification timestamps\n✓ Organizational structure (projects, environments)",
-        "notSees": "✗ The project's vault password\n✗ The derived vault key (PBKDF2 output)\n✗ Environment keys (HKDF output)\n✗ Environment variable values in plaintext\n✗ Any ability to decrypt the values"
+        "notSees": "✗ The project's vault password\n✗ The derived vault key (PBKDF2 output)\n✗ Environment keys (HKDF output)\n✗ Environment variable values in plaintext (except when syncing with providers)\n✗ Any ability to decrypt the values",
+        "syncException": "Exception: when you sync with Vercel, Render or Cloudflare, the client decrypts the values and the API relays them to the provider without storing them. When you import from Vercel or Render, they travel the opposite way. At that moment, they pass through the server memory in plaintext."
       },
       "proof": {
         "title": "The vault proof mechanism",
@@ -965,14 +966,14 @@
         },
         "audit": {
           "title": "Auditing",
-          "body": "The server can log access events (timestamps, IPs, environment IDs) without ever seeing the secret values. That enables security auditing without breaking the zero-knowledge architecture."
+          "body": "The server can log access events (timestamps, IPs, environment IDs) without recording the secret values. That enables security auditing without breaking the zero-knowledge architecture."
         }
       }
     },
     "encryption": {
       "breadcrumb": "Encryption",
       "title": "Encryption Protocol",
-      "description": "CriptEnv uses a multi-layer key-derivation chain so that every environment has its own isolated encryption key. The whole process runs in the user's browser: the server never has the keys or the plaintext values.",
+      "description": "CriptEnv uses a multi-layer key-derivation chain so that every environment has its own isolated encryption key. The whole process runs on the client, browser or CLI: the server never has the keys.",
       "flow": {
         "title": "Key-derivation flow",
         "body": "The full derivation follows these steps:"
@@ -1073,7 +1074,7 @@
             "1": "The CLI encrypts locally and does not run code served by the web app",
             "2": "The code is open source, so the client logic can be reviewed"
           },
-          "result": "<strong>Result:</strong> an administrator sees metadata (timestamps, IDs, variable names) but not the values. As in any web-based zero-knowledge app, whoever controls the server could ship altered JavaScript that captures the password typed in the browser; users who need to rule this out should use the CLI."
+          "result": "<strong>Result:</strong> an administrator sees metadata (timestamps, IDs, variable names) but not the values stored in the vault. As in any web-based zero-knowledge app, whoever controls the server could ship altered JavaScript that captures the password typed in the browser; users who need to rule this out should use the CLI. When syncing with Vercel, Render or Cloudflare, values pass through the API memory in plaintext: whoever controls the server could read them at that moment, even with the CLI."
         },
         "mitm": {
           "title": "Man-in-the-middle (MITM)",
@@ -1143,7 +1144,7 @@
         },
         "zk": {
           "title": "Zero-knowledge",
-          "description": "Your secret values are encrypted locally with AES-256-GCM before any sync. The server never sees them in plaintext."
+          "description": "Your secret values are encrypted locally with AES-256-GCM before they reach the vault. The server stores only the encrypted version."
         },
         "remote": {
           "title": "Remote vault",
@@ -1201,7 +1202,7 @@
       "remote": {
         "title": "Remote terminal",
         "body": "The main commands work directly on the project's remote vault. The CLI downloads encrypted blobs, decrypts them in memory when needed, re-encrypts in its own process and sends only ciphertext to the API.",
-        "callout": "The backend never receives secret values in plaintext, and the project's vault password is never sent to the server."
+        "callout": "The project's vault password is never sent to the server, and the vault stores only ciphertext. The exception is the integrations sync command: values pass through the API in plaintext on their way to the provider, without being stored."
       },
       "local": {
         "title": "Local layout",
@@ -1675,7 +1676,7 @@
     },
     "integrations": {
       "description": "Connect CriptEnv to hosting providers to sync secrets. Available today: Vercel, Render and Cloudflare Workers (Railway coming soon).",
-      "callout": "<code>push</code> sends CriptEnv secrets to the provider and <code>pull</code> reads them from the provider (Vercel and Render only). The client decrypts before a push and encrypts after a pull: the server never sees the vault keys.",
+      "callout": "<code>push</code> sends CriptEnv secrets to the provider and <code>pull</code> reads them from the provider (Vercel and Render only). The client decrypts before a push and encrypts after a pull: the server never sees the vault keys. During the sync, values pass through the API in plaintext and are not stored.",
       "create": {
         "title": "Create integration",
         "body": "Connects a new hosting provider integration. The provider token is stored encrypted on the server.",
@@ -1773,7 +1774,7 @@
       }
     },
     "vault": {
-      "description": "The vault stores and syncs each environment's encrypted secrets. Data always travels encrypted; the server never sees the values in plaintext (zero-knowledge).",
+      "description": "The vault stores and syncs each environment's encrypted secrets. On these endpoints, values always travel encrypted and the server does not have the key to open them (zero-knowledge).",
       "flow": {
         "title": "Zero-knowledge flow",
         "body": "Before using these endpoints, understand the encryption flow. All encryption and decryption happen on the client:"

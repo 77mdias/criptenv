@@ -1,7 +1,8 @@
 /**
  * CriptEnv Crypto Module — Zero-Knowledge Encryption
  *
- * All encryption happens client-side. The server NEVER sees plaintext secrets.
+ * All encryption happens client-side. The server stores only ciphertext;
+ * provider sync is the exception: it relays plaintext values through the API, never stored.
  * Uses AES-GCM 256-bit with PBKDF2 key derivation.
  */
 

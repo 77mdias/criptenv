@@ -27,7 +27,7 @@
   "id": "home.whatIs.paragraph2",
   "path": "/docs",
   "title": "¿Qué es CriptEnv?",
-  "text": "Todos los secrets se cifran 100% en el cliente con AES-256-GCM. El servidor nunca recibe datos en plaintext — incluso con acceso total a la base de datos, es imposible descifrar tus credenciales."
+  "text": "Todos los secrets se cifran 100% en el cliente con AES-256-GCM. El servidor guarda solo ciphertext: incluso con acceso total a la base de datos, tus credenciales no se pueden descifrar sin la contraseña del vault."
  },
  {
   "id": "home.whatIs.exampleTitle",
@@ -45,7 +45,7 @@
   "id": "home.principles.zeroKnowledge",
   "path": "/docs",
   "title": "Principios de la API",
-  "text": "Zero-Knowledge Los secrets se cifran 100% en el cliente. El servidor almacena solo ciphertext — nunca ve tus datos reales."
+  "text": "Zero-Knowledge Los secrets se cifran 100% en el cliente. El servidor almacena solo ciphertext y nunca recibe la clave."
  },
  {
   "id": "home.principles.consistent",
@@ -129,7 +129,7 @@
   "id": "gettingStarted.quickstart.steps",
   "path": "/docs/getting-started/quickstart",
   "title": "Guía rápida",
-  "text": "Instala la CLI Instala CriptEnv vía pip: Crea una cuenta e inicia sesión Accede a criptenv.77mdevseven.tech y crea tu cuenta gratis. Luego autentica la CLI: El comando criptenv init es opcional. Solo prepara metadata local en ~/.criptenv/. Crea un proyecto Crea un nuevo proyecto para organizar tus secrets: Definirás una Vault password para el proyecto. Protege los secrets y nunca se envía al servidor. Define tus secrets Ahora añade variables de entorno secretas al proyecto: Todos los secrets se cifran en la CLI con AES-256-GCM antes del envío. CriptEnv nunca recibe datos en texto claro. Lista tus secrets Mira todos los secrets configurados: El comando list muestra solo los nombres de las variables, nunca los valores. Así es seguro usarlo en logs y CI. Lee un secret Recupera el valor de un secret específico: Importa o exporta archivos .env La bóveda remota ya se mantiene sincronizada. Usa archivos cuando necesites migrar o materializar variables localmente:"
+  "text": "Instala la CLI Instala CriptEnv vía pip: Crea una cuenta e inicia sesión Accede a criptenv.77mdevseven.tech y crea tu cuenta gratis. Luego autentica la CLI: El comando criptenv init es opcional. Solo prepara metadata local en ~/.criptenv/. Crea un proyecto Crea un nuevo proyecto para organizar tus secrets: Definirás una Vault password para el proyecto. Protege los secrets y nunca se envía al servidor. Define tus secrets Ahora añade variables de entorno secretas al proyecto: Todos los secrets se cifran en la CLI con AES-256-GCM antes del envío. El vault guarda solo la versión cifrada. Lista tus secrets Mira todos los secrets configurados: El comando list muestra solo los nombres de las variables, nunca los valores. Así es seguro usarlo en logs y CI. Lee un secret Recupera el valor de un secret específico: Importa o exporta archivos .env La bóveda remota ya se mantiene sincronizada. Usa archivos cuando necesites migrar o materializar variables localmente:"
  },
  {
   "id": "gettingStarted.quickstart.nextSteps",
@@ -237,7 +237,7 @@
   "id": "gettingStarted.concepts.cards",
   "path": "/docs/getting-started/concepts",
   "title": "Conceptos fundamentales",
-  "text": "Zero-Knowledge Todo el cifrado ocurre en tu dispositivo. La API nunca recibe secrets en texto claro ni la Vault password del proyecto. Proyectos Los proyectos agrupan secrets relacionados y tienen su propia Vault password para proteger tus datos. Entornos Los entornos separan la configuración por etapa, como development, staging y production. Los planes Pro y Max permiten entornos extra, que pueden restringirse a los administradores. Bóveda remota La bóveda remota es la fuente de verdad. Guarda blobs cifrados y se mantiene sincronizada entre CLI, web y equipo. Vault Password Contraseña del proyecto usada solo en el cliente para derivar claves, descifrar en memoria y probar acceso a la bóveda. Import/Export Push importa archivos .env a la bóveda remota. Pull exporta los secrets remotos a archivos locales."
+  "text": "Zero-Knowledge Todo el cifrado ocurre en tu dispositivo. La API guarda solo ciphertext y nunca recibe la Vault password del proyecto. Proyectos Los proyectos agrupan secrets relacionados y tienen su propia Vault password para proteger tus datos. Entornos Los entornos separan la configuración por etapa, como development, staging y production. Los planes Pro y Max permiten entornos extra, que pueden restringirse a los administradores. Bóveda remota La bóveda remota es la fuente de verdad. Guarda blobs cifrados y se mantiene sincronizada entre CLI, web y equipo. Vault Password Contraseña del proyecto usada solo en el cliente para derivar claves, descifrar en memoria y probar acceso a la bóveda. Import/Export Push importa archivos .env a la bóveda remota. Pull exporta los secrets remotos a archivos locales."
  },
  {
   "id": "gettingStarted.concepts.howItWorks",
@@ -783,7 +783,7 @@
   "id": "security.overview.description",
   "path": "/docs/security",
   "title": "Seguridad",
-  "text": "CriptEnv está diseñado con una arquitectura de conocimiento cero (zero-knowledge), de modo que tus secrets de entorno nunca se exponen al servidor. Todo el cifrado ocurre en el cliente: el servidor solo almacena datos cifrados que no se pueden descifrar sin la contraseña del vault del proyecto."
+  "text": "CriptEnv está diseñado con una arquitectura de conocimiento cero (zero-knowledge). Todo el cifrado ocurre en el cliente: el servidor solo almacena datos cifrados que no se pueden descifrar sin la contraseña del vault del proyecto. La excepción es la sincronización con Vercel, Render o Cloudflare: los valores pasan por la API hasta el proveedor, sin guardarse."
  },
  {
   "id": "security.overview.passwordCallout",
@@ -795,7 +795,7 @@
   "id": "security.overview.principles",
   "path": "/docs/security",
   "title": "Seguridad",
-  "text": "Principios de seguridad Confidencialidad Todos los secrets se cifran con AES-256-GCM antes de almacenarse o transmitirse. El servidor nunca ve datos en texto claro. Integridad AES-GCM ofrece autenticación integrada (auth tag GCM de 128 bits), de modo que cualquier manipulación de los datos cifrados se detecta de inmediato al descifrar. Aislamiento entre entornos Cada entorno tiene su propia clave, derivada con HKDF a partir de la clave del vault y del ID del entorno. La clave de un entorno no descifra los secrets de otro. Restringir un entorno es otra cosa: una regla de acceso aplicada por el servidor. Como la contraseña del vault es una por proyecto, la restricción impide que el servidor entregue los datos, pero no deshace lo que alguien ya descargó. Resistencia a la fuerza bruta La derivación de claves usa PBKDF2 con 100.000 iteraciones de HMAC-SHA256, lo que encarece computacionalmente los ataques de fuerza bruta incluso con hardware especializado."
+  "text": "Principios de seguridad Confidencialidad Todos los secrets se cifran con AES-256-GCM antes de llegar al vault. El servidor guarda solo la versión cifrada. Integridad AES-GCM ofrece autenticación integrada (auth tag GCM de 128 bits), de modo que cualquier manipulación de los datos cifrados se detecta de inmediato al descifrar. Aislamiento entre entornos Cada entorno tiene su propia clave, derivada con HKDF a partir de la clave del vault y del ID del entorno. La clave de un entorno no descifra los secrets de otro. Restringir un entorno es otra cosa: una regla de acceso aplicada por el servidor. Como la contraseña del vault es una por proyecto, la restricción impide que el servidor entregue los datos, pero no deshace lo que alguien ya descargó. Resistencia a la fuerza bruta La derivación de claves usa PBKDF2 con 100.000 iteraciones de HMAC-SHA256, lo que encarece computacionalmente los ataques de fuerza bruta incluso con hardware especializado."
  },
  {
   "id": "security.overview.hierarchy",
@@ -819,7 +819,7 @@
   "id": "security.zeroKnowledge.description",
   "path": "/docs/security/zero-knowledge",
   "title": "Arquitectura zero-knowledge",
-  "text": "La arquitectura de conocimiento cero de CriptEnv garantiza que el servidor nunca tenga acceso a los valores de tus secrets en texto claro. Todo el cifrado y descifrado ocurre exclusivamente en el cliente del usuario, con la contraseña del vault del proyecto, que nunca se transmite."
+  "text": "En la arquitectura de conocimiento cero de CriptEnv, el servidor guarda los valores de tus secrets solo en forma cifrada y no tiene la clave para abrirlos. Todo el cifrado y descifrado ocurre en el cliente del usuario, con la contraseña del vault del proyecto, que nunca se transmite."
  },
  {
   "id": "security.zeroKnowledge.simpleCallout",
@@ -843,7 +843,7 @@
   "id": "security.zeroKnowledge.visibility",
   "path": "/docs/security/zero-knowledge",
   "title": "Arquitectura zero-knowledge",
-  "text": "Qué ve y qué no ve el servidor El servidor ve El servidor NO ve ✓ Ciphertext (valores cifrados con AES-256-GCM)\n✓ Nombres de las variables (claves) — solo se cifran los valores\n✓ IVs (vectores de inicialización — no son secretos)\n✓ Auth tags (etiquetas de autenticación GCM)\n✓ Salts de PBKDF2 (aleatorios por proyecto, públicos por diseño)\n✓ Hash bcrypt del vault proof\n✓ IDs de entornos y proyectos (metadatos no secretos)\n✓ Fechas de creación y modificación\n✓ Estructura organizativa (proyectos, entornos) ✗ La contraseña del vault del proyecto\n✗ La clave del vault derivada (salida de PBKDF2)\n✗ Las claves de entorno (salida de HKDF)\n✗ Los valores de las variables de entorno en texto claro\n✗ Capacidad de descifrar los valores"
+  "text": "Qué ve y qué no ve el servidor El servidor ve El servidor NO ve ✓ Ciphertext (valores cifrados con AES-256-GCM)\n✓ Nombres de las variables (claves) — solo se cifran los valores\n✓ IVs (vectores de inicialización — no son secretos)\n✓ Auth tags (etiquetas de autenticación GCM)\n✓ Salts de PBKDF2 (aleatorios por proyecto, públicos por diseño)\n✓ Hash bcrypt del vault proof\n✓ IDs de entornos y proyectos (metadatos no secretos)\n✓ Fechas de creación y modificación\n✓ Estructura organizativa (proyectos, entornos) ✗ La contraseña del vault del proyecto\n✗ La clave del vault derivada (salida de PBKDF2)\n✗ Las claves de entorno (salida de HKDF)\n✗ Los valores de las variables de entorno en texto claro (excepto al sincronizar con proveedores)\n✗ Capacidad de descifrar los valores Excepción: al sincronizar con Vercel, Render o Cloudflare, el cliente descifra los valores y la API los reenvía al proveedor, sin guardarlos. Al importar desde Vercel o Render, hacen el camino inverso. En ese momento, pasan en texto claro por la memoria del servidor."
  },
  {
   "id": "security.zeroKnowledge.proof",
@@ -855,7 +855,7 @@
   "id": "security.zeroKnowledge.implications",
   "path": "/docs/security/zero-knowledge",
   "title": "Arquitectura zero-knowledge",
-  "text": "Implicaciones prácticas ¿Olvidaste la contraseña? No hay mecanismo de recuperación. Como el servidor nunca tuvo acceso a tu contraseña ni a tus claves, no es posible recuperar los datos sin ella. Es una característica, no un bug: garantiza que nadie más que tú pueda acceder a tus secrets. Seguridad para equipos En entornos compartidos, cada miembro solo accede a los proyectos autorizados y el descifrado sigue ocurriendo en el cliente. Auditoría El servidor puede registrar eventos de acceso (fechas, IPs, IDs de entorno) sin llegar a ver los valores de los secrets. Esto permite auditar la seguridad sin comprometer la arquitectura zero-knowledge."
+  "text": "Implicaciones prácticas ¿Olvidaste la contraseña? No hay mecanismo de recuperación. Como el servidor nunca tuvo acceso a tu contraseña ni a tus claves, no es posible recuperar los datos sin ella. Es una característica, no un bug: garantiza que nadie más que tú pueda acceder a tus secrets. Seguridad para equipos En entornos compartidos, cada miembro solo accede a los proyectos autorizados y el descifrado sigue ocurriendo en el cliente. Auditoría El servidor puede registrar eventos de acceso (fechas, IPs, IDs de entorno) sin registrar los valores de los secrets. Esto permite auditar la seguridad sin comprometer la arquitectura zero-knowledge."
  },
  {
   "id": "security.encryption.breadcrumb",
@@ -873,7 +873,7 @@
   "id": "security.encryption.description",
   "path": "/docs/security/encryption",
   "title": "Protocolo de cifrado",
-  "text": "CriptEnv usa una cadena de derivación de claves en varias capas para que cada entorno tenga su propia clave de cifrado aislada. Todo el proceso ocurre en el navegador del usuario: el servidor nunca tiene acceso a las claves ni a los valores en texto claro."
+  "text": "CriptEnv usa una cadena de derivación de claves en varias capas para que cada entorno tenga su propia clave de cifrado aislada. Todo el proceso ocurre en el cliente, navegador o CLI: el servidor nunca tiene acceso a las claves."
  },
  {
   "id": "security.encryption.flow",
@@ -951,7 +951,7 @@
   "id": "security.threatModel.threats",
   "path": "/docs/security/threat-model",
   "title": "Modelo de amenazas",
-  "text": "Base de datos comprometida Ciphertext y nombres de variables expuestos; valores ilegibles sin la contraseña del vault Mitigado Escenario: un atacante obtiene acceso completo a la base de datos del servidor, incluidos usuarios, entornos y secrets almacenados. Valores almacenados solo como ciphertext AES-256-GCM Los salts de PBKDF2 y los IVs son públicos por diseño Solo se guarda un hash bcrypt del vault proof, nunca la contraseña ni las claves Los nombres de las variables (claves) quedan en texto claro: no pongas secretos en los nombres Resultado: los valores robados son inútiles sin la contraseña del vault. El ataque que queda es la fuerza bruta offline contra esa contraseña, ralentizada por PBKDF2; por eso una contraseña fuerte es esencial. Administrador malicioso Puede leer metadatos; podría servir código web manipulado para capturar contraseñas Parcialmente mitigado Escenario: un administrador del servidor o alguien con acceso privilegiado intenta leer los datos de los usuarios. Los valores almacenados no se pueden descifrar con lo que guarda el servidor La CLI cifra localmente y no ejecuta código servido por la aplicación web El código es open source, así que la lógica del cliente puede revisarse Resultado: el administrador ve metadatos (fechas, IDs, nombres de variables), pero no los valores. Como en cualquier app zero-knowledge basada en la web, quien controla el servidor podría servir JavaScript alterado que capture la contraseña escrita en el navegador; quien necesite descartar este riesgo debe usar la CLI. Man-in-the-middle (MITM) Interceptación del tráfico, pero los valores viajan ya cifrados Mitigado Escenario: un atacante intercepta el tráfico de red entre el cliente y el servidor. TLS (HTTPS) en todas las comunicaciones HSTS para impedir el downgrade a HTTP Los valores se cifran antes del envío La contraseña del vault y las claves derivadas nunca viajan por la red Resultado: incluso con TLS roto, el atacante solo vería ciphertext AES-256-GCM. Un TLS roto aún podría exponer tokens de sesión, metadatos y el código de la aplicación web. Ataque XSS (cross-site scripting) Código ejecutándose en la app podría leer datos descifrados en memoria Parcialmente mitigado Escenario: un atacante inyecta scripts que se ejecutan en el contexto del navegador del usuario. Content Security Policy (CSP) restrictiva React escapa el contenido renderizado por defecto Cookies HttpOnly para los tokens de sesión Resultado: si un XSS tiene éxito pese a estas medidas, el atacante podría leer los secrets descifrados en memoria y la contraseña del vault escrita durante esa sesión. Secuestro de sesión (session hijacking) Acceso a la API como el usuario, pero solo a datos cifrados Mitigado Escenario: un atacante roba el token de sesión del usuario y se hace pasar por él en el servidor. Las sesiones caducan automáticamente El usuario puede listar y revocar sus sesiones activas La contraseña del vault no forma parte de la sesión Resultado: el atacante puede acceder a la API, pero los datos devueltos están cifrados. Sin la contraseña del vault no puede descifrar nada, aunque podría leer metadatos y borrar datos hasta que se revoque la sesión. Ataque de fuerza bruta a la contraseña Intento de adivinar la contraseña del vault Depende de la fortaleza de la contraseña Escenario: un atacante intenta adivinar la contraseña del vault del proyecto probando muchas combinaciones: online contra la API, u offline con una base de datos robada. PBKDF2 con 100.000 iteraciones hace lenta cada prueba Salt aleatorio por proyecto (impide las rainbow tables y atacar varios vaults a la vez) Rate limiting en la API (solo para intentos online) La auth tag de AES-GCM hace que una contraseña incorrecta falle de inmediato Resultado: a ~100 ms por intento en un núcleo de CPU, probar mil millones de contraseñas lleva unos 3 años, y las GPU hacen muchos intentos en paralelo. El rate limiting no ayuda contra un ataque offline, así que la seguridad depende de una contraseña larga y aleatoria."
+  "text": "Base de datos comprometida Ciphertext y nombres de variables expuestos; valores ilegibles sin la contraseña del vault Mitigado Escenario: un atacante obtiene acceso completo a la base de datos del servidor, incluidos usuarios, entornos y secrets almacenados. Valores almacenados solo como ciphertext AES-256-GCM Los salts de PBKDF2 y los IVs son públicos por diseño Solo se guarda un hash bcrypt del vault proof, nunca la contraseña ni las claves Los nombres de las variables (claves) quedan en texto claro: no pongas secretos en los nombres Resultado: los valores robados son inútiles sin la contraseña del vault. El ataque que queda es la fuerza bruta offline contra esa contraseña, ralentizada por PBKDF2; por eso una contraseña fuerte es esencial. Administrador malicioso Puede leer metadatos; podría servir código web manipulado para capturar contraseñas Parcialmente mitigado Escenario: un administrador del servidor o alguien con acceso privilegiado intenta leer los datos de los usuarios. Los valores almacenados no se pueden descifrar con lo que guarda el servidor La CLI cifra localmente y no ejecuta código servido por la aplicación web El código es open source, así que la lógica del cliente puede revisarse Resultado: el administrador ve metadatos (fechas, IDs, nombres de variables), pero no los valores guardados en el vault. Como en cualquier app zero-knowledge basada en la web, quien controla el servidor podría servir JavaScript alterado que capture la contraseña escrita en el navegador; quien necesite descartar este riesgo debe usar la CLI. Al sincronizar con Vercel, Render o Cloudflare, los valores pasan en texto claro por la memoria de la API: quien controla el servidor podría leerlos en ese momento, incluso con la CLI. Man-in-the-middle (MITM) Interceptación del tráfico, pero los valores viajan ya cifrados Mitigado Escenario: un atacante intercepta el tráfico de red entre el cliente y el servidor. TLS (HTTPS) en todas las comunicaciones HSTS para impedir el downgrade a HTTP Los valores se cifran antes del envío La contraseña del vault y las claves derivadas nunca viajan por la red Resultado: incluso con TLS roto, el atacante solo vería ciphertext AES-256-GCM. Un TLS roto aún podría exponer tokens de sesión, metadatos y el código de la aplicación web. Ataque XSS (cross-site scripting) Código ejecutándose en la app podría leer datos descifrados en memoria Parcialmente mitigado Escenario: un atacante inyecta scripts que se ejecutan en el contexto del navegador del usuario. Content Security Policy (CSP) restrictiva React escapa el contenido renderizado por defecto Cookies HttpOnly para los tokens de sesión Resultado: si un XSS tiene éxito pese a estas medidas, el atacante podría leer los secrets descifrados en memoria y la contraseña del vault escrita durante esa sesión. Secuestro de sesión (session hijacking) Acceso a la API como el usuario, pero solo a datos cifrados Mitigado Escenario: un atacante roba el token de sesión del usuario y se hace pasar por él en el servidor. Las sesiones caducan automáticamente El usuario puede listar y revocar sus sesiones activas La contraseña del vault no forma parte de la sesión Resultado: el atacante puede acceder a la API, pero los datos devueltos están cifrados. Sin la contraseña del vault no puede descifrar nada, aunque podría leer metadatos y borrar datos hasta que se revoque la sesión. Ataque de fuerza bruta a la contraseña Intento de adivinar la contraseña del vault Depende de la fortaleza de la contraseña Escenario: un atacante intenta adivinar la contraseña del vault del proyecto probando muchas combinaciones: online contra la API, u offline con una base de datos robada. PBKDF2 con 100.000 iteraciones hace lenta cada prueba Salt aleatorio por proyecto (impide las rainbow tables y atacar varios vaults a la vez) Rate limiting en la API (solo para intentos online) La auth tag de AES-GCM hace que una contraseña incorrecta falle de inmediato Resultado: a ~100 ms por intento en un núcleo de CPU, probar mil millones de contraseñas lleva unos 3 años, y las GPU hacen muchos intentos en paralelo. El rate limiting no ayuda contra un ataque offline, así que la seguridad depende de una contraseña larga y aleatoria."
  },
  {
   "id": "security.threatModel.layers",
@@ -975,7 +975,7 @@
   "id": "cli.overview.philosophy",
   "path": "/docs/cli",
   "title": "overview",
-  "text": "Filosofía Terminal primero Todas las operaciones ocurren en tu terminal. Si puedes abrir una shell, puedes usar CriptEnv. Zero-knowledge Los valores de tus secrets se cifran localmente con AES-256-GCM antes de cualquier sincronización. El servidor nunca los ve en texto claro. Vault remoto La CLI trabaja sobre el vault remoto del proyecto, manteniendo todo sincronizado con el dashboard web y con el equipo."
+  "text": "Filosofía Terminal primero Todas las operaciones ocurren en tu terminal. Si puedes abrir una shell, puedes usar CriptEnv. Zero-knowledge Los valores de tus secrets se cifran localmente con AES-256-GCM antes de llegar al vault. El servidor guarda solo la versión cifrada. Vault remoto La CLI trabaja sobre el vault remoto del proyecto, manteniendo todo sincronizado con el dashboard web y con el equipo."
  },
  {
   "id": "cli.overview.features",
@@ -1017,7 +1017,7 @@
   "id": "cli.configuration.remote",
   "path": "/docs/cli/configuration",
   "title": "Configuración de la CLI",
-  "text": "Terminal remota Los comandos principales trabajan directamente sobre el vault remoto del proyecto. La CLI descarga blobs cifrados, los descifra en memoria cuando hace falta, vuelve a cifrarlos en su propio proceso y envía solo ciphertext a la API. El backend nunca recibe los valores de los secrets en texto claro y la contraseña del vault del proyecto nunca se envía al servidor."
+  "text": "Terminal remota Los comandos principales trabajan directamente sobre el vault remoto del proyecto. La CLI descarga blobs cifrados, los descifra en memoria cuando hace falta, vuelve a cifrarlos en su propio proceso y envía solo ciphertext a la API. La contraseña del vault del proyecto nunca se envía al servidor y el vault guarda solo ciphertext. La excepción es el comando integrations sync: los valores pasan en texto claro por la API hasta el proveedor, sin guardarse."
  },
  {
   "id": "cli.configuration.local",
@@ -1233,7 +1233,7 @@
   "id": "api.integrations.callout",
   "path": "/docs/api/integrations",
   "title": "integrations",
-  "text": "push envía los secrets de CriptEnv al proveedor y pull los lee del proveedor (solo Vercel y Render). El cliente descifra antes del push y cifra después del pull: el servidor nunca ve las claves del vault."
+  "text": "push envía los secrets de CriptEnv al proveedor y pull los lee del proveedor (solo Vercel y Render). El cliente descifra antes del push y cifra después del pull: el servidor nunca ve las claves del vault. Durante la sincronización, los valores pasan en texto claro por la API y no se guardan."
  },
  {
   "id": "api.integrations.create",
@@ -1341,7 +1341,7 @@
   "id": "api.vault.description",
   "path": "/docs/api/vault",
   "title": "vault",
-  "text": "El vault almacena y sincroniza los secrets cifrados de cada entorno. Los datos siempre viajan cifrados; el servidor nunca ve los valores en texto claro (zero-knowledge)."
+  "text": "El vault almacena y sincroniza los secrets cifrados de cada entorno. En estos endpoints, los valores siempre viajan cifrados y el servidor no tiene la clave para abrirlos (zero-knowledge)."
  },
  {
   "id": "api.vault.flow",

@@ -9,7 +9,7 @@
 **CriptEnv** is an open-source Zero-Knowledge secret management platform — an alternative to Doppler and Infisical. It allows developers and teams to securely manage environment variables, API keys, and sensitive credentials.
 
 ### Core Value Proposition
-- **Zero-Knowledge Encryption**: Secrets are encrypted 100% client-side with AES-256-GCM. The server never sees plaintext secrets.
+- **Zero-Knowledge Encryption**: Secrets are encrypted 100% client-side with AES-256-GCM. The server stores only ciphertext. Exception: provider sync (`integrations sync`) relays plaintext values through the API, in memory, never stored. Do not write "the server never sees plaintext".
 - **CLI-First**: Natural terminal workflow (`criptenv set`, `get`, `push`, `pull`, etc.)
 - **Web Dashboard**: Visual interface for non-technical team members
 - **Team Sync**: Secure sharing without plaintext exposure
@@ -287,7 +287,7 @@ PBKDF2HMAC-SHA256 (100,000 iterations) -> Master Key
 HKDF-SHA256 -> Per-Environment Key
     |
     v
-AES-256-GCM -> Encrypted Blob -> Server (never sees plaintext)
+AES-256-GCM -> Encrypted Blob -> Server (stores only ciphertext)
 ```
 
 ### Authentication Layers

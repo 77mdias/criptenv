@@ -275,7 +275,7 @@ User Input (plain-text secret)
 └─────────────────────────┘
          │
          ▼
-Encrypted Blob ──────────► Server (never sees plain-text)
+Encrypted Blob ──────────► Server (stores only ciphertext)
 ```
 
 ### Authentication Layers
