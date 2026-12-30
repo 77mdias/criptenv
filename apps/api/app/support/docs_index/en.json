@@ -27,7 +27,7 @@
   "id": "home.whatIs.paragraph2",
   "path": "/docs",
   "title": "What is CriptEnv?",
-  "text": "All secrets are encrypted 100% client-side with AES-256-GCM. The server never receives plaintext data — even with full access to the database, it is impossible to decrypt your credentials."
+  "text": "All secrets are encrypted 100% client-side with AES-256-GCM. The server stores only ciphertext: even with full access to the database, your credentials cannot be decrypted without the vault password."
  },
  {
   "id": "home.whatIs.exampleTitle",
@@ -45,7 +45,7 @@
   "id": "home.principles.zeroKnowledge",
   "path": "/docs",
   "title": "API Principles",
-  "text": "Zero-Knowledge Secrets are encrypted 100% client-side. The server stores only ciphertext — it never sees your real data."
+  "text": "Zero-Knowledge Secrets are encrypted 100% client-side. The server stores only ciphertext and never receives the key."
  },
  {
   "id": "home.principles.consistent",
@@ -129,7 +129,7 @@
   "id": "gettingStarted.quickstart.steps",
   "path": "/docs/getting-started/quickstart",
   "title": "Quickstart",
-  "text": "Install the CLI Install CriptEnv via pip: Create an account and sign in Go to criptenv.77mdevseven.tech and create your free account. Then authenticate the CLI: The criptenv init command is optional. It only prepares local metadata in ~/.criptenv/. Create a project Create a new project to organize your secrets: You will set a Vault password for the project. It protects the secrets and is never sent to the server. Set your secrets Now add secret environment variables to the project: All secrets are encrypted in the CLI with AES-256-GCM before being sent. CriptEnv never receives plaintext data. List your secrets See all configured secrets: The list command shows only variable names, never values. That makes it safe to use in logs and CI. Read a secret Retrieve the value of a specific secret: Import or export .env files The remote vault is already kept in sync. Use files when you need to migrate or materialize variables locally:"
+  "text": "Install the CLI Install CriptEnv via pip: Create an account and sign in Go to criptenv.77mdevseven.tech and create your free account. Then authenticate the CLI: The criptenv init command is optional. It only prepares local metadata in ~/.criptenv/. Create a project Create a new project to organize your secrets: You will set a Vault password for the project. It protects the secrets and is never sent to the server. Set your secrets Now add secret environment variables to the project: All secrets are encrypted in the CLI with AES-256-GCM before being sent. The vault stores only the encrypted version. List your secrets See all configured secrets: The list command shows only variable names, never values. That makes it safe to use in logs and CI. Read a secret Retrieve the value of a specific secret: Import or export .env files The remote vault is already kept in sync. Use files when you need to migrate or materialize variables locally:"
  },
  {
   "id": "gettingStarted.quickstart.nextSteps",
@@ -237,7 +237,7 @@
   "id": "gettingStarted.concepts.cards",
   "path": "/docs/getting-started/concepts",
   "title": "Core Concepts",
-  "text": "Zero-Knowledge All encryption happens on your device. The API never receives plaintext secrets or the project's Vault password. Projects Projects group related secrets and have their own Vault password to protect your data. Environments Environments separate configuration by stage, such as development, staging and production. The Pro and Max plans allow extra environments, which can be restricted to admins. Remote Vault The remote vault is the source of truth. It stores encrypted blobs and stays in sync across CLI, web and team. Vault Password Project password used only on the client to derive keys, decrypt in memory and prove vault access. Import/Export Push imports .env files into the remote vault. Pull exports remote secrets to local files."
+  "text": "Zero-Knowledge All encryption happens on your device. The API stores only ciphertext and never receives the project's Vault password. Projects Projects group related secrets and have their own Vault password to protect your data. Environments Environments separate configuration by stage, such as development, staging and production. The Pro and Max plans allow extra environments, which can be restricted to admins. Remote Vault The remote vault is the source of truth. It stores encrypted blobs and stays in sync across CLI, web and team. Vault Password Project password used only on the client to derive keys, decrypt in memory and prove vault access. Import/Export Push imports .env files into the remote vault. Pull exports remote secrets to local files."
  },
  {
   "id": "gettingStarted.concepts.howItWorks",
@@ -783,7 +783,7 @@
   "id": "security.overview.description",
   "path": "/docs/security",
   "title": "Security",
-  "text": "CriptEnv is built on a zero-knowledge architecture, so your environment secrets are never exposed to the server. All encryption happens on the client: the server only stores encrypted data that cannot be decrypted without the project's vault password."
+  "text": "CriptEnv is built on a zero-knowledge architecture. All encryption happens on the client: the server only stores encrypted data that cannot be decrypted without the project's vault password. The exception is syncing with Vercel, Render or Cloudflare: values pass through the API on their way to the provider, without being stored."
  },
  {
   "id": "security.overview.passwordCallout",
@@ -795,7 +795,7 @@
   "id": "security.overview.principles",
   "path": "/docs/security",
   "title": "Security",
-  "text": "Security principles Confidentiality Every secret is encrypted with AES-256-GCM before it is stored or transmitted. The server never sees plaintext. Integrity AES-GCM provides built-in authentication (128-bit GCM auth tag), so any tampering with encrypted data is detected immediately on decryption. Environment isolation Each environment gets its own key, derived with HKDF from the vault key and the environment ID. A key from one environment cannot decrypt another environment's secrets. Restricting an environment is a different thing: an access rule enforced by the server. Since there is one vault password per project, the restriction stops the server from handing over the data, but does not take back what someone has already downloaded. Brute-force resistance Key derivation uses PBKDF2 with 100,000 HMAC-SHA256 iterations, making brute-force attacks computationally expensive even with specialized hardware."
+  "text": "Security principles Confidentiality Every secret is encrypted with AES-256-GCM before it reaches the vault. The server stores only the encrypted version. Integrity AES-GCM provides built-in authentication (128-bit GCM auth tag), so any tampering with encrypted data is detected immediately on decryption. Environment isolation Each environment gets its own key, derived with HKDF from the vault key and the environment ID. A key from one environment cannot decrypt another environment's secrets. Restricting an environment is a different thing: an access rule enforced by the server. Since there is one vault password per project, the restriction stops the server from handing over the data, but does not take back what someone has already downloaded. Brute-force resistance Key derivation uses PBKDF2 with 100,000 HMAC-SHA256 iterations, making brute-force attacks computationally expensive even with specialized hardware."
  },
  {
   "id": "security.overview.hierarchy",
@@ -819,7 +819,7 @@
   "id": "security.zeroKnowledge.description",
   "path": "/docs/security/zero-knowledge",
   "title": "Zero-Knowledge Architecture",
-  "text": "CriptEnv's zero-knowledge architecture ensures the server never has access to your secret values in plaintext. All encryption and decryption happen exclusively on the user's client, using the project's vault password, which is never transmitted."
+  "text": "In CriptEnv's zero-knowledge architecture, the server stores your secret values only in encrypted form and does not have the key to open them. All encryption and decryption happen on the user's client, using the project's vault password, which is never transmitted."
  },
  {
   "id": "security.zeroKnowledge.simpleCallout",
@@ -843,7 +843,7 @@
   "id": "security.zeroKnowledge.visibility",
   "path": "/docs/security/zero-knowledge",
   "title": "Zero-Knowledge Architecture",
-  "text": "What the server sees vs. doesn't see The server sees The server does NOT see ✓ Ciphertext (values encrypted with AES-256-GCM)\n✓ Variable names (keys) — only values are encrypted\n✓ IVs (initialization vectors — not secret)\n✓ Auth tags (GCM authentication tags)\n✓ PBKDF2 salts (random per project, public by design)\n✓ bcrypt hash of the vault proof\n✓ Environment and project IDs (non-secret metadata)\n✓ Creation and modification timestamps\n✓ Organizational structure (projects, environments) ✗ The project's vault password\n✗ The derived vault key (PBKDF2 output)\n✗ Environment keys (HKDF output)\n✗ Environment variable values in plaintext\n✗ Any ability to decrypt the values"
+  "text": "What the server sees vs. doesn't see The server sees The server does NOT see ✓ Ciphertext (values encrypted with AES-256-GCM)\n✓ Variable names (keys) — only values are encrypted\n✓ IVs (initialization vectors — not secret)\n✓ Auth tags (GCM authentication tags)\n✓ PBKDF2 salts (random per project, public by design)\n✓ bcrypt hash of the vault proof\n✓ Environment and project IDs (non-secret metadata)\n✓ Creation and modification timestamps\n✓ Organizational structure (projects, environments) ✗ The project's vault password\n✗ The derived vault key (PBKDF2 output)\n✗ Environment keys (HKDF output)\n✗ Environment variable values in plaintext (except when syncing with providers)\n✗ Any ability to decrypt the values Exception: when you sync with Vercel, Render or Cloudflare, the client decrypts the values and the API relays them to the provider without storing them. When you import from Vercel or Render, they travel the opposite way. At that moment, they pass through the server memory in plaintext."
  },
  {
   "id": "security.zeroKnowledge.proof",
@@ -855,7 +855,7 @@
   "id": "security.zeroKnowledge.implications",
   "path": "/docs/security/zero-knowledge",
   "title": "Zero-Knowledge Architecture",
-  "text": "Practical implications Forgot the password? There is no recovery mechanism. Since the server never had your password or keys, the data cannot be recovered without them. This is a feature, not a bug: it ensures no one but you can read your secrets. Security for teams In shared setups, each member reaches only the projects they're authorized for, and decryption still happens on the client. Auditing The server can log access events (timestamps, IPs, environment IDs) without ever seeing the secret values. That enables security auditing without breaking the zero-knowledge architecture."
+  "text": "Practical implications Forgot the password? There is no recovery mechanism. Since the server never had your password or keys, the data cannot be recovered without them. This is a feature, not a bug: it ensures no one but you can read your secrets. Security for teams In shared setups, each member reaches only the projects they're authorized for, and decryption still happens on the client. Auditing The server can log access events (timestamps, IPs, environment IDs) without recording the secret values. That enables security auditing without breaking the zero-knowledge architecture."
  },
  {
   "id": "security.encryption.breadcrumb",
@@ -873,7 +873,7 @@
   "id": "security.encryption.description",
   "path": "/docs/security/encryption",
   "title": "Encryption Protocol",
-  "text": "CriptEnv uses a multi-layer key-derivation chain so that every environment has its own isolated encryption key. The whole process runs in the user's browser: the server never has the keys or the plaintext values."
+  "text": "CriptEnv uses a multi-layer key-derivation chain so that every environment has its own isolated encryption key. The whole process runs on the client, browser or CLI: the server never has the keys."
  },
  {
   "id": "security.encryption.flow",
@@ -951,7 +951,7 @@
   "id": "security.threatModel.threats",
   "path": "/docs/security/threat-model",
   "title": "Threat Model",
-  "text": "Database compromise Ciphertext and variable names exposed; values unreadable without the vault password Mitigated Scenario: an attacker gets full access to the server database, including users, environments and stored secrets. Values stored only as AES-256-GCM ciphertext PBKDF2 salts and IVs are public by design Only a bcrypt hash of the vault proof is stored, never the password or keys Variable names (keys) are stored in plaintext — avoid putting secrets in names Result: the stolen values are useless without the vault password. The remaining attack is an offline brute force on that password, slowed down by PBKDF2 — which is why a strong password matters. Malicious administrator Can read metadata; could serve tampered web code to capture passwords Partially mitigated Scenario: a server administrator or insider with privileged access tries to read user data. Stored values cannot be decrypted with what the server holds The CLI encrypts locally and does not run code served by the web app The code is open source, so the client logic can be reviewed Result: an administrator sees metadata (timestamps, IDs, variable names) but not the values. As in any web-based zero-knowledge app, whoever controls the server could ship altered JavaScript that captures the password typed in the browser; users who need to rule this out should use the CLI. Man-in-the-middle (MITM) Traffic interception, but values travel already encrypted Mitigated Scenario: an attacker intercepts network traffic between the client and the server. TLS (HTTPS) for all communication HSTS to prevent downgrades to HTTP Values are encrypted before they are sent The vault password and derived keys never cross the network Result: even with TLS broken, the attacker would only see AES-256-GCM ciphertext. A broken TLS could still expose session tokens, metadata and the web app's code. XSS (cross-site scripting) Code running in the app could read data decrypted in memory Partially mitigated Scenario: an attacker injects scripts that run in the context of the user's browser. Restrictive Content Security Policy (CSP) React escapes rendered content by default HttpOnly cookies for session tokens Result: if an XSS succeeds despite these measures, the attacker could read secrets decrypted in memory and the vault password while it is typed during that session. Session hijacking API access as the user, but only to encrypted data Mitigated Scenario: an attacker steals the user's session token and impersonates them on the server. Sessions expire automatically Users can list and revoke their active sessions The vault password is not part of the session Result: the attacker can call the API, but the data returned is encrypted. Without the vault password, nothing can be decrypted — though metadata could be read and data deleted until the session is revoked. Brute force on the password Attempts to guess the vault password Depends on password strength Scenario: an attacker tries to guess the project's vault password by testing many combinations — online against the API, or offline with a stolen database. PBKDF2 with 100,000 iterations makes every attempt slow Random salt per project (prevents rainbow tables and attacking many vaults at once) Rate limiting on the API (online attempts only) AES-GCM auth tag makes a wrong password fail immediately Result: at ~100 ms per attempt on one CPU core, testing 1 billion passwords takes about 3 years — and GPUs run many attempts in parallel. Rate limiting does not help against an offline attack, so security rests on a long, random password."
+  "text": "Database compromise Ciphertext and variable names exposed; values unreadable without the vault password Mitigated Scenario: an attacker gets full access to the server database, including users, environments and stored secrets. Values stored only as AES-256-GCM ciphertext PBKDF2 salts and IVs are public by design Only a bcrypt hash of the vault proof is stored, never the password or keys Variable names (keys) are stored in plaintext — avoid putting secrets in names Result: the stolen values are useless without the vault password. The remaining attack is an offline brute force on that password, slowed down by PBKDF2 — which is why a strong password matters. Malicious administrator Can read metadata; could serve tampered web code to capture passwords Partially mitigated Scenario: a server administrator or insider with privileged access tries to read user data. Stored values cannot be decrypted with what the server holds The CLI encrypts locally and does not run code served by the web app The code is open source, so the client logic can be reviewed Result: an administrator sees metadata (timestamps, IDs, variable names) but not the values stored in the vault. As in any web-based zero-knowledge app, whoever controls the server could ship altered JavaScript that captures the password typed in the browser; users who need to rule this out should use the CLI. When syncing with Vercel, Render or Cloudflare, values pass through the API memory in plaintext: whoever controls the server could read them at that moment, even with the CLI. Man-in-the-middle (MITM) Traffic interception, but values travel already encrypted Mitigated Scenario: an attacker intercepts network traffic between the client and the server. TLS (HTTPS) for all communication HSTS to prevent downgrades to HTTP Values are encrypted before they are sent The vault password and derived keys never cross the network Result: even with TLS broken, the attacker would only see AES-256-GCM ciphertext. A broken TLS could still expose session tokens, metadata and the web app's code. XSS (cross-site scripting) Code running in the app could read data decrypted in memory Partially mitigated Scenario: an attacker injects scripts that run in the context of the user's browser. Restrictive Content Security Policy (CSP) React escapes rendered content by default HttpOnly cookies for session tokens Result: if an XSS succeeds despite these measures, the attacker could read secrets decrypted in memory and the vault password while it is typed during that session. Session hijacking API access as the user, but only to encrypted data Mitigated Scenario: an attacker steals the user's session token and impersonates them on the server. Sessions expire automatically Users can list and revoke their active sessions The vault password is not part of the session Result: the attacker can call the API, but the data returned is encrypted. Without the vault password, nothing can be decrypted — though metadata could be read and data deleted until the session is revoked. Brute force on the password Attempts to guess the vault password Depends on password strength Scenario: an attacker tries to guess the project's vault password by testing many combinations — online against the API, or offline with a stolen database. PBKDF2 with 100,000 iterations makes every attempt slow Random salt per project (prevents rainbow tables and attacking many vaults at once) Rate limiting on the API (online attempts only) AES-GCM auth tag makes a wrong password fail immediately Result: at ~100 ms per attempt on one CPU core, testing 1 billion passwords takes about 3 years — and GPUs run many attempts in parallel. Rate limiting does not help against an offline attack, so security rests on a long, random password."
  },
  {
   "id": "security.threatModel.layers",
@@ -975,7 +975,7 @@
   "id": "cli.overview.philosophy",
   "path": "/docs/cli",
   "title": "overview",
-  "text": "Philosophy Terminal-first Every operation happens in your terminal. If you can open a shell, you can use CriptEnv. Zero-knowledge Your secret values are encrypted locally with AES-256-GCM before any sync. The server never sees them in plaintext. Remote vault The CLI works on the project's remote vault, keeping everything in sync with the web dashboard and the team."
+  "text": "Philosophy Terminal-first Every operation happens in your terminal. If you can open a shell, you can use CriptEnv. Zero-knowledge Your secret values are encrypted locally with AES-256-GCM before they reach the vault. The server stores only the encrypted version. Remote vault The CLI works on the project's remote vault, keeping everything in sync with the web dashboard and the team."
  },
  {
   "id": "cli.overview.features",
@@ -1017,7 +1017,7 @@
   "id": "cli.configuration.remote",
   "path": "/docs/cli/configuration",
   "title": "CLI configuration",
-  "text": "Remote terminal The main commands work directly on the project's remote vault. The CLI downloads encrypted blobs, decrypts them in memory when needed, re-encrypts in its own process and sends only ciphertext to the API. The backend never receives secret values in plaintext, and the project's vault password is never sent to the server."
+  "text": "Remote terminal The main commands work directly on the project's remote vault. The CLI downloads encrypted blobs, decrypts them in memory when needed, re-encrypts in its own process and sends only ciphertext to the API. The project's vault password is never sent to the server, and the vault stores only ciphertext. The exception is the integrations sync command: values pass through the API in plaintext on their way to the provider, without being stored."
  },
  {
   "id": "cli.configuration.local",
@@ -1233,7 +1233,7 @@
   "id": "api.integrations.callout",
   "path": "/docs/api/integrations",
   "title": "integrations",
-  "text": "push sends CriptEnv secrets to the provider and pull reads them from the provider (Vercel and Render only). The client decrypts before a push and encrypts after a pull: the server never sees the vault keys."
+  "text": "push sends CriptEnv secrets to the provider and pull reads them from the provider (Vercel and Render only). The client decrypts before a push and encrypts after a pull: the server never sees the vault keys. During the sync, values pass through the API in plaintext and are not stored."
  },
  {
   "id": "api.integrations.create",
@@ -1341,7 +1341,7 @@
   "id": "api.vault.description",
   "path": "/docs/api/vault",
   "title": "vault",
-  "text": "The vault stores and syncs each environment's encrypted secrets. Data always travels encrypted; the server never sees the values in plaintext (zero-knowledge)."
+  "text": "The vault stores and syncs each environment's encrypted secrets. On these endpoints, values always travel encrypted and the server does not have the key to open them (zero-knowledge)."
  },
  {
   "id": "api.vault.flow",
