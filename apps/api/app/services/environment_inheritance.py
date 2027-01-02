@@ -26,7 +26,7 @@ from app.models.api_key import APIKey
 from app.models.environment import Environment
 from app.models.member import CISession, CIToken
 from app.models.secret_expiration import SecretExpiration, SecretRotation
-from app.models.vault import VaultBlob
+from app.models.vault import SecretVersion, VaultBlob
 
 # Seconds. A worktree lives days or weeks; past 90 days it is not ephemeral any more.
 MIN_TTL_SECONDS = 60
@@ -190,7 +190,7 @@ async def hard_delete(db: AsyncSession, env: Environment) -> None:
             .values(revoked_at=now)
             .execution_options(synchronize_session=False)
         )
-    for model in (SecretExpiration, SecretRotation):
+    for model in (SecretExpiration, SecretRotation, SecretVersion):
         await db.execute(delete(model).where(model.environment_id == env.id))
     # Sessions already opened by those tokens end too (a session is checked on its own, not its token).
     await db.execute(

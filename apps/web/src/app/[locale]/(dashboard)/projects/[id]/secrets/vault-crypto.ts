@@ -14,6 +14,7 @@ export async function decryptVault(
     blobs.map(async (blob) => ({
       key: blob.key_id,
       value: await decrypt(blob.ciphertext, key, blob.iv, blob.auth_tag),
+      sealed: { iv: blob.iv, ciphertext: blob.ciphertext, auth_tag: blob.auth_tag, checksum: blob.checksum },
       kind: blob.kind ?? undefined,
       updatedAt: blob.updated_at || blob.created_at,
     }))
@@ -22,13 +23,25 @@ export async function decryptVault(
   return sortSecrets(secrets)
 }
 
+/**
+ * Everything the environment will hold. `current` is what it holds now: a value that did not change goes
+ * back exactly as it came, so the server can tell which secrets a save really touched (audit and history)
+ * without reading any.
+ */
 export async function encryptVault(
   secrets: DecryptedSecret[],
   key: CryptoKey,
-  version: number
+  version: number,
+  current: DecryptedSecret[] = []
 ): Promise<VaultBlobPush[]> {
+  const before = new Map(current.map((secret) => [secret.key, secret]))
   return Promise.all(
     sortSecrets(secrets).map(async (secret) => {
+      const kind = secret.kind ? { kind: secret.kind } : {}
+      const previous = before.get(secret.key)
+      if (previous?.sealed && previous.value === secret.value) {
+        return { key_id: secret.key, ...previous.sealed, version, ...kind }
+      }
       const encrypted = await encrypt(secret.value, key)
       const digest = await checksum(
         `${secret.key}:${encrypted.iv}:${encrypted.ciphertext}:${encrypted.authTag}`
@@ -41,7 +54,7 @@ export async function encryptVault(
         auth_tag: encrypted.authTag,
         checksum: digest,
         version,
-        ...(secret.kind ? { kind: secret.kind } : {}),
+        ...kind,
       }
     })
   )

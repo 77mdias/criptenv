@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### API e web: últimas 10 versões de cada segredo, cifradas — 2027-01-02
+
+- **O servidor guarda os 10 últimos valores** de cada segredo, com a mesma criptografia dos atuais, e continua sem poder lê-los. Vale para salvar, importar, rotacionar, CLI e CI, a partir desta versão.
+- **Some junto:** excluir o segredo, o projeto ou um ambiente filho apaga o histórico. Um ambiente raiz é arquivado, com tudo dentro. Abrir ao time um ambiente restrito também apaga o histórico dele. Trocar a senha do cofre apaga o do projeto inteiro, porque a senha nova não abriria os valores antigos.
+- **Só entra o que mudou.** Ao salvar, o dashboard devolve os valores intactos como estavam. Por isso a auditoria também passa a apontar só os segredos realmente alterados.
+- **API:** `GET .../secrets/{chave}/versions` lista quando e por quem; `GET .../versions/{id}` entrega um valor cifrado e registra `secret.version_read`.
+- **CLI:** `ci deploy`, `import` e `set` também devolvem intacto o que não mudou, a partir da próxima versão. Até a 0.3.0, dez deploys do mesmo arquivo enchem o histórico com o mesmo valor.
+- **Corrigido no dashboard:** a resposta atrasada de um ambiente não cai mais na tela de outro, e não dá para salvar um ambiente cujos segredos não carregaram, o que apagaria os demais.
+- **Checksum calculado pela API** em todo envio. A primeira CLI mandava ali o hash do próprio valor, o que ajudaria quem tivesse o banco a adivinhar valores curtos.
+- **Nomes de segredos ocultos nos logs da API**, no caminho das rotas e nos erros de banco.
+- **Corrigido na API:** duas rotações quase simultâneas podiam gravar por cima uma da outra sem aviso. Agora a segunda recebe um conflito.
+- Tabela nova `secret_versions`. A migração não altera as tabelas existentes.
+
 ### Web: rotacionar mostra o valor novo — 2027-01-02
 
 - **Rotacionar um segredo** dava erro (`[object Object]`) e a tela continuava mostrando e copiando o valor antigo, embora o novo já estivesse salvo. A tela reenviava o cofre com a versão anterior. Agora ela relê o cofre, e o envio automático para a hospedagem leva o valor novo.

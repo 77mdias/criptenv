@@ -46,13 +46,8 @@ def set_command(key_value: str, env_name: str | None, project: str | None, secre
             vault = RemoteVault(client, resolved_project_id)
             state = run_async(vault.load_state(env_name))
             existing = next((blob for blob in state.blobs if blob["key_id"] == key_id), None)
-            version = int(existing.get("version", state.version)) + 1 if existing else state.version + 1
-            new_blob = run_async(vault.encrypt_blob(
-                key_id,
-                value.encode("utf-8"),
-                state.environment.id,
-                version,
-            ))
+            new_blob = run_async(vault.seal(key_id, value, state, existing))
+            version = int(new_blob["version"])
             kind = {True: "secret", False: "config"}.get(secret) or (existing or {}).get("kind")
             if kind:
                 new_blob["kind"] = kind

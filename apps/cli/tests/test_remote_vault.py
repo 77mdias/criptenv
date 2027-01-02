@@ -7,7 +7,7 @@ import pytest
 from criptenv.crypto import derive_project_env_key
 from criptenv.crypto.core import encrypt
 from criptenv.crypto.utils import to_base64
-from criptenv.remote_vault import RemoteVault
+from criptenv.remote_vault import RemoteEnvironment, RemoteVault, RemoteVaultState
 
 
 def _blob(**extra):
@@ -120,3 +120,30 @@ async def test_resolve_environment_within_api_key_scope():
     })
     env = await RemoteVault(client, "proj").resolve_environment("development")
     assert env.id == "e1"
+
+
+@pytest.mark.asyncio
+async def test_seal_sends_an_unchanged_value_back_as_it_came(remote_vault_client):
+    """Encrypted again it would look new to the server, and push a real previous value out of its history."""
+    vault = RemoteVault(remote_vault_client, remote_vault_client.project_id)
+    env_id = remote_vault_client.environment_id
+    state = RemoteVaultState("p", RemoteEnvironment(env_id, "dev"), blobs=[], version=6)
+    existing = {**await vault.encrypt_blob("API_KEY", b"same", env_id, 4), "kind": "secret"}
+
+    assert await vault.seal("API_KEY", "same", state, existing) == existing
+
+    changed = await vault.seal("API_KEY", "other", state, existing)
+    assert changed["ciphertext"] != existing["ciphertext"] and changed["version"] == 5
+    assert await vault.decrypt_blob(changed, env_id) == b"other"
+    assert (await vault.seal("NEW", "x", state, None))["version"] == 7
+
+
+@pytest.mark.asyncio
+async def test_seal_replaces_a_blob_that_no_longer_opens(remote_vault_client):
+    vault = RemoteVault(remote_vault_client, remote_vault_client.project_id)
+    env_id = remote_vault_client.environment_id
+    state = RemoteVaultState("p", RemoteEnvironment(env_id, "dev"), blobs=[], version=1)
+    broken = {**await vault.encrypt_blob("API_KEY", b"old", env_id, 1), "auth_tag": to_base64(b"0" * 16)}
+
+    sealed = await vault.seal("API_KEY", "new", state, broken)
+    assert await vault.decrypt_blob(sealed, env_id) == b"new"

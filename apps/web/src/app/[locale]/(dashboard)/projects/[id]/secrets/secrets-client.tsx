@@ -308,7 +308,7 @@ export function SecretsClient({ projectId }: SecretsClientProps) {
         open={state.formOpen}
         title={state.editingSecret ? t("editSecret") : t("newSecret")}
         initialValue={state.editingSecret}
-        loading={state.saving}
+        loading={state.saving || state.vaultLoading}
         productionName={productionName}
         onReveal={(key) => actions.authorizeAccess("secret.revealed", key)}
         onOpenChange={actions.setFormOpen}

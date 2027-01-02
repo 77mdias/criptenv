@@ -20,6 +20,7 @@ from app.schemas.project import (
     ProjectListResponse,
     ProjectVaultRekeyRequest,
 )
+from app.services import secret_versions
 from app.services.vault_service import VaultService
 from app.middleware.auth import AuthContext, get_current_auth_context, get_current_user
 from app.middleware.api_key_auth import require_api_key_project
@@ -334,7 +335,9 @@ async def rekey_project_vault(
                 project_id=project_uuid,
                 environment_id=environment_payload.environment_id,
                 blobs=environment_payload.blobs,
+                keep_history=False,
             )
+        await secret_versions.forget_project(db, project_uuid)
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

@@ -14,7 +14,9 @@ from fastapi import APIRouter, Depends, HTTPException, status, Request, Query
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import settings
 from app.database import get_db
+from app.services import secret_versions
 from app.services.environment_inheritance import is_gone
 from app.services.rotation_service import RotationService
 from app.services.project_service import ProjectService
@@ -23,9 +25,11 @@ from app.strategies.exceptions import VaultConflict
 from app.schemas.secret_expiration import (
     ExpirationCreate, ExpirationUpdate, ExpirationResponse,
     ExpirationListResponse, RotationRequest, RotationResponse,
-    RotationStatus, RotationHistoryResponse
+    RotationStatus, RotationHistoryResponse,
+    SecretVersionBlob, SecretVersionItem, SecretVersionListResponse,
 )
 from app.middleware.auth import get_current_user
+from app.middleware.rate_limit import get_client_ip
 from app.models.user import User
 from app.models.environment import Environment
 from app.services.environment_access import hidden_ids, sees_restricted
@@ -359,6 +363,65 @@ async def get_rotation_history(
     )
 
     return RotationHistoryResponse(items=history, total=len(history))
+
+
+@router.get("/{secret_key}/versions", response_model=SecretVersionListResponse)
+async def list_secret_versions(
+    project_id: UUID,
+    environment_id: UUID,
+    secret_key: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Previous values of a secret: when each was replaced and by whom. No value, not even encrypted."""
+    await _check_access(current_user, project_id, environment_id, ProjectService(db), db)
+    versions = await secret_versions.list_versions(db, environment_id, secret_key)
+    return SecretVersionListResponse(
+        items=[
+            SecretVersionItem(id=v.id, version=v.version, replaced_at=v.replaced_at, replaced_by_name=name)
+            for v, name in versions
+        ],
+        keep=secret_versions.KEEP,
+    )
+
+
+@router.get("/{secret_key}/versions/{version_id}", response_model=SecretVersionBlob)
+async def read_secret_version(
+    project_id: UUID,
+    environment_id: UUID,
+    secret_key: str,
+    version_id: UUID,
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """One previous value, encrypted. Handing it out is recorded, like a vault pull."""
+    await _check_access(current_user, project_id, environment_id, ProjectService(db), db)
+    version = await secret_versions.get_version(db, environment_id, secret_key, version_id)
+    if version is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Version not found")
+    environment = await db.get(Environment, environment_id)
+
+    await AuditService(db).log(
+        action="secret.version_read",
+        resource_type="secret",
+        resource_id=environment_id,
+        user_id=current_user.id,
+        project_id=project_id,
+        metadata={
+            "auth_type": "session", "environment_name": environment.name,
+            "secret_key": secret_key, "version": version.version,
+        },
+        ip_address=get_client_ip(request, settings.trusted_proxies_set),
+        user_agent=(request.headers.get("User-Agent") or "")[:512] or None,
+    )
+    body = SecretVersionBlob(
+        id=version.id, version=version.version, replaced_at=version.replaced_at,
+        iv=version.iv, ciphertext=version.ciphertext, auth_tag=version.auth_tag,
+    )
+    # get_db commits only after the response is sent: the record must exist before the value leaves.
+    await db.commit()
+    return body
 
 
 @router.delete("/{secret_key}/expiration")

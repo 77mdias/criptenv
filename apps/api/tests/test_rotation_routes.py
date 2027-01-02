@@ -500,6 +500,13 @@ class TestRotationPersistsCiphertext:
     blob while the API reported a successful rotation.
     """
 
+    @pytest.fixture(autouse=True)
+    def _no_history(self, monkeypatch):
+        # The mock database below answers a fixed list of queries; history has real-DB tests of its own.
+        from app.services import secret_versions
+
+        monkeypatch.setattr(secret_versions, "keep", AsyncMock())
+
     def _service_with_blob(self, version: int = 3):
         from types import SimpleNamespace
         from uuid import uuid4
@@ -521,7 +528,7 @@ class TestRotationPersistsCiphertext:
         update_result = SimpleNamespace(rowcount=1)
 
         mock_db = MagicMock()
-        mock_db.execute = AsyncMock(side_effect=[blob_result, env_result, update_result])
+        mock_db.execute = AsyncMock(side_effect=[env_result, blob_result, update_result])
         mock_db.add = MagicMock()
         mock_db.commit = AsyncMock()
         mock_db.refresh = AsyncMock()

@@ -1,9 +1,11 @@
 import asyncio
 from types import SimpleNamespace
+from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import pytest
 
+from app.services import secret_versions
 from app.services.vault_service import ConflictError, VaultService
 from app.strategies.vault_push import ReplaceAllVaultBlobsStrategy
 
@@ -86,7 +88,9 @@ def test_replace_all_vault_blobs_strategy_deletes_and_creates_blobs():
     assert {blob.environment_id for blob in blobs} == {environment_id}
 
 
-def test_vault_service_push_uses_replace_all_strategy_and_increments_version():
+def test_vault_service_push_uses_replace_all_strategy_and_increments_version(monkeypatch):
+    # FakeDb answers a fixed list of queries; history has real-DB tests of its own (test_secret_versions.py).
+    monkeypatch.setattr(secret_versions, "before_push", AsyncMock())
     environment = SimpleNamespace(id=uuid4(), secrets_version=2)
     db = FakeDb(execute_results=[FakeResult(environment), FakeUpdateResult(rowcount=1)])
     service = VaultService(db)

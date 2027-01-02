@@ -8,7 +8,7 @@ from app.models.user import (
 )
 from app.models.project import Project
 from app.models.environment import Environment
-from app.models.vault import VaultBlob
+from app.models.vault import SecretVersion, VaultBlob
 from app.models.member import ProjectMember, ProjectInvite, CIToken, CISession
 from app.models.audit import AuditLog
 from app.models.api_key import APIKey
@@ -30,6 +30,7 @@ __all__ = [
     "EmailVerificationToken",
     "Project",
     "Environment",
+    "SecretVersion",
     "VaultBlob",
     "ProjectMember",
     "ProjectInvite",

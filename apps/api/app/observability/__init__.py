@@ -104,19 +104,20 @@ def new_request_id() -> str:
 
 
 _ICON_PATH_RE = re.compile(r"/api/v1/icons/[^/?#\s]+")
+_SECRET_PATH_RE = re.compile(r"(/environments/[^/?#\s]+/secrets/)[^/?#\s]+")
 
 
-def redact_icon_path(text: str) -> str:
-    """Hide the vault login's hostname in an icon request path or URL."""
-    return _ICON_PATH_RE.sub("/api/v1/icons/[oculto]", text)
+def redact_path(text: str) -> str:
+    """Hide the vault login's hostname in an icon request, and the secret's name in a request about one."""
+    return _SECRET_PATH_RE.sub(r"\1[oculto]", _ICON_PATH_RE.sub("/api/v1/icons/[oculto]", text))
 
 
 class IconAccessLogFilter(logging.Filter):
-    """Redacts icon hostnames from uvicorn/gunicorn access log arguments."""
+    """Redacts icon hostnames and secret names from uvicorn/gunicorn access log arguments."""
 
     def filter(self, record: logging.LogRecord) -> bool:
         if isinstance(record.args, tuple):
-            record.args = tuple(redact_icon_path(a) if isinstance(a, str) else a for a in record.args)
+            record.args = tuple(redact_path(a) if isinstance(a, str) else a for a in record.args)
         return True
 
 
@@ -136,19 +137,19 @@ def _drop_icon_transactions(event: dict, hint: dict) -> Optional[dict]:
 
 
 def _scrub_icon_event(event: dict, hint: dict) -> dict:
-    """Sentry `before_send`: an error during an icon request must not carry the hostname."""
+    """Sentry `before_send`: an error must not carry an icon's hostname or a secret's name in the path."""
     request = event.get("request")
     if isinstance(request, dict) and isinstance(request.get("url"), str):
-        request["url"] = redact_icon_path(request["url"])
+        request["url"] = redact_path(request["url"])
     if isinstance(event.get("transaction"), str):
-        event["transaction"] = redact_icon_path(event["transaction"])
+        event["transaction"] = redact_path(event["transaction"])
     crumbs = event.get("breadcrumbs")
     for crumb in (crumbs.get("values") if isinstance(crumbs, dict) else crumbs) or []:
         if isinstance(crumb.get("message"), str):
-            crumb["message"] = redact_icon_path(crumb["message"])
+            crumb["message"] = redact_path(crumb["message"])
         data = crumb.get("data")
         if isinstance(data, dict) and isinstance(data.get("url"), str):
-            data["url"] = redact_icon_path(data["url"])
+            data["url"] = redact_path(data["url"])
     return event
 
 

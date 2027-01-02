@@ -322,16 +322,7 @@ def ci_deploy(
             by_key = {blob["key_id"]: blob for blob in own}
 
             for key, value in entries:
-                existing = by_key.get(key)
-                version = int(existing.get("version", state.version)) + 1 if existing else state.version + 1
-                by_key[key] = asyncio.run(
-                    vault.encrypt_blob(
-                        key,
-                        value.encode("utf-8"),
-                        state.environment.id,
-                        version,
-                    )
-                )
+                by_key[key] = asyncio.run(vault.seal(key, value, state, by_key.get(key)))
 
             # Provider sync mirrors the whole environment, not only the deployed file.
             provider_secrets = {**asyncio.run(vault.decrypt_all(state)), **dict(entries)} if provider else {}

@@ -9,7 +9,7 @@ from app.services.plan_limits import PlanLimits
 from app.services.project_service import ProjectService
 from app.services.audit_service import AuditService
 from app.services.environment_access import credential_reaches, restriction_error, sees_restricted
-from app.services import environment_inheritance as inheritance
+from app.services import environment_inheritance as inheritance, secret_versions
 from app.schemas.environment import (
     EnvironmentCreate, EnvironmentDiffResponse, EnvironmentListResponse, EnvironmentResponse, EnvironmentUpdate,
 )
@@ -343,6 +343,8 @@ async def update_environment(
     if payload.display_name is not None:
         environment.display_name = payload.display_name
     environment.is_default = is_default
+    if environment.restricted and not restricted:
+        await secret_versions.forget_environment(db, environment.id)
     environment.restricted = restricted
 
     await db.flush()

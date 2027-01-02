@@ -248,8 +248,11 @@ async def test_ci_read_is_audited_with_the_token(client, tree, factory, monkeypa
 
 async def test_push_is_audited_per_key_change(client, tree, factory):
     _as(tree.bia)
+    stored = _blob(tree.child, "PORT")
+    # What tells is the encrypted value, not the checksum the client declares.
+    unchanged = {**_push_blob("PORT"), "iv": stored.iv, "ciphertext": stored.ciphertext, "auth_tag": stored.auth_tag}
     await client.post(f"{tree.base}/{tree.child.id}/vault/push", json={
-        "blobs": [_push_blob("PORT", checksum="0" * 64), _push_blob("NEW_KEY")],
+        "blobs": [unchanged, _push_blob("NEW_KEY")],
         "unset_keys": ["DATABASE_URL", "SENTRY_DSN"],
     })
 

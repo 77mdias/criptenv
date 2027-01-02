@@ -237,7 +237,7 @@
     "save": "Guardar",
     "renameLabel": "Nombre para mostrar de {name}",
     "openTitle": "¿Abrir {name} al equipo?",
-    "openBody": "Todo el equipo del proyecto verá y leerá este entorno, y los tokens de CI y las claves de API sin entorno definido llegarán a él.",
+    "openBody": "Todo el equipo del proyecto verá y leerá este entorno, y los tokens de CI y las claves de API sin entorno definido llegarán a él. El historial de versiones de sus secrets se elimina.",
     "parent": "Hereda de",
     "parentNone": "Ninguno (entorno independiente)",
     "parentHint": "El hijo guarda solo lo que cambia; el resto viene del padre y sigue sus cambios.",
