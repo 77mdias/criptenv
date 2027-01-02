@@ -11,7 +11,7 @@ const expired: AttentionItem = {
   severity: "high",
   messageKey: "expired",
   values: { key: "API_KEY", environment: "production", project: "api" },
-  href: "/projects/p1/secrets?key=API_KEY",
+  href: "/projects/p1/secrets#key=API_KEY",
   date: null,
 }
 
@@ -19,7 +19,7 @@ describe("AttentionCard", () => {
   it("renders each item as a link to its fix, with severity for screen readers", () => {
     renderWithIntl(<AttentionCard items={[expired]} />)
     const link = screen.getByRole("link", { name: /API_KEY expirou em production/ })
-    expect(link).toHaveAttribute("href", expect.stringContaining("/projects/p1/secrets?key=API_KEY"))
+    expect(link).toHaveAttribute("href", expect.stringContaining("/projects/p1/secrets#key=API_KEY"))
     expect(link).toHaveTextContent("Urgente")
     expect(screen.getByText("1 item pede uma ação sua")).toBeInTheDocument()
   })

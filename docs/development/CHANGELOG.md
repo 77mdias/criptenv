@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Web: nome do segredo fora do endereço que vai ao servidor — 2027-01-02
+
+- **Links para um segredo** usam `#key=NOME` no lugar de `?key=NOME`. O que vem depois do `#` o navegador não envia ao abrir a página. O nome ainda aparece no histórico do próprio navegador e nas chamadas da API sobre aquele segredo.
+- **Um link não muda mais a rota chamada:** um nome forjado, com `../`, podia levar "Definir validade" a outro endereço da API.
+- **Links antigos continuam funcionando** e são reescritos ao abrir.
+
 ### Web: produção pede a senha do cofre de novo — 2027-01-02
 
 - **Revelar, copiar e exportar valores de produção** pedem a senha do cofre quando ela foi digitada há mais de 5 minutos. Desbloquear o cofre já conta.

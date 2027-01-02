@@ -1,3 +1,5 @@
+import { secretUrl } from "./secret-url"
+
 type Named = { name: string; is_default?: boolean }
 
 const PRODUCTION = /^(prod|production|producao|produccion|live)$/
@@ -24,6 +26,5 @@ export function initialEnvironment<T extends Named>(environments: T[]): T | null
 
 /** Link to a secret in an environment that has it: the page's own starting one may not. */
 export function secretHref(projectId: string, key: string, holders: (Named & { id: string })[]): string {
-  const environment = initialEnvironment(holders)
-  return `/projects/${projectId}/secrets?key=${encodeURIComponent(key)}${environment ? `&env=${environment.id}` : ""}`
+  return secretUrl(projectId, key, initialEnvironment(holders)?.id)
 }

@@ -72,7 +72,7 @@ describe("CommandPalette", () => {
     })
     fireEvent.change(input, { target: { value: "stripe" } })
     fireEvent.keyDown(input, { key: "Enter" })
-    expect(useRouter().push).toHaveBeenCalledWith("/projects/p1/secrets?key=STRIPE_KEY&env=e-prod")
+    expect(useRouter().push).toHaveBeenCalledWith("/projects/p1/secrets?env=e-prod#key=STRIPE_KEY")
   })
 
   it("copies a CLI command for the open project, never pointing at production by default", () => {

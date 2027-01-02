@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { canWriteProjectSecrets } from "@/lib/project-permissions"
 import { isProductionEnvironment } from "@/lib/projects/environments"
+import { setSecretInUrl, useSecretInUrl } from "@/lib/projects/secret-url"
 import { AutoSyncNotice } from "./_components/auto-sync-notice"
 import { SecretsEmptyState } from "./_components/secrets-empty-state"
 import { SecretsErrorBanner } from "./_components/secrets-error-banner"
@@ -52,21 +53,23 @@ export function SecretsClient({ projectId }: SecretsClientProps) {
   const searchParams = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
-  const detailKey = searchParams.get("key")
+  // Links from before the name moved after the # still open the secret, and are rewritten below.
+  const legacyKey = searchParams.get("key")
+  const keyInUrl = useSecretInUrl()
+  const detailKey = keyInUrl ?? legacyKey
   const envParam = searchParams.get("env")
   // `?sync=<integration-id>` comes from the Sync button on the integrations page.
   const syncParam = searchParams.get("sync")
   const [syncOpen, setSyncOpen] = useState(false)
 
-  // The open secret lives in the URL (`?key=NAME`) so the attention card and the key matrix can deep link to it.
   const replaceParams = (update: (params: URLSearchParams) => void) => {
     const params = new URLSearchParams(searchParams.toString())
     update(params)
     const query = params.toString()
-    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
+    router.replace(`${pathname}${query ? `?${query}` : ""}${window.location.hash}`, { scroll: false })
   }
-  const openDetails = (secret: DecryptedSecret) => replaceParams((params) => params.set("key", secret.key))
-  const closeDetails = () => replaceParams((params) => params.delete("key"))
+  const openDetails = (secret: DecryptedSecret) => setSecretInUrl(secret.key)
+  const closeDetails = () => setSecretInUrl(null)
 
   const showPermission = () => setPermissionOpen(true)
   const guardedCreate = () => {
@@ -203,15 +206,19 @@ export function SecretsClient({ projectId }: SecretsClientProps) {
     return () => window.removeEventListener("criptenv:new-secret", openNewSecret)
   }, [actions, canManageSecrets])
 
-  // `?env=` picks the environment once, then is dropped so the selector stays in charge.
+  // `?env=` picks the environment once, then is dropped so the selector stays in charge. `?key=` moves after
+  // the #. In one step: a second navigation cancels the one still running and would bring its parameter back.
   useEffect(() => {
-    if (!envParam) return
     const environment = state.environments.find((item) => item.id === envParam)
-    if (!environment) return
-    actions.setActiveEnv(environment)
-    replaceParams((params) => params.delete("env"))
+    if (!environment && !legacyKey) return
+    if (environment) actions.setActiveEnv(environment)
+    if (legacyKey) setSecretInUrl(legacyKey)
+    replaceParams((params) => {
+      params.delete("key")
+      if (environment) params.delete("env")
+    })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [envParam, state.environments])
+  }, [envParam, legacyKey, state.environments])
 
   if (state.loading) {
     return <SecretsLoadingState />

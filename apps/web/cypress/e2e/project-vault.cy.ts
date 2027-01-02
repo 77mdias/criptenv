@@ -108,7 +108,10 @@ describe("project vault and secrets", () => {
 
   it("sets an expiration from the secret detail panel without unlocking the vault", () => {
     cy.createProject("detail-e2e", vaultPassword).then((projectId) => {
+      // An old link: it still opens the secret, and the name leaves the part of the address the server gets.
       cy.visit(`/projects/${projectId}/secrets?key=API_KEY`)
+      cy.location("search", { timeout: 15000 }).should("eq", "")
+      cy.location("hash").should("eq", "#key=API_KEY")
       cy.get('[role="dialog"]', { timeout: 15000 }).within(() => {
         cy.contains("h2", "API_KEY").should("be.visible")
         cy.contains("Destrave o cofre").should("be.visible")

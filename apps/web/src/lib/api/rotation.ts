@@ -37,7 +37,7 @@ export const rotationApi = {
   ): Promise<RotationResponse> {
     return request(
       "POST",
-      `/api/v1/projects/${projectId}/environments/${envId}/secrets/${secretKey}/rotate`,
+      `/api/v1/projects/${projectId}/environments/${envId}/secrets/${encodeURIComponent(secretKey)}/rotate`,
       body,
     );
   },
@@ -55,7 +55,7 @@ export const rotationApi = {
   ): Promise<ExpirationResponse> {
     return request(
       "POST",
-      `/api/v1/projects/${projectId}/environments/${envId}/secrets/${secretKey}/expiration`,
+      `/api/v1/projects/${projectId}/environments/${envId}/secrets/${encodeURIComponent(secretKey)}/expiration`,
       body,
     );
   },
@@ -67,7 +67,7 @@ export const rotationApi = {
   ): Promise<{ message: string; secret_key: string }> {
     return request(
       "DELETE",
-      `/api/v1/projects/${projectId}/environments/${envId}/secrets/${secretKey}/expiration`,
+      `/api/v1/projects/${projectId}/environments/${envId}/secrets/${encodeURIComponent(secretKey)}/expiration`,
     );
   },
 
@@ -78,7 +78,7 @@ export const rotationApi = {
   ): Promise<RotationHistoryResponse> {
     return request(
       "GET",
-      `/api/v1/projects/${projectId}/environments/${envId}/secrets/${secretKey}/rotation/history`,
+      `/api/v1/projects/${projectId}/environments/${envId}/secrets/${encodeURIComponent(secretKey)}/rotation/history`,
     );
   },
 };
