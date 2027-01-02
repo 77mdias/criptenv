@@ -22,7 +22,7 @@ def _one_line(text: str, limit: int = 60) -> str:
 
 def _unlinked(text: str) -> str:
     """Mail apps turn `evil.example` into a link by themselves. An invisible space after the dot stops them."""
-    return re.sub(r"([.:/@])(?=\S)", "\\1\u200b", text)
+    return re.sub(r"([.:])(?=\S)", "\\1\u200b", text)
 
 
 class EmailService:
