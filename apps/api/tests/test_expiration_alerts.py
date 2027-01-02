@@ -9,7 +9,7 @@ from uuid import uuid4
 
 import pytest
 import pytest_asyncio
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, text
 
 from app.config import settings
 from app.jobs.expiration_check import ExpirationChecker, create_session_scoped_scheduler_job
@@ -22,6 +22,8 @@ from app.models.secret_expiration import SecretExpiration
 from app.models.vault import VaultBlob
 from app.services.alert_delivery_service import AlertDeliveryService
 from app.services.email_service import EmailService
+from app.services.notification_service import NotificationService
+from app.services.rotation_service import RotationService
 from main import app
 from tests.billing_fakes import make_user
 
@@ -104,12 +106,25 @@ async def test_expiring_and_then_expired_are_two_alerts(world, factory):
     assert [event for who, event, _ in await world.told() if who == "ana"] == ["secret.expired", "secret.expiring"]
 
 
-async def test_a_deleted_secret_and_an_archived_environment_are_not_announced(client, world):
+async def test_deleted_rotated_or_in_an_archived_environment_is_not_announced(world, factory):
     await world.expires("DELETED", 3, stored=False)
     await world.expires("ARCHIVED", 3, env=world.old)
+    await world.expires("ROTATED", 3)
+    async with factory() as db:
+        (await db.scalar(select(SecretExpiration).where(SecretExpiration.secret_key == "ROTATED"))).rotated_at = world.now
+        await db.commit()
     await world.expires("API_KEY", -1)
     await world.run()
     assert {key for _, _, key in await world.told()} == {"API_KEY"}
+
+
+async def test_an_archived_project_is_not_announced(world, factory):
+    await world.expires("API_KEY", 3)
+    async with factory() as db:
+        (await db.get(Project, world.project.id)).archived = True
+        await db.commit()
+    await world.run()
+    assert await world.told() == []
 
 
 async def test_one_that_fails_does_not_take_the_others_with_it(world, monkeypatch):
@@ -167,3 +182,68 @@ async def test_by_email_only_to_a_verified_address_and_with_a_whole_link(world, 
         [result] = await ExpirationChecker(db).check_expirations()
     assert result.success and [to for to, _ in sent] == [world.ana.email]
     assert f"{settings.FRONTEND_URL.rstrip('/')}/projects/{world.project.id}/secrets?env=" in sent[0][1]
+
+
+async def test_a_database_error_for_one_person_does_not_hold_the_others(world, monkeypatch, caplog):
+    await world.expires("API_KEY", 3)
+    create = NotificationService.create_notification
+    failed = []
+
+    async def first_one_breaks_the_transaction(self, **kwargs):
+        if not failed:
+            failed.append(kwargs)
+            await self.db.execute(text("select 1 / 0"))
+        return await create(self, **kwargs)
+
+    monkeypatch.setattr(NotificationService, "create_notification", first_one_breaks_the_transaction)
+    await world.run()
+    assert len(await world.told()) == 1
+    assert any("was not delivered" in record.getMessage() for record in caplog.records)
+    # And it is tried again another day, not at the next restart.
+    await world.run()
+    assert len(await world.told()) == 1
+    monkeypatch.setattr(AlertDeliveryService, "claim_delivery", _claim_tomorrow(AlertDeliveryService.claim_delivery))
+    await world.run()
+    assert [who for who, _, _ in await world.told()] == ["ana", "bia"]
+
+
+def _claim_tomorrow(claim):
+    async def tomorrow(self, delivery_id):
+        return await claim(self, delivery_id, now=datetime.now(timezone.utc) + timedelta(days=1))
+
+    return tomorrow
+
+
+async def test_a_date_changed_while_the_job_runs_is_not_announced_with_the_old_one(world, factory, monkeypatch):
+    await world.expires("API_KEY", 3)
+    pending = RotationService.list_pending_rotations
+
+    async def then_someone_changes_it(self):
+        listed = await pending(self)
+        async with factory() as db:
+            (await db.scalar(select(SecretExpiration))).expires_at = world.now + timedelta(days=90)
+            await db.commit()
+        return listed
+
+    monkeypatch.setattr(RotationService, "list_pending_rotations", then_someone_changes_it)
+    await world.run()
+    assert await world.told() == []
+
+
+async def test_a_deadline_needs_a_secret_of_this_environment_and_goes_with_it(client, world, factory):
+    url = f"/api/v1/projects/{world.project.id}/environments/{world.env.id}"
+    deadline = {"secret_key": "X", "expires_at": (world.now + timedelta(days=5)).isoformat(), "rotation_policy": "notify", "notify_days_before": 7}
+    assert (await client.post(f"{url}/secrets/TYPO/expiration", json=deadline)).status_code == 404
+
+    def blob(key):
+        return {"key_id": key, "iv": "iv", "ciphertext": "enc", "auth_tag": "t", "checksum": "c", "version": 1}
+
+    async def deadlines():
+        async with factory() as db:
+            return sorted(await db.scalars(select(SecretExpiration.secret_key)))
+
+    assert (await client.post(f"{url}/vault/push", json={"blobs": [blob("A"), blob("B")]})).status_code == 201
+    for key in ("A", "B"):
+        assert (await client.post(f"{url}/secrets/{key}/expiration", json=deadline)).status_code == 201
+    assert (await client.post(f"{url}/vault/push", json={"blobs": [blob("A"), blob("C")]})).status_code == 201
+    assert await deadlines() == ["A"]

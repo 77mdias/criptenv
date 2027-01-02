@@ -18,7 +18,8 @@ interface ExpirationModalProps {
   secretKey: string;
   hasExpiration: boolean;
   onClose: () => void;
-  onSave: (days: number, policy: string, notifyDays: number) => void;
+  /** May reject: the dialog stays open and says so. */
+  onSave: (days: number, policy: string, notifyDays: number) => void | Promise<void>;
   onDelete: () => void;
 }
 
@@ -35,14 +36,18 @@ export function ExpirationModal({
   const [notifyDays, setNotifyDays] = useState("7");
   const [loading, setLoading] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   const handleSave = async () => {
     const d = parseInt(days);
     if (isNaN(d) || d < 1) return;
     setLoading(true);
+    setFailed(false);
     try {
       await onSave(d, policy, parseInt(notifyDays) || 7);
       onClose();
+    } catch {
+      setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -50,9 +55,12 @@ export function ExpirationModal({
 
   const handleDelete = async () => {
     setLoading(true);
+    setFailed(false);
     try {
       await onDelete();
       onClose();
+    } catch {
+      setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -118,6 +126,9 @@ export function ExpirationModal({
           </div>
         </div>
 
+        {failed && (
+          <p role="alert" className="text-sm text-red-600">{t("failed")}</p>
+        )}
         <DialogFooter className="justify-start">
           <Button onClick={handleSave} loading={loading}>
             {t("save")}

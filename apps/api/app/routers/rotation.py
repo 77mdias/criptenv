@@ -181,6 +181,10 @@ async def set_expiration(
 
     await _check_access(current_user, project_id, environment_id, project_service, db, "admin")
 
+    # Nobody would ever be told about it: a typo, or a secret inherited from another environment.
+    if not await rotation_service.secret_exists(environment_id, secret_key):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="This environment has no secret with that name")
+
     # Check if expiration already exists
     existing = await rotation_service.get_expiration(project_id, environment_id, secret_key)
     

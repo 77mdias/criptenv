@@ -12,6 +12,7 @@ from app.config import settings as app_settings
 from app.models.alert_delivery import AlertDelivery
 from app.models.environment import Environment
 from app.models.project import Project
+from app.models.secret_expiration import SecretExpiration
 from app.services.alert_delivery_service import AlertDeliveryService
 from app.services.alert_payload import build_alert_payload
 from app.services.alert_settings_service import AlertSettingsService
@@ -50,7 +51,10 @@ class ExpirationChecker:
                     result = await self._process_expiration(expiration)
                 except Exception as exc:
                     await self.db.rollback()
-                    logger.error("Expiration unit failed: %s (%s)", sanitize_delivery_error(exc), type(exc).__name__)
+                    logger.error(
+                        "Expiration unit of project %s failed: %s (%s)",
+                        expiration.project_id, sanitize_delivery_error(exc), type(exc).__name__,
+                    )
                     result = DeliveryResult(False, 0, sanitize_delivery_error(exc))
                 else:
                     try:
@@ -75,7 +79,17 @@ class ExpirationChecker:
         environment = result.scalar_one_or_none()
         return environment.name if environment else None
 
+    async def _still_due(self, expiration) -> bool:
+        """The list was read at the start, and the ones before this may have taken a while: the date may have
+        changed since. Locked until the deliveries are recorded, so it does not change in between either."""
+        current = await self.db.scalar(
+            select(SecretExpiration).where(SecretExpiration.id == expiration.id).with_for_update()
+        )
+        return current is not None and current.rotated_at is None and current.expires_at == expiration.expires_at
+
     async def _process_expiration(self, expiration) -> Optional[DeliveryResult]:
+        if not await self._still_due(expiration):
+            return None
         project = await self._get_project(expiration.project_id)
         if project is None:
             return None

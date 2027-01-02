@@ -27,6 +27,8 @@ async def test_scheduler_rerun_reuses_delivery_identity_and_does_not_redeliver()
     from app.jobs.expiration_check import ExpirationChecker
 
     checker = ExpirationChecker(AsyncMock())
+    checker.db.expunge = MagicMock()
+    checker._still_due = AsyncMock(return_value=True)
     item = expiration()
     project = MagicMock(
         id=item.project_id,

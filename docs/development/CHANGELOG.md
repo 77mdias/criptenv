@@ -16,7 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **O link** abre o segredo certo. Antes levava a uma página que não existe.
 - **No painel**, o texto sai no idioma da pessoa.
 - **O verificador roda ao ligar** e depois a cada 24 horas. Antes esperava 24 horas para a primeira vez, e cada atualização da API recomeçava a contagem.
-- Uma falha num segredo não impede mais os avisos dos outros.
+- Uma falha num segredo, ou num destinatário, não impede mais os outros avisos. E-mail e webhook que falham são tentados de novo em outro dia, até três vezes, e a falha vai para o log.
+- **Definir validade** pede um segredo que exista no ambiente. Um nome errado, ou um valor herdado, era aceito e nunca avisava. A tela agora diz quando não conseguiu salvar.
+- **Excluir um segredo** apaga a validade dele. Um novo com o mesmo nome herdava a data antiga.
 
 ### Política de Privacidade 2.2 — 2027-01-02
 

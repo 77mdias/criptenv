@@ -132,6 +132,8 @@ describe("SecretDetailSheet", () => {
   it("points to the environment that holds an inherited value instead of listing nothing", () => {
     api.listVersions.mockClear()
     renderWithIntl(<SecretDetailSheet {...baseProps} secret={{ key: "API_KEY", value: "x", inheritedFrom: "development" }} />)
+    // Its deadline is set where the value is.
+    expect(screen.queryByRole("button", { name: "Configurar expiração" })).not.toBeInTheDocument()
     expect(screen.getByText("Este valor vem de development. As versões anteriores ficam lá.")).toBeInTheDocument()
     expect(api.listVersions).not.toHaveBeenCalled()
   })

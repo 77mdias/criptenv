@@ -224,6 +224,7 @@ class TestExpirationCheckerCheck:
         from app.services.webhook_service import DeliveryResult
 
         checker = ExpirationChecker(mock_db)
+        checker._still_due = AsyncMock(return_value=True)
         checker.rotation_service.list_pending_rotations = AsyncMock(return_value=[mock_expiring_secret])
         checker.rotation_service.mark_notified = AsyncMock()
         configured_project = MagicMock(
@@ -503,6 +504,7 @@ class TestCreateSchedulerJob:
         from app.jobs.expiration_check import ExpirationChecker
 
         checker = ExpirationChecker(mock_db)
+        checker._still_due = AsyncMock(return_value=True)
         project = MagicMock(
             id=mock_expiring_secret.project_id,
             settings={"alerts": {"enabled": True, "channels": {"in_app": True, "email": False, "webhook": False}}},

@@ -104,6 +104,12 @@ class RotationService:
         )
         return result.scalar_one_or_none()
     
+    async def secret_exists(self, environment_id: UUID, secret_key: str) -> bool:
+        """Whether the environment itself holds it; an inherited one belongs to the environment above."""
+        return await self.db.scalar(
+            select(VaultBlob.id).where(VaultBlob.environment_id == environment_id, VaultBlob.key_id == secret_key)
+        ) is not None
+
     async def update_expiration(
         self,
         project_id: UUID,
