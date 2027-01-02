@@ -122,7 +122,8 @@ class TwoFactorVerifyRequest(BaseModel):
     code: str = Field(..., min_length=6, max_length=6)
 
 
-class TwoFactorDisableRequest(BaseModel):
+class TwoFactorPasswordRequest(BaseModel):
+    """To turn 2FA on or off."""
     password: Optional[str] = Field(None, description="Required when the account has one")
 
 

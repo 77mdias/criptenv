@@ -179,7 +179,8 @@ async def test_turning_2fa_off_asks_for_the_code_and_for_the_password_if_there_i
 
     if password:
         for wrong in ({}, {"password": "another-password"}):
-            assert (await client.post(off, json=wrong, headers=backup)).status_code == 401
+            answer = await client.post(off, json=wrong, headers=backup)
+            assert (answer.status_code, _refusal(answer)) == (403, "PASSWORD_INCORRECT")
         # The wrong password did not spend the backup code.
         assert (await stored()).two_factor_backup_codes == [_sha(BACKUP_CODE)]
     refused = [await client.post(off, json=right), await client.post(off, json=right, headers=_wrong_code())]
@@ -189,6 +190,20 @@ async def test_turning_2fa_off_asks_for_the_code_and_for_the_password_if_there_i
     assert (await client.post(off, json=right, headers=backup)).status_code == 200
     now = await stored()
     assert (now.two_factor_enabled, now.two_factor_secret, now.two_factor_backup_codes) == (False, None, [])
+
+
+@pytest.mark.asyncio
+async def test_turning_2fa_on_asks_for_the_password(client, factory, signed_in):
+    """Otherwise a stolen session turns it on with its own authenticator, and the owner cannot turn it off."""
+    user, stored = await signed_in(two_factor=False)
+    async with factory() as db:
+        (await db.get(User, user.id)).password_hash = AuthService(db).hash_password("a-long-password")
+        await db.commit()
+    for body in ({}, {"json": {}}, {"json": {"password": "another-password"}}):
+        refused = await client.post("/api/auth/2fa/setup", **body)
+        assert (refused.status_code, _refusal(refused)) == (403, "PASSWORD_INCORRECT")
+    assert (await stored()).two_factor_secret is None
+    assert (await client.post("/api/auth/2fa/setup", json={"password": "a-long-password"})).status_code == 200
 
 
 @pytest.mark.asyncio

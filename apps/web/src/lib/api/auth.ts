@@ -57,8 +57,9 @@ export const authApi = {
     return request('DELETE', '/api/auth/me', undefined, undefined, twoFactorHeaders(twoFactorCode));
   },
 
-  setup2FA(): Promise<{ secret_uri: string; backup_codes: string[] }> {
-    return request('POST', '/api/auth/2fa/setup');
+  /** The password, when the account has one. */
+  setup2FA(body: { password?: string }, twoFactorCode?: string): Promise<{ secret_uri: string; backup_codes: string[] }> {
+    return request('POST', '/api/auth/2fa/setup', body, undefined, twoFactorHeaders(twoFactorCode));
   },
 
   verify2FA(body: { code: string }): Promise<MessageResponse> {

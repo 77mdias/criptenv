@@ -91,7 +91,8 @@ Cypress.Commands.add("createProject", (name = "e2e-project", vaultPassword = "gi
 })
 
 Cypress.Commands.add("enableTwoFactor", () => {
-  cy.request("POST", "/api/auth/2fa/setup").then(({ body }) => {
+  // The password `cy.signup()` uses by default.
+  cy.request("POST", "/api/auth/2fa/setup", { password: "Passw0rd!" }).then(({ body }) => {
     const secret = new URL(body.secret_uri).searchParams.get("secret")
     cy.wrap(secret).as("totpSecret")
     cy.task("totp", secret).then((code) => cy.request("POST", "/api/auth/2fa/verify", { code }))

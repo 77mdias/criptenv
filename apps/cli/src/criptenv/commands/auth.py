@@ -122,12 +122,17 @@ def two_fa_group():
     pass
 
 
+def _account_password() -> str | None:
+    return getpass.getpass("Password (leave empty if you only sign in with Google, GitHub or Discord): ") or None
+
+
 @two_fa_group.command("setup")
 def two_fa_setup():
-    """Set up two-factor authentication."""
+    """Set up two-factor authentication. Asks for the password, if the account has one."""
+    password = _account_password()
     with cli_context(require_auth=True) as (_db, _mk, client):
         try:
-            result = run_with_second_factor(client.setup_2fa)
+            result = run_with_second_factor(lambda code: client.setup_2fa(password, code))
         except Exception as e:
             click.echo(f"Error: {e}", err=True)
             raise SystemExit(1)
@@ -162,7 +167,7 @@ def two_fa_verify(code: str):
 @two_fa_group.command("disable")
 def two_fa_disable():
     """Disable two-factor authentication. Asks for the password, if the account has one, and a code."""
-    password = getpass.getpass("Password (leave empty if you only sign in with Google, GitHub or Discord): ") or None
+    password = _account_password()
 
     with cli_context(require_auth=True) as (_db, _mk, client):
         try:

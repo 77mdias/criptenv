@@ -62,6 +62,12 @@ export function twoFactorRefusal(error: unknown): TwoFactorRefusal | null {
   return TWO_FACTOR_REFUSALS[code as keyof typeof TWO_FACTOR_REFUSALS] ?? null;
 }
 
+/** The account password sent with a request was missing or wrong. */
+export function passwordRefused(error: unknown): boolean {
+  return error instanceof ApiError
+    && (error.body as { detail?: { code?: string } } | null)?.detail?.code === "PASSWORD_INCORRECT";
+}
+
 /** The projects with other members that stop an account from being deleted, or [] for any other error. */
 export function projectsBlockingDeletion(error: unknown): { id: string; name: string }[] {
   if (!(error instanceof ApiError)) return [];

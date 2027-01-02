@@ -20,13 +20,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Definir validade** pede um segredo que exista no ambiente. Um nome errado, ou um valor herdado, era aceito e nunca avisava. A tela agora diz quando não conseguiu salvar.
 - **Excluir um segredo** apaga a validade dele. Um novo com o mesmo nome herdava a data antiga.
 
-### API, web e CLI: desligar o 2FA pede um código — 2027-01-02
+### API, web e CLI: ligar e desligar o 2FA — 2027-01-02
 
 - **Corrigido:** quem entra só com Google, GitHub ou Discord não conseguia desligar o 2FA. A tela pedia uma senha que a conta não tem, e a API respondia com erro 500.
 - **Desligar o 2FA pede um código** do app autenticador, ou um de recuperação. Quem tem senha informa os dois. Antes bastava a senha.
+- **Ligar o 2FA pede a senha,** se a conta tem uma. Sem isso, quem roubasse uma sessão aberta ligaria o 2FA com o próprio autenticador, e o dono não conseguiria mais desligar.
 - **Senha errada não gasta** o código de recuperação.
 - **Conta sem senha:** tentar entrar com senha respondia "Invalid salt", que entregava como a conta foi criada, e tentar trocá-la dava erro 500. Agora a resposta é a mesma de uma senha errada.
-- **Atenção na CLI:** `criptenv 2fa disable` da 0.4.0 é recusado. Use o painel, ou a 0.5.0.
+- **Atenção na CLI:** `criptenv 2fa setup` e `2fa disable` da 0.4.0 são recusados. Use o painel, ou a 0.5.0.
 
 ### CLI 0.4.0 (PyPI) — 2027-01-02
 

@@ -141,11 +141,13 @@
     "twoFactorInvalid": "Invalid code. Check it and try again.",
     "twoFactorLocked": "Too many attempts. Wait a few minutes and try again."
   },
-  "disable2FADialog": {
-    "title": "Turn off 2FA",
-    "description": "Your account will sign in without the code, and deleting secrets, projects or the account will no longer ask for it.",
+  "twoFactorDialog": {
+    "onTitle": "Turn on 2FA",
+    "onDescription": "Next, you set up the authenticator app and keep the recovery codes.",
+    "offTitle": "Turn off 2FA",
+    "offDescription": "Your account will sign in without the code, and deleting secrets, projects or the account will no longer ask for it.",
     "password": "Your password",
-    "failedPassword": "That did not work. Check your password and try again."
+    "wrongPassword": "Wrong password. Check it and try again."
   },
   "header": {
     "signOut": "Sign out"

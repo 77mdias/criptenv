@@ -62,8 +62,9 @@ def test_changing_the_email_asks_for_the_code(server):
     assert server == [("/api/auth/me", None), ("/api/auth/me", "123456")]
 
 
+@pytest.mark.parametrize("command", ["disable", "setup"])
 @pytest.mark.parametrize("typed, sent", [("minha-senha", "minha-senha"), ("", None)])
-def test_turning_2fa_off_sends_the_password_if_there_is_one_and_the_code(server, monkeypatch, typed, sent):
+def test_2fa_on_and_off_send_the_password_if_there_is_one_and_the_code(server, monkeypatch, command, typed, sent):
     bodies = []
     request = CriptEnvClient._request
 
@@ -73,7 +74,7 @@ def test_turning_2fa_off_sends_the_password_if_there_is_one_and_the_code(server,
 
     monkeypatch.setattr(CriptEnvClient, "_request", recorded)
     monkeypatch.setattr("getpass.getpass", lambda prompt: typed)
-    result = CliRunner().invoke(main, ["2fa", "disable"], input="123456\n")
+    result = CliRunner().invoke(main, ["2fa", command], input="123456\n")
     assert result.exit_code == 0, result.output
-    assert server == [("/api/auth/2fa/disable", None), ("/api/auth/2fa/disable", "123456")]
+    assert server == [(f"/api/auth/2fa/{command}", None), (f"/api/auth/2fa/{command}", "123456")]
     assert bodies == [{"password": sent}] * 2
