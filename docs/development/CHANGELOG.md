@@ -22,7 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### API: nomes digitados por usuários não viram link nos e-mails — 2027-01-02
 
 - **Corrigido:** o nome do projeto e o de quem convida entravam como HTML no e-mail de convite. Dava para mandar um link falso, com a cara do CriptEnv, para qualquer endereço. O mesmo valia para o nome nos e-mails de boas-vindas e de agradecimento por contribuição.
-- Nos três, o nome sai como texto, numa linha só, com até 60 caracteres, e um endereço digitado nele não vira link.
+- Nesses três e no de transferência de projeto, o nome sai como texto, numa linha só, com até 60 caracteres, e um endereço digitado nele não vira link.
 
 ### API e web: avisos de validade de segredos voltam a chegar — 2027-01-02
 
