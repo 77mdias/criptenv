@@ -19,7 +19,6 @@
     "twoFASetupError": "Failed to set up 2FA",
     "twoFAEnabled": "2FA enabled successfully.",
     "invalidCode": "Invalid code",
-    "disable2FAPrompt": "Enter your password to disable 2FA:",
     "twoFADisabled": "2FA disabled successfully.",
     "twoFADisableError": "Failed to disable 2FA",
     "oauthUnlinked": "Account {provider} unlinked.",
@@ -141,6 +140,12 @@
     "twoFactorRequired": "Enter the code from your authenticator app to confirm.",
     "twoFactorInvalid": "Invalid code. Check it and try again.",
     "twoFactorLocked": "Too many attempts. Wait a few minutes and try again."
+  },
+  "disable2FADialog": {
+    "title": "Turn off 2FA",
+    "description": "Your account will sign in without the code, and deleting secrets, projects or the account will no longer ask for it.",
+    "password": "Your password",
+    "failedPassword": "That did not work. Check your password and try again."
   },
   "header": {
     "signOut": "Sign out"

@@ -99,6 +99,7 @@ def _user_to_response(user: User) -> UserResponse:
         avatar_url=user.avatar_url,
         email_verified=user.email_verified,
         two_factor_enabled=user.two_factor_enabled,
+        has_password=bool(user.password_hash),
         terms_accepted_at=getattr(user, "terms_accepted_at", None),
         terms_version=getattr(user, "terms_version", None),
         created_at=user.created_at,
@@ -775,15 +776,19 @@ async def accept_invite_by_token(
 
 @router.post("/2fa/disable", response_model=MessageResponse)
 async def disable_2fa(
+    request: Request,
     data: TwoFactorDisableRequest,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
+    """Turn 2FA off: the password, when the account has one, and a code. The password comes first, so that a typo
+    in it does not spend a backup code."""
     auth_service = AuthService(db)
-    success = await auth_service.disable_2fa(current_user, data.password)
-    if not success:
+    if current_user.password_hash and not auth_service.verify_password(data.password or "", current_user.password_hash):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Password is incorrect"
         )
+    await require_second_factor(request, current_user, db)
+    await auth_service.disable_2fa(current_user)
     return MessageResponse(message="Two-factor authentication disabled successfully.")

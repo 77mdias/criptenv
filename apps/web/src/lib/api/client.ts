@@ -82,6 +82,8 @@ export interface User {
   created_at: string;
   email_verified?: boolean;
   two_factor_enabled?: boolean;
+  /** False for an account that only signs in with Google, GitHub or Discord. */
+  has_password?: boolean;
 }
 
 export interface AuthResponse {

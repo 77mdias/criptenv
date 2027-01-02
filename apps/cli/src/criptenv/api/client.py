@@ -211,9 +211,11 @@ class CriptEnvClient:
         resp = await self._request("POST", "/api/auth/2fa/verify", json={"code": code})
         return resp.json()
 
-    async def disable_2fa(self, password: str) -> dict[str, Any]:
+    async def disable_2fa(self, password: str | None, two_factor_code: str | None = None) -> dict[str, Any]:
         """POST /api/auth/2fa/disable"""
-        resp = await self._request("POST", "/api/auth/2fa/disable", json={"password": password})
+        resp = await self._request(
+            "POST", "/api/auth/2fa/disable", json={"password": password}, two_factor_code=two_factor_code
+        )
         return resp.json()
 
     # ─── CLI Auth ───────────────────────────────────────────────────────────────

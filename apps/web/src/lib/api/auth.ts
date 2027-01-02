@@ -65,8 +65,9 @@ export const authApi = {
     return request('POST', '/api/auth/2fa/verify', body);
   },
 
-  disable2FA(body: { password: string }): Promise<MessageResponse> {
-    return request('POST', '/api/auth/2fa/disable', body);
+  /** The password, when the account has one, and a code. */
+  disable2FA(body: { password?: string }, twoFactorCode?: string): Promise<MessageResponse> {
+    return request('POST', '/api/auth/2fa/disable', body, undefined, twoFactorHeaders(twoFactorCode));
   },
 
   listOAuthAccounts(): Promise<{ provider: string; provider_email: string }[]> {

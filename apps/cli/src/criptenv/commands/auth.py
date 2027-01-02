@@ -161,12 +161,12 @@ def two_fa_verify(code: str):
 
 @two_fa_group.command("disable")
 def two_fa_disable():
-    """Disable two-factor authentication."""
-    password = getpass.getpass("Password: ")
+    """Disable two-factor authentication. Asks for the password, if the account has one, and a code."""
+    password = getpass.getpass("Password (leave empty if you only sign in with Google, GitHub or Discord): ") or None
 
     with cli_context(require_auth=True) as (_db, _mk, client):
         try:
-            result = run_async(client.disable_2fa(password))
+            result = run_with_second_factor(lambda code: client.disable_2fa(password, code))
         except Exception as e:
             click.echo(f"Error: {e}", err=True)
             raise SystemExit(1)

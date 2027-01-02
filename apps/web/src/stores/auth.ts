@@ -10,6 +10,7 @@ export interface AuthUser {
   avatar_url: string | null;
   email_verified?: boolean;
   two_factor_enabled?: boolean;
+  has_password?: boolean;
 }
 
 interface AuthState {

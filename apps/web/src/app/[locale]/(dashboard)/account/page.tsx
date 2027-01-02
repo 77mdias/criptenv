@@ -22,6 +22,7 @@ import { SecurityIssuesCard } from "@/components/shared/security-issues-card"
 import { AvatarUpload } from "@/components/shared/avatar-upload"
 import { RowIcon, SectionHeader, formatDate } from "./_components/account-ui"
 import { DeleteAccountCard } from "./_components/delete-account-card"
+import { Disable2FADialog } from "./_components/disable-2fa-dialog"
 import { LinkedAccountsCard, type ProviderKey } from "./_components/linked-accounts-card"
 import { SessionsCard } from "./_components/sessions-card"
 import { PlanCard } from "./_components/plan-card"
@@ -165,6 +166,7 @@ export default function AccountPage() {
 
   // 2FA
   const [show2FASetup, setShow2FASetup] = useState(false)
+  const [disabling2FA, setDisabling2FA] = useState(false)
   const [twoFASecretUri, setTwoFASecretUri] = useState("")
   const [twoFABackupCodes, setTwoFABackupCodes] = useState<string[]>([])
   const [twoFACode, setTwoFACode] = useState("")
@@ -405,19 +407,13 @@ export default function AccountPage() {
     }
   }
 
-  const handleDisable2FA = async () => {
-    const pwd = window.prompt(t("messages.disable2FAPrompt"))
-    if (!pwd) return
-    try {
-      await authApi.disable2FA({ password: pwd })
-      showMessage(t("messages.twoFADisabled"))
-      const updated = await authApi.session()
-      setUser(updated)
-      // The menu counter and the security card read the 2FA state from the store.
-      useAuthStore.getState().setUser(updated)
-    } catch (err) {
-      showMessage(err instanceof Error ? err.message : t("messages.twoFADisableError"), true)
-    }
+  const handle2FADisabled = async () => {
+    setDisabling2FA(false)
+    showMessage(t("messages.twoFADisabled"))
+    const updated = await authApi.session()
+    setUser(updated)
+    // The menu counter and the security card read the 2FA state from the store.
+    useAuthStore.getState().setUser(updated)
   }
 
   const handleUnlinkOAuth = async () => {
@@ -753,7 +749,7 @@ export default function AccountPage() {
                   </div>
                 </div>
                 {currentUser?.two_factor_enabled ? (
-                  <Button size="sm" variant="secondary" className="shrink-0 text-red-600 hover:bg-red-500/10" onClick={handleDisable2FA}>
+                  <Button size="sm" variant="secondary" className="shrink-0 text-red-600 hover:bg-red-500/10" onClick={() => setDisabling2FA(true)}>
                     {t("security.deactivate")}
                   </Button>
                 ) : (
@@ -766,6 +762,14 @@ export default function AccountPage() {
           </div>
         </div>
       </Card>
+
+      {disabling2FA && (
+        <Disable2FADialog
+          hasPassword={currentUser?.has_password !== false}
+          onClose={() => setDisabling2FA(false)}
+          onDisabled={() => void handle2FADisabled()}
+        />
+      )}
 
       <LinkedAccountsCard
         accounts={oauthAccounts}

@@ -36,6 +36,7 @@ class UserResponse(BaseModel):
     avatar_url: Optional[str] = None
     email_verified: bool
     two_factor_enabled: bool
+    has_password: bool = Field(..., description="False for an account that only signs in with Google, GitHub or Discord")
     terms_accepted_at: Optional[datetime] = None
     terms_version: Optional[str] = None
     created_at: datetime
@@ -122,7 +123,7 @@ class TwoFactorVerifyRequest(BaseModel):
 
 
 class TwoFactorDisableRequest(BaseModel):
-    password: str = Field(..., min_length=1)
+    password: Optional[str] = Field(None, description="Required when the account has one")
 
 
 class TwoFactorChallengeVerifyRequest(BaseModel):
