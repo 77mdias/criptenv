@@ -32,6 +32,13 @@ export class ApiError extends Error {
   }
 }
 
+/** The API's text for an error. `detail` is a string, an object with a `message`, or a list (validation). */
+function errorMessage(data: unknown, status: number): string {
+  const detail = (data as { detail?: unknown } | null)?.detail;
+  const text = typeof detail === "object" ? (detail as { message?: unknown } | null)?.message : detail;
+  return typeof text === "string" && text ? text : `Request failed: ${status}`;
+}
+
 /** A create passed a plan limit: the server answers 402 for that and nothing else. */
 export function isPlanLimitError(error: unknown): boolean {
   return error instanceof ApiError && error.status === 402;
@@ -651,7 +658,7 @@ export async function upload<T>(
 
     if (!res.ok) {
       throw new ApiError(
-        (data as { detail?: string })?.detail || `Request failed: ${res.status}`,
+        errorMessage(data, res.status),
         res.status,
         data,
       );
@@ -694,7 +701,7 @@ export async function request<T>(
 
     if (!res.ok) {
       throw new ApiError(
-        (data as { detail?: string })?.detail || `Request failed: ${res.status}`,
+        errorMessage(data, res.status),
         res.status,
         data,
       );

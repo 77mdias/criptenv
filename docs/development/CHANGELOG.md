@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Web: rotacionar mostra o valor novo — 2027-01-02
+
+- **Rotacionar um segredo** dava erro (`[object Object]`) e a tela continuava mostrando e copiando o valor antigo, embora o novo já estivesse salvo. A tela reenviava o cofre com a versão anterior. Agora ela relê o cofre, e o envio automático para a hospedagem leva o valor novo.
+- **Mensagens de erro da API** em formato de objeto aparecem com o texto certo.
+
 ### Web e API: busca, histórico e idioma nos segredos — 2027-01-02
 
 - **Busca por nome** na lista de segredos do ambiente. Selecionar todas e excluir valem só para o que a busca mostra.

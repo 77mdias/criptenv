@@ -146,6 +146,8 @@ async def rotate_secret(
         user_agent=request.headers.get("User-Agent")
     )
 
+    # get_db commits only after the response is sent, and the client reads the new value right away.
+    await db.commit()
     return RotationResponse(
         rotation_id=rotation.id,
         secret_key=secret_key,

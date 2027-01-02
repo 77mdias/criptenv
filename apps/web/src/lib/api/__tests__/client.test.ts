@@ -34,6 +34,16 @@ describe("api client", () => {
     })
   })
 
+  it.each([
+    [{ detail: { message: "Version conflict detected", current_version: 3 } }, "Version conflict detected"],
+    [{ detail: [{ msg: "field required" }] }, "Request failed: 409"],
+    [null, "Request failed: 409"],
+  ])("never turns an error body into [object Object]: %j", async (body, message) => {
+    global.fetch = jest.fn().mockResolvedValue({ json: async () => body, ok: false, status: 409 }) as typeof fetch
+
+    await expect(request("GET", "/api/conflict")).rejects.toMatchObject({ message, status: 409 })
+  })
+
   it("invalidates GET cache after a mutation", async () => {
     const fetchMock = jest
       .fn()
