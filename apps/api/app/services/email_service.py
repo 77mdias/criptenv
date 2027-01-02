@@ -499,17 +499,22 @@ Need help? Visit {settings.FRONTEND_URL}/support
         return when.strftime("%d/%m/%Y")
 
     def _send_billing(self, to: str, subject: str, pt: list[str], en: list[str]) -> Optional[dict]:
-        """A plain bilingual billing e-mail: the Portuguese paragraphs, then the English ones, then the link."""
-        url = settings.FRONTEND_URL.rstrip("/") + "/account/billing"
+        return self._send_bilingual(to, subject, pt, en, "/account/billing", "Assinatura / Subscription")
+
+    def _send_bilingual(
+        self, to: str, subject: str, pt: list[str], en: list[str], path: str, link_label: str
+    ) -> Optional[dict]:
+        """A plain bilingual e-mail: the Portuguese paragraphs, then the English ones, then the link."""
+        url = settings.FRONTEND_URL.rstrip("/") + path
         paragraph = '<p style="margin:0 0 16px;font-size:15px;color:#374151;line-height:1.6;">{}</p>'
         content = (
-            "".join(paragraph.format(line) for line in pt)
+            "".join(paragraph.format(escape(line)) for line in pt)
             + '<hr style="border:none;border-top:1px solid #e5e7eb;margin:24px 0;">'
-            + "".join(paragraph.format(line) for line in en)
-            + self._cta_button(url, "Assinatura / Subscription")
+            + "".join(paragraph.format(escape(line)) for line in en)
+            + self._cta_button(url, link_label)
         )
         text = "\n\n".join([*pt, "—", *en, url])
-        return self._send(to, subject, self._base_template(title=subject, content_html=content), text)
+        return self._send(to, subject, self._base_template(title=escape(subject), content_html=content), text)
 
     def send_subscription_confirmed(
         self, to: str, *, plan: str, interval: str, amount: Decimal, starts_at: datetime, period_end: datetime,
@@ -575,6 +580,22 @@ Need help? Visit {settings.FRONTEND_URL}/support
         return self._send(to, subject, self._base_template(title=subject, content_html=content), "\n".join(lines))
 
     # ─── Email: Project Invite ────────────────────────────────────────────────
+
+    def send_project_transferred(
+        self, to: str, *, project_name: str, new_owner: str, previous_owner: str
+    ) -> Optional[dict]:
+        # One line each: a name with line breaks could pass for a paragraph of this e-mail.
+        project_name, new_owner, previous_owner = (" ".join(name.split()) for name in (project_name, new_owner, previous_owner))
+        return self._send_bilingual(
+            to, "Um projeto do CriptEnv mudou de dono / A CriptEnv project has a new owner",
+            [f"O projeto {project_name} passou de {previous_owner} para {new_owner}.",
+             f"Os limites e recursos do projeto seguem agora o plano de {new_owner}. {previous_owner} continua como administrador.",
+             "Se você não esperava essa mudança, escreva para support@criptenv.dev."],
+            [f"The project {project_name} went from {previous_owner} to {new_owner}.",
+             f"Its limits and features now follow {new_owner}'s plan. {previous_owner} stays as an admin.",
+             "If you did not expect this change, write to support@criptenv.dev."],
+            "/projects", "Projetos / Projects",
+        )
 
     def send_project_invite(
         self,

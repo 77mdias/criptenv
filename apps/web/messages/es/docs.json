@@ -1890,7 +1890,7 @@
         "title": "Roles",
         "role": "Rol",
         "permissions": "Permisos",
-        "owner": "Creador del proyecto. Todo lo que puede hacer un admin; no se puede conceder por invitación.",
+        "owner": "Dueño del proyecto: quien lo creó o lo recibió de otro dueño. Todo lo que puede hacer un admin; no se puede conceder por invitación.",
         "admin": "Acceso total: configuración, entornos, miembros, invitaciones, escritura en el vault, rotación, caducidad y re-key del vault.",
         "developer": "Lee y usa secrets; puede revocar las invitaciones que creó. Sin configuración, gestión de miembros ni escritura en el vault.",
         "viewer": "Lectura del proyecto sin acciones administrativas."
@@ -1979,6 +1979,15 @@
         "callout": "Esto elimina el proyecto con todos sus entornos, secrets cifrados, miembros e invitaciones. No se puede deshacer. Para ocultar un proyecto sin perder datos, archívalo.",
         "response": "Respuesta vacía: el proyecto se eliminó.",
         "example": "Ejemplo — eliminar proyecto"
+      },
+      "transfer": {
+        "title": "Transferir Proyecto",
+        "body": "Pasa el proyecto a uno de los miembros, que se vuelve <code>owner</code>; quien lo transfiere sigue como <code>admin</code>. Requiere el rol <code>owner</code>. Con 2FA activo, envía el código en la cabecera <code>X-2FA-Code</code>.",
+        "params": {
+          "memberId": "ID de la membresía, como en /members (no el ID del usuario)"
+        },
+        "callout": "El proyecto pasa a seguir el plan del nuevo dueño y ocupa uno de sus proyectos. Si ese plan está lleno, la respuesta es 402. Lo que supere los demás límites sigue ahí.",
+        "example": "Ejemplo — Transferir proyecto"
       },
       "rekey": {
         "title": "Re-key del vault",

@@ -1,6 +1,7 @@
 import {
   Bell,
   Clipboard,
+  Crown,
   Download,
   Eye,
   FolderPlus,
@@ -44,7 +45,7 @@ export const AUDIT_MESSAGE_KEYS = [
   "environment_updated", "expiration_deleted", "expiration_set", "integration_created",
   "integration_deleted", "integration_deploy_triggered", "integration_synced", "integration_updated", "invite_accepted", "invite_created",
   "invite_deleted", "invite_revoked", "member_added", "member_removed", "member_role_changed",
-  "project_alert_settings_updated", "project_created", "project_deleted", "project_updated",
+  "project_alert_settings_updated", "project_created", "project_deleted", "project_transferred", "project_updated",
   "project_vault_rekeyed", "secret_copied", "secret_revealed", "secret_rotated", "secret_version_read", "token_created", "token_deleted", "token_revoked",
   "vault_exported", "vault_locked", "vault_pulled", "vault_pushed", "vault_resolved_read", "vault_unlock_failed", "vault_unlocked", "unknown",
 ] as const
@@ -80,6 +81,7 @@ export const AUDIT_ACTIONS: Record<Exclude<AuditMessageKey, "unknown">, { icon: 
   project_alert_settings_updated: { icon: Bell, tone: "info" },
   project_created: { icon: FolderPlus, tone: "success" },
   project_deleted: { icon: Trash2, tone: "danger" },
+  project_transferred: { icon: Crown, tone: "warning" },
   project_updated: { icon: Pencil, tone: "info" },
   project_vault_rekeyed: { icon: ShieldCheck, tone: "warning" },
   secret_copied: { icon: Clipboard, tone: "outline" },

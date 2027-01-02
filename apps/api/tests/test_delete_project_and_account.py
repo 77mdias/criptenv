@@ -7,16 +7,14 @@ import asyncio
 import os
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
-from urllib.parse import urlparse
 from uuid import uuid4
 
 import pyotp
 import pytest
 import pytest_asyncio
-from sqlalchemy import event, func, select, text
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
-from sqlalchemy.pool import NullPool
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import Base, get_db
 from app.middleware.auth import get_current_user
@@ -51,25 +49,9 @@ PROJECT_TABLES = [
 ]
 
 
-@pytest_asyncio.fixture
-async def factory():
-    if os.getenv("CRIPTENV_RUN_DB_INTEGRATION") == "1":
-        from app.config import settings
-
-        url = urlparse(settings.async_database_url)
-        assert url.hostname in {"localhost", "127.0.0.1"} and "test" in url.path
-        engine = create_async_engine(settings.async_database_url, poolclass=NullPool)
-    else:
-        pytest.importorskip("aiosqlite")
-        engine = create_async_engine("sqlite+aiosqlite://")
-        event.listen(engine.sync_engine, "connect", lambda raw, _: raw.execute("PRAGMA foreign_keys=ON"))
-    async with engine.begin() as conn:
-        if engine.dialect.name == "postgresql":
-            await conn.execute(text('CREATE EXTENSION IF NOT EXISTS "citext"'))
-            await conn.run_sync(Base.metadata.drop_all)
-        await conn.run_sync(Base.metadata.create_all)
-    yield async_sessionmaker(engine, expire_on_commit=False)
-    await engine.dispose()
+@pytest.fixture
+def factory(enforced_factory):
+    return enforced_factory
 
 
 async def _project(db, owner, name, *members):

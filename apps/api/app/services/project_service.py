@@ -1,4 +1,5 @@
 import re
+from datetime import datetime, timezone
 from typing import Optional
 from uuid import UUID, uuid4
 
@@ -9,10 +10,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.project import Project
 from app.models.environment import Environment
+from app.models.user import User
 from app.services.environment_inheritance import is_gone
+from app.services.plan_limits import PlanLimits
 from app.models.member import CISession, ProjectMember
 from app.models.secret_expiration import SecretExpiration, SecretRotation
 from app.strategies.access import get_access_strategy
+from app.strategies.exceptions import MemberNotAccepted
 
 MAX_SLUG_LENGTH = 50
 MIN_SLUG_LENGTH = 2
@@ -129,7 +133,8 @@ class ProjectService:
             project_id=project.id,
             user_id=owner_id,
             role="owner",
-            invited_by=owner_id
+            invited_by=owner_id,
+            accepted_at=datetime.now(timezone.utc),
         )
         self.db.add(member)
 
@@ -258,6 +263,11 @@ class ProjectService:
         await self.db.refresh(project)
         return project
 
+    async def lock(self, project_id: UUID) -> None:
+        """Hold the project until this request ends: who owns it, the roles in it and its end change one at a
+        time. Call it before reading the caller's role, so what was read stays true."""
+        await self.db.execute(select(Project.id).where(Project.id == project_id).with_for_update())
+
     async def delete_project(self, project_id: UUID) -> bool:
         # Locked: a row added to the project meanwhile (an audit entry, a member) would make the database refuse.
         project = await self.db.scalar(select(Project).where(Project.id == project_id).with_for_update())
@@ -276,6 +286,44 @@ class ProjectService:
         await self.db.delete(project)
         await self.db.flush()
         return True
+
+    async def transfer(self, project_id: UUID, owner_id: UUID, member_id: UUID) -> Optional[tuple[Project, User]]:
+        """Make a member the owner; the previous owner stays as admin. Returns the project and its new owner,
+        or None when the project is not `owner_id`'s any more or the member is not in it. Somebody who never
+        accepted an invite is refused (MemberNotAccepted): a project cannot be pushed onto a stranger.
+
+        The project then follows the new owner's plan. It takes one of their project slots, so a full plan
+        refuses it (PlanLimitReached); what passes their other limits stays, as after a downgrade.
+        """
+        project = await self.db.scalar(
+            select(Project).where(Project.id == project_id, Project.owner_id == owner_id).with_for_update()
+        )
+        member = await self.db.scalar(
+            select(ProjectMember).where(
+                ProjectMember.id == member_id, ProjectMember.project_id == project_id, ProjectMember.user_id != owner_id
+            )
+        )
+        if project is None or member is None:
+            return None
+        if member.accepted_at is None:
+            raise MemberNotAccepted()
+        # Locked: two projects handed to the same person at once count one after the other. `key_share` lets
+        # their own requests go on: each writes an audit entry that points at them, and would deadlock with this.
+        new_owner = await self.db.scalar(select(User).where(User.id == member.user_id).with_for_update(key_share=True))
+        if new_owner is None:
+            return None  # they have just deleted their account
+        await PlanLimits(self.db).check_projects(new_owner)
+
+        await self.db.execute(
+            update(ProjectMember)
+            .where(ProjectMember.project_id == project_id, ProjectMember.user_id == owner_id)
+            .values(role="admin", accepted_at=func.coalesce(ProjectMember.accepted_at, ProjectMember.created_at))
+        )
+        member.role = "owner"
+        project.owner_id = new_owner.id
+        await self.db.flush()
+        await self.db.refresh(project)
+        return project, new_owner
 
     async def active_environment_names(self, project_id: UUID) -> list[str]:
         result = await self.db.execute(

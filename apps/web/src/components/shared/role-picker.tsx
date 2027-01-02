@@ -24,7 +24,7 @@ export function RolePicker({ value, options, disabled = false, onChange }: RoleP
   return (
     <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label={t("rolePicker.label")}>
       <Shield className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
-      <div className="flex rounded-lg border border-[var(--border)] bg-[var(--surface)] p-1">
+      <div className="flex flex-wrap rounded-lg border border-[var(--border)] bg-[var(--surface)] p-1">
         {options.map((role) => {
           const active = role === value
           return (

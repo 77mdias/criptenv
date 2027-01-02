@@ -52,6 +52,7 @@ class AcceptInviteStrategy:
         if existing_member.scalar_one_or_none():
             raise InviteConflict("Already a member of this project")
 
+        now = datetime.now(timezone.utc)
         db.add(
             ProjectMember(
                 id=uuid4(),
@@ -59,10 +60,11 @@ class AcceptInviteStrategy:
                 user_id=current_user.id,
                 role=invite.role,
                 invited_by=invite.invited_by,
+                accepted_at=now,
             )
         )
 
-        invite.accepted_at = datetime.now(timezone.utc)
+        invite.accepted_at = now
         await db.flush()
         await db.refresh(invite)
         return invite

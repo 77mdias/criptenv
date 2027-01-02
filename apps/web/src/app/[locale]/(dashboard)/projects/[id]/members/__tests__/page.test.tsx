@@ -22,7 +22,7 @@ jest.mock("@/lib/api", () => ({
     revokeInvite: jest.fn(),
     updateRole: jest.fn(),
   },
-  projectsApi: { plan: jest.fn() },
+  projectsApi: { plan: jest.fn(), transfer: jest.fn() },
 }))
 
 jest.mock("@/stores/auth", () => ({
@@ -111,5 +111,69 @@ describe("MembersPage plan limit", () => {
 
     expect(await screen.findByText("2 de 3 membros")).toBeInTheDocument()
     await waitFor(() => expect(mockedPlan).toHaveBeenCalledTimes(2))
+  })
+})
+
+describe("MembersPage ownership transfer", () => {
+  const bia = { ...owner, id: "member-2", user_id: "user-2", role: "viewer", name: "Bia", email: "bia@example.com" }
+  const transfer = jest.mocked(projectsApi.transfer)
+  const crown = () => screen.findByRole("button", { name: "Passar o projeto para Bia" })
+  const confirm = () => userEvent.click(screen.getByRole("button", { name: "Passar o projeto" }))
+
+  beforeEach(() => {
+    transfer.mockReset()
+    mockedPlan.mockRejectedValue(new Error("offline"))
+    jest.mocked(membersApi.list).mockResolvedValue({ members: [owner, bia], total: 2 } as never)
+    jest.mocked(membersApi.listInvites).mockResolvedValue({ invites: [], total: 0 } as never)
+  })
+
+  it("the owner hands the project over after confirming, and the list follows", async () => {
+    renderWithIntl(<MembersPage />)
+    await userEvent.click(await crown())
+    expect(screen.getByRole("dialog")).toHaveTextContent("Só Bia poderá devolver o projeto")
+    expect(transfer).not.toHaveBeenCalled()
+
+    transfer.mockResolvedValue({} as never)
+    jest.mocked(membersApi.list).mockResolvedValue({ members: [{ ...owner, role: "admin" }, { ...bia, role: "owner" }], total: 2 } as never)
+    await confirm()
+
+    expect(transfer).toHaveBeenCalledWith("project-1", "member-2", undefined)
+    expect(await screen.findByText(/o projeto agora é de Bia/)).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole("button", { name: /Passar o projeto para/ })).not.toBeInTheDocument())
+  })
+
+  it("says whose plan is full, not that yours is", async () => {
+    transfer.mockRejectedValue(new ApiError("Plan limit reached: projects (3)", 402, {}))
+    renderWithIntl(<MembersPage />)
+    await userEvent.click(await crown())
+    await confirm()
+    expect(await screen.findByText(/Bia já usa todos os projetos do plano/)).toBeInTheDocument()
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+  })
+
+  it("says what to do about somebody who never accepted an invite", async () => {
+    transfer.mockRejectedValue(new ApiError("never accepted", 409, {}))
+    renderWithIntl(<MembersPage />)
+    await userEvent.click(await crown())
+    await confirm()
+    expect(await screen.findByText(/Bia entrou no projeto sem aceitar um convite/)).toBeInTheDocument()
+  })
+
+  it("keeps the dialog open to ask for the 2FA code", async () => {
+    transfer.mockRejectedValueOnce(new ApiError("code", 403, { detail: { code: "TWO_FACTOR_REQUIRED" } }))
+    renderWithIntl(<MembersPage />)
+    await userEvent.click(await crown())
+    await confirm()
+    await userEvent.type(await screen.findByLabelText("Código de verificação"), "123456")
+    transfer.mockResolvedValue({} as never)
+    await confirm()
+    expect(transfer).toHaveBeenLastCalledWith("project-1", "member-2", "123456")
+  })
+
+  it("an admin is not offered it", async () => {
+    jest.mocked(membersApi.list).mockResolvedValue({ members: [{ ...owner, role: "admin" }, { ...bia, role: "owner" }], total: 2 } as never)
+    renderWithIntl(<MembersPage />)
+    await screen.findByText("Bia")
+    expect(screen.queryByRole("button", { name: /Passar o projeto para/ })).not.toBeInTheDocument()
   })
 })

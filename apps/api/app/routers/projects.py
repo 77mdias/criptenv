@@ -1,3 +1,6 @@
+import logging
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,12 +15,15 @@ from app.services.billing_service import billing_enabled
 from app.services.environment_access import hidden_ids, hidden_ids_for_credential
 from app.services.plan_limits import PlanLimits
 from app.services.project_service import ProjectService
+from app.strategies.exceptions import MemberNotAccepted
 from app.services.audit_service import AuditService
+from app.services.email_service import EmailService
 from app.schemas.project import (
     ProjectCreate,
     ProjectUpdate,
     ProjectResponse,
     ProjectListResponse,
+    ProjectTransfer,
     ProjectVaultRekeyRequest,
 )
 from app.services import secret_versions
@@ -28,6 +34,7 @@ from app.middleware.second_factor import require_second_factor
 from app.models.user import User
 
 router = APIRouter(prefix="/api/v1/projects", tags=["Projects"])
+logger = logging.getLogger(__name__)
 
 
 @router.post("", response_model=ProjectResponse, status_code=status.HTTP_201_CREATED)
@@ -128,8 +135,6 @@ async def get_project_plan(
     db: AsyncSession = Depends(get_db)
 ):
     """The plan that applies to this project (its owner's), with the project's usage of each limit."""
-    from uuid import UUID
-
     try:
         project_uuid = UUID(project_id)
     except ValueError:
@@ -161,8 +166,6 @@ async def get_project(
     auth_context: AuthContext = Depends(get_current_auth_context),
     db: AsyncSession = Depends(get_db)
 ):
-    from uuid import UUID
-
     project_service = ProjectService(db)
 
     try:
@@ -200,8 +203,6 @@ async def get_secret_matrix(
     db: AsyncSession = Depends(get_db)
 ):
     """Which keys exist in which environment (names and versions only, no ciphertext)."""
-    from uuid import UUID
-
     try:
         project_uuid = UUID(project_id)
     except ValueError:
@@ -241,8 +242,6 @@ async def update_project(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
-    from uuid import UUID
-
     project_service = ProjectService(db)
     audit_service = AuditService(db)
 
@@ -296,8 +295,6 @@ async def rekey_project_vault(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
-    from uuid import UUID
-
     project_service = ProjectService(db)
     vault_service = VaultService(db)
     audit_service = AuditService(db)
@@ -365,6 +362,55 @@ async def rekey_project_vault(
     return ProjectResponse.from_project(project, current_user_role=member.role)
 
 
+@router.post("/{project_id}/transfer", response_model=ProjectResponse)
+async def transfer_project(
+    project_id: UUID,
+    request: Request,
+    payload: ProjectTransfer,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Hand the project to one of its members. Only the owner can, and becomes an admin of it."""
+    not_found = HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail="Project or member not found, or insufficient permissions"
+    )
+    project_service = ProjectService(db)
+    await project_service.lock(project_id)
+    if not await project_service.check_user_access(current_user.id, project_id, "owner"):
+        raise not_found
+    await require_second_factor(request, current_user, db)
+
+    try:
+        transferred = await project_service.transfer(project_id, current_user.id, payload.member_id)
+    except MemberNotAccepted as e:
+        raise HTTPException(status_code=e.status_code, detail=e.detail)
+    if transferred is None:
+        raise not_found
+    project, new_owner = transferred
+    await AuditService(db).log(
+        action="project.transferred",
+        resource_type="project",
+        resource_id=project.id,
+        user_id=current_user.id,
+        project_id=project.id,
+        metadata={"from_user_id": str(current_user.id), "to_user_id": str(new_owner.id)},
+        ip_address=request.client.host if request.client else None,
+        user_agent=request.headers.get("User-Agent")
+    )
+    response = ProjectResponse.from_project(project, current_user_role="admin")
+    await db.commit()
+
+    # Both are told: the previous owner too, in case it was not them who did it.
+    for to in {str(new_owner.email), str(current_user.email)}:
+        try:
+            EmailService().send_project_transferred(
+                to, project_name=project.name, new_owner=new_owner.name, previous_owner=current_user.name)
+        except Exception as e:
+            logger.error("Could not send the transfer notice of project %s: %s", project_id, type(e).__name__)
+    return response
+
+
 @router.delete("/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_project(
     project_id: str,
@@ -372,8 +418,6 @@ async def delete_project(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
-    from uuid import UUID
-
     project_service = ProjectService(db)
     audit_service = AuditService(db)
 
@@ -385,6 +429,7 @@ async def delete_project(
             detail="Invalid project ID"
         )
 
+    await project_service.lock(project_uuid)
     member = await project_service.check_user_access(current_user.id, project_uuid, "owner")
     if not member:
         raise HTTPException(

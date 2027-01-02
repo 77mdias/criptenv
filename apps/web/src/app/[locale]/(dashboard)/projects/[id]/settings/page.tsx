@@ -410,47 +410,49 @@ export default function SettingsPage() {
         </div>
       </Card>
 
-      {/* Danger Zone */}
-      <Card className="p-6 border-red-500/30">
-        <div className="flex items-center gap-2 mb-4">
-          <AlertTriangle className="h-5 w-5 text-red-500" />
-          <h2 className="font-semibold text-red-500">{t("general.danger.title")}</h2>
-        </div>
-
-        <p className="text-sm text-(--text-tertiary) font-mono mb-4">
-          {t("general.danger.description")}
-        </p>
-
-        <div className="space-y-3">
-          <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-(--text-muted) uppercase tracking-wider font-mono">
-              {t.rich("general.danger.confirmLabel", {
-                name: project?.name ?? "",
-                red: (chunks) => (
-                  <span className="text-red-500">{chunks}</span>
-                ),
-              })}
-            </label>
-            <input
-              type="text"
-              className="flex h-10 w-full rounded-lg border border-(--border) bg-(--surface) px-3 py-2 text-sm text-(--text-primary) placeholder:text-(--text-muted) font-mono transition-colors focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
-              value={deleteConfirm}
-              onChange={(e) => setDeleteConfirm(e.target.value)}
-              placeholder={project?.name}
-            />
+      {/* Danger Zone. Only the owner can delete the project. */}
+      {project?.current_user_role === "owner" && (
+        <Card className="p-6 border-red-500/30">
+          <div className="flex items-center gap-2 mb-4">
+            <AlertTriangle className="h-5 w-5 text-red-500" />
+            <h2 className="font-semibold text-red-500">{t("general.danger.title")}</h2>
           </div>
-          <SecondFactorField factor={deleteFactor} disabled={deleting} onEnter={() => void handleDelete()} />
-          <Button
-            variant="danger"
-            onClick={handleDelete}
-            loading={deleting}
-            disabled={deleteConfirm !== project?.name || !deleteFactor.ready}
-            icon={Trash2}
-          >
-            {t("general.danger.delete")}
-          </Button>
-        </div>
-      </Card>
+
+          <p className="text-sm text-(--text-tertiary) font-mono mb-4">
+            {t("general.danger.description")}
+          </p>
+
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <label className="block text-xs font-bold text-(--text-muted) uppercase tracking-wider font-mono">
+                {t.rich("general.danger.confirmLabel", {
+                  name: project?.name ?? "",
+                  red: (chunks) => (
+                    <span className="text-red-500">{chunks}</span>
+                  ),
+                })}
+              </label>
+              <input
+                type="text"
+                className="flex h-10 w-full rounded-lg border border-(--border) bg-(--surface) px-3 py-2 text-sm text-(--text-primary) placeholder:text-(--text-muted) font-mono transition-colors focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
+                value={deleteConfirm}
+                onChange={(e) => setDeleteConfirm(e.target.value)}
+                placeholder={project?.name}
+              />
+            </div>
+            <SecondFactorField factor={deleteFactor} disabled={deleting} onEnter={() => void handleDelete()} />
+            <Button
+              variant="danger"
+              onClick={handleDelete}
+              loading={deleting}
+              disabled={deleteConfirm !== project?.name || !deleteFactor.ready}
+              icon={Trash2}
+            >
+              {t("general.danger.delete")}
+            </Button>
+          </div>
+        </Card>
+      )}
     </div>
   );
 }

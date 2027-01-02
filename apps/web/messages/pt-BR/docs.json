@@ -1890,7 +1890,7 @@
         "title": "Papéis (Roles)",
         "role": "Papel",
         "permissions": "Permissões",
-        "owner": "Criador do projeto. Tudo o que um admin pode fazer; não pode ser concedido por convite.",
+        "owner": "Dono do projeto: quem criou, ou quem o recebeu de outro dono. Tudo o que um admin pode fazer; não pode ser concedido por convite.",
         "admin": "Acesso total: configurações, ambientes, membros, convites, escrita no vault, rotação, expiração e re-key do vault.",
         "developer": "Lê e usa segredos; pode revogar convites que criou. Sem configurações, gestão de membros ou escrita no vault.",
         "viewer": "Leitura do projeto sem ações administrativas."
@@ -1979,6 +1979,15 @@
         "callout": "Isso remove o projeto com todos os ambientes, segredos cifrados, membros e convites. Não pode ser desfeito. Para esconder um projeto sem perder dados, arquive-o.",
         "response": "Resposta vazia — o projeto foi removido.",
         "example": "Exemplo — Deletar projeto"
+      },
+      "transfer": {
+        "title": "Transferir Projeto",
+        "body": "Passa o projeto para um dos membros, que vira <code>owner</code>; quem transfere continua como <code>admin</code>. Requer papel <code>owner</code>. Com 2FA ativo, envie o código no cabeçalho <code>X-2FA-Code</code>.",
+        "params": {
+          "memberId": "ID da participação, como em /members (não o ID do usuário)"
+        },
+        "callout": "O projeto passa a seguir o plano do novo dono e ocupa um dos projetos dele. Se o plano estiver cheio, a resposta é 402. O que passar dos outros limites continua lá.",
+        "example": "Exemplo — Transferir projeto"
       },
       "rekey": {
         "title": "Re-key do Vault",

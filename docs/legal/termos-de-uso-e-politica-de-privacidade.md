@@ -7,8 +7,8 @@
 | **Endereço** | https://criptenv.77mdevseven.tech |
 | **Fornecedor e controlador** | Jean Carlos Moreira Dias, pessoa física, CPF 520.672.278-23, Montalvão, Presidente Prudente/SP |
 | **Contato / Encarregado (DPO)** | support@criptenv.dev |
-| **Versão** | 2.1 (Política de Privacidade; Termos de Uso 2.0) |
-| **Em vigor desde** | 12 de novembro de 2026 |
+| **Versão** | 2.2 (Política de Privacidade; Termos de Uso 2.0) |
+| **Em vigor desde** | 2 de janeiro de 2027 (Política de Privacidade); 12 de novembro de 2026 (Termos de Uso) |
 
 ---
 
@@ -201,7 +201,7 @@ Os limites de um projeto seguem o plano de quem é dono dele. Preços em reais, 
 
 Os *escopos* solicitados são os mínimos: `read:user user:email` (GitHub), `openid email profile` (Google), `identify email` (Discord). Os pedidos de permissão exibidos pelo provedor no momento do consentimento prevalecem sobre qualquer descrição aqui contida, na hipótese de divergência.
 
-**10.3. Dados de autenticação por e-mail e senha.** Para o fluxo clássico: e-mail, nome, **hash** da senha (nunca a senha em texto claro), *salt* de derivação, indicadores de verificação de e-mail e configuração de 2FA. E-mails transacionais (verificação, redefinição de senha, convites, alertas de expiração, confirmação de doação, assinatura confirmada ou cancelada e cobrança recusada) são enviados quando o evento correspondente ocorre.
+**10.3. Dados de autenticação por e-mail e senha.** Para o fluxo clássico: e-mail, nome, **hash** da senha (nunca a senha em texto claro), *salt* de derivação, indicadores de verificação de e-mail e configuração de 2FA. E-mails transacionais (verificação, redefinição de senha, convites, transferência de projeto, alertas de expiração, confirmação de doação, assinatura confirmada ou cancelada e cobrança recusada) são enviados quando o evento correspondente ocorre.
 
 **10.4. Dados técnicos e de segurança.** Para proteger a Plataforma (base legal: legítimo interesse em segurança, art. 7º, IX, e art. 11, II, "f" da LGPD; art. 15 do Marco Civil): registros de sessão com endereço IP e *user-agent*; logs de auditoria por projeto (identificador do operador, operação realizada e data/hora — **sem conteúdo de segredos**); métricas agregadas de uso e telemetria mínima de desempenho; registros de *rate limiting* e prevenção a abuso.
 
@@ -277,11 +277,11 @@ O Usuário pode solicitar, a qualquer momento: confirmação da existência de t
 
 ## 17. Exclusão definitiva da conta
 
-**17.1. Como excluir.** No Dashboard, em **Configurações da conta → Excluir conta** (confirmação por digitação de segurança), ou por solicitação ao Encarregado por e-mail registrado.
+**17.1. Como excluir.** No Dashboard, em **Configurações da conta → Excluir conta** (confirmação por digitação de segurança e, se a verificação em duas etapas estiver ativa, pelo código do autenticador), ou por solicitação ao Encarregado por e-mail registrado.
 
 **17.2. O que é removido.** A exclusão produz **eliminação definitiva** de: dados de login (e-mail, nome, avatar); vínculos OAuth (Google/GitHub/Discord); sessões ativas e dispositivos confiáveis; tokens de API/CI; participações em Equipes; registros de assinatura guardados no Serviço; e **os blocos de dados criptografados dos projetos de sua titularidade**, incluindo vaults cifrados de todos os ambientes.
 
-**17.3. Efeitos sobre Equipes (importante).** Projetos **de titularidade do Usuário** são excluídos em cascata — **membros convidados perdem o acesso**. Se a intenção é apenas sair de uma Equipe sem destruir o projeto, transfira a titularidade ou peça a um administrador a remoção da sua participação, em vez de excluir a conta. **Exporte previamente os `.env` que desejar conservar** (Cláusula 2.4: após a exclusão, nada pode ser recuperado). **Assinatura ativa** é cancelada no Mercado Pago antes da exclusão, sem novas cobranças e sem devolução automática; para pedir o reembolso de arrependimento (Cláusula 9.5), cancele a assinatura antes de excluir a conta.
+**17.3. Efeitos sobre Equipes (importante).** Projetos de titularidade do Usuário **sem outros membros** são excluídos junto com a conta. Se algum tiver **outros membros**, o Dashboard indica qual e só conclui a exclusão depois que o Usuário transferir a titularidade a um deles, remover os membros ou excluir o projeto, para que ninguém da Equipe perca o acesso sem aviso. Um projeto transferido, com os seus blocos cifrados, passa ao novo titular e não é apagado com a conta. Isso não limita o direito à eliminação: o pedido ao Encarregado (17.1) continua disponível. Para apenas sair de uma Equipe, peça a um administrador a remoção da sua participação; sendo o titular do projeto, transfira a titularidade antes. **Exporte previamente os `.env` que desejar conservar** (Cláusula 2.4: após a exclusão, nada pode ser recuperado). **Assinatura ativa** é cancelada no Mercado Pago antes da exclusão, sem novas cobranças e sem devolução automática; para pedir o reembolso de arrependimento (Cláusula 9.5), cancele a assinatura antes de excluir a conta.
 
 **17.4. Backups residuais.** Cópias de segurança rotineiras podem persistir por ciclo limitado, sendo eliminadas com a rotação; encerrado esse ciclo, nenhuma cópia identificável permanece. Podem ser conservados apenas dados anonimizados/estatísticos irrelacionáveis ao titular e registros obrigatórios por lei (ex.: doações e notas fiscais, Cláusula 15.1).
 

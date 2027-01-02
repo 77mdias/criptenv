@@ -1467,7 +1467,7 @@
   "id": "api.members.roles",
   "path": "/docs/api/members",
   "title": "Membros",
-  "text": "Papéis (Roles) Papel Permissões Criador do projeto. Tudo o que um admin pode fazer; não pode ser concedido por convite. Acesso total: configurações, ambientes, membros, convites, escrita no vault, rotação, expiração e re-key do vault. Lê e usa segredos; pode revogar convites que criou. Sem configurações, gestão de membros ou escrita no vault. Leitura do projeto sem ações administrativas."
+  "text": "Papéis (Roles) Papel Permissões Dono do projeto: quem criou, ou quem o recebeu de outro dono. Tudo o que um admin pode fazer; não pode ser concedido por convite. Acesso total: configurações, ambientes, membros, convites, escrita no vault, rotação, expiração e re-key do vault. Lê e usa segredos; pode revogar convites que criou. Sem configurações, gestão de membros ou escrita no vault. Leitura do projeto sem ações administrativas."
  },
  {
   "id": "api.members.rekeyCallout",
@@ -1564,6 +1564,12 @@
   "path": "/docs/api/projects",
   "title": "Projetos",
   "text": "Deletar Projeto Remove permanentemente o projeto. Requer papel owner. Isso remove o projeto com todos os ambientes, segredos cifrados, membros e convites. Não pode ser desfeito. Para esconder um projeto sem perder dados, arquive-o. Resposta vazia — o projeto foi removido. Exemplo — Deletar projeto"
+ },
+ {
+  "id": "api.projects.transfer",
+  "path": "/docs/api/projects",
+  "title": "Projetos",
+  "text": "Transferir Projeto Passa o projeto para um dos membros, que vira owner; quem transfere continua como admin. Requer papel owner. Com 2FA ativo, envie o código no cabeçalho X-2FA-Code. ID da participação, como em /members (não o ID do usuário) O projeto passa a seguir o plano do novo dono e ocupa um dos projetos dele. Se o plano estiver cheio, a resposta é 402. O que passar dos outros limites continua lá. Exemplo — Transferir projeto"
  },
  {
   "id": "api.projects.rekey",
