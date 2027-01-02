@@ -467,7 +467,9 @@ class BillingService:
         """For an account being deleted: cancels there only, with no refund. The rows go with the account."""
         for provider_id in provider_ids:
             try:
-                await self.mp.cancel_preapproval(provider_id)
+                # Asked first: an earlier attempt may have cancelled this one and failed on the next.
+                if (await self.mp.get_preapproval(provider_id)).get("status") != "cancelled":
+                    await self.mp.cancel_preapproval(provider_id)
             except MercadoPagoError as e:
                 raise BillingProviderError() from e
 

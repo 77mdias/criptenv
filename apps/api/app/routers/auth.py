@@ -596,7 +596,7 @@ async def delete_account(
 
     auth_service = AuthService(db)
     email_service = EmailService()
-    email = str(current_user.email)
+    user_id, email, avatar_url = current_user.id, str(current_user.email), current_user.avatar_url
 
     try:
         await auth_service.delete_account(current_user)
@@ -609,9 +609,17 @@ async def delete_account(
         # The subscription could not be stopped at Mercado Pago: the account stays, nothing was deleted.
         raise HTTPException(status_code=e.status_code, detail=e.detail)
 
-    # Only once the account is really gone.
     await db.commit()
-    email_service.send_account_deleted(email)
+    # Only now that the account is really gone, and nothing here may answer that it is not.
+    if avatar_url:
+        try:
+            await AvatarService().delete_avatar(user_id)
+        except Exception as e:
+            logger.error("Could not remove the avatar of the deleted account %s: %s", user_id, type(e).__name__)
+    try:
+        email_service.send_account_deleted(email)
+    except Exception as e:
+        logger.error("Could not send the deletion notice of account %s: %s", user_id, type(e).__name__)
     return MessageResponse(message="Account deleted successfully.")
 
 

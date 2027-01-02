@@ -259,7 +259,8 @@ class ProjectService:
         return project
 
     async def delete_project(self, project_id: UUID) -> bool:
-        project = await self.get_project(project_id)
+        # Locked: a row added to the project meanwhile (an audit entry, a member) would make the database refuse.
+        project = await self.db.scalar(select(Project).where(Project.id == project_id).with_for_update())
         if not project:
             return False
 

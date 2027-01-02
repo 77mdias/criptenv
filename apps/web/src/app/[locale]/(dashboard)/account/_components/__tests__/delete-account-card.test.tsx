@@ -52,6 +52,12 @@ describe("DeleteAccountCard", () => {
     expect(onDeleted).not.toHaveBeenCalled()
   })
 
+  it("does not offer to cancel what is already being deleted", async () => {
+    deleteAccount.mockReturnValue(new Promise(() => {}))
+    await confirm()
+    expect(screen.getByRole("button", { name: "Cancelar" })).toBeDisabled()
+  })
+
   it("signs out once the account is gone", async () => {
     deleteAccount.mockResolvedValue({ message: "ok" })
     const { onDeleted } = await confirm()

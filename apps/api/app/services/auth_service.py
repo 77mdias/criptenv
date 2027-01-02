@@ -497,7 +497,8 @@ class AuthService:
         Raises AccountOwnsSharedProjects when other people use one of them, and BillingProviderError when
         Mercado Pago cannot be reached. The caller rolls back: the account stays as it was.
         """
-        # Locked, so nobody joins one of them while this runs.
+        # Locked, so no subscription starts and nobody joins a project while this runs.
+        await self.db.execute(select(User.id).where(User.id == user.id).with_for_update())
         owned = list(await self.db.scalars(
             select(Project).where(Project.owner_id == user.id).order_by(Project.name).with_for_update()
         ))

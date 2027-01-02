@@ -60,7 +60,8 @@ class AccountOwnsSharedProjects(DomainError):
     def __init__(self, projects: list[dict]):
         self.projects = projects
         super().__init__(
-            "You own projects with other members. Remove the members or delete the projects first.",
+            f"You own projects with other members: {', '.join(project['name'] for project in projects)}. "
+            "Remove the members or delete the projects first.",
             status_code=409,
         )
 

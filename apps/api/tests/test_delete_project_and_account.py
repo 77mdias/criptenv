@@ -3,6 +3,7 @@
 Foreign keys are enforced here: the shared in-memory database ignores them, which is how these deletions
 broke unnoticed. With CRIPTENV_RUN_DB_INTEGRATION=1 (CI's e2e job) the same tests run on Postgres.
 """
+import asyncio
 import os
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlparse
@@ -11,10 +12,11 @@ from uuid import uuid4
 import pytest
 import pytest_asyncio
 from sqlalchemy import event, func, select, text
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
-from app.database import Base
+from app.database import Base, get_db
 from app.middleware.auth import get_current_user
 from app.models.alert_delivery import AlertDelivery
 from app.models.api_key import APIKey
@@ -28,6 +30,7 @@ from app.models.secret_expiration import SecretExpiration, SecretRotation
 from app.models.user import User
 from app.models.vault import SecretVersion, VaultBlob
 from app.services import auth_service
+from app.services.avatar_service import AvatarService
 from app.services.billing_service import BillingService
 from app.services.email_service import EmailService
 from app.services.project_service import ProjectService
@@ -101,6 +104,13 @@ async def _project(db, owner, name, *members):
     return project
 
 
+async def _leave(factory, project, user):
+    async with factory() as db:
+        await db.delete(await db.scalar(select(ProjectMember).where(
+            ProjectMember.project_id == project.id, ProjectMember.user_id == user.id)))
+        await db.commit()
+
+
 @pytest_asyncio.fixture
 async def world(client, factory, monkeypatch):
     class World:
@@ -128,6 +138,15 @@ async def world(client, factory, monkeypatch):
             return await db.get(model, id) is not None
 
     w.rows, w.exists, w.emails = rows, exists, []
+
+    async def db_without_late_commit():
+        # Production commits after the answer is sent, too late to trust the answer. Here only what the route
+        # committed by itself survives.
+        async with factory() as db:
+            yield db
+            await db.rollback()
+
+    app.dependency_overrides[get_db] = db_without_late_commit  # the client fixture clears it
     w.act_as = lambda user: app.dependency_overrides.__setitem__(get_current_user, lambda: user)
     monkeypatch.setattr(EmailService, "send_account_deleted", lambda self, to: w.emails.append(to))
     w.act_as(w.ana)
@@ -181,10 +200,7 @@ async def test_an_account_that_owns_a_project_with_other_people_is_not_deleted(c
 
 
 async def test_without_other_people_the_account_goes_with_its_projects(client, world, factory):
-    async with factory() as db:
-        await db.delete(await db.scalar(select(ProjectMember).where(
-            ProjectMember.project_id == world.shared.id, ProjectMember.user_id == world.bia.id)))
-        await db.commit()
+    await _leave(factory, world.shared, world.bia)
 
     response = await client.delete("/api/auth/me")
 
@@ -207,17 +223,20 @@ async def test_a_failure_keeps_both_the_account_and_the_subscription(client, wor
     monkeypatch.setattr(auth_service, "BillingService", lambda db: BillingService(db, mp=mp, email=FakeEmail()))
     async with factory() as db:
         db.add(make_subscription(world.bia, status="active", current_period_start=NOW, current_period_end=SOON))
-        for member in await db.scalars(select(ProjectMember).where(ProjectMember.user_id == world.ana.id)):
-            if member.project_id == world.others.id:
-                await db.delete(member)
         await db.commit()
+    await _leave(factory, world.others, world.ana)
     world.act_as(world.bia)
     bia_id = world.bia.id
     before = await world.rows(world.others)
     if fails == "database":
-        async def broken(*_):
-            raise RuntimeError("database")
-        monkeypatch.setattr(ProjectService, "delete_project", broken)
+        # The very last thing it deletes: Mercado Pago must not have been called even by then.
+        delete = AsyncSession.delete
+
+        async def broken(self, instance):
+            if isinstance(instance, User):
+                raise RuntimeError("database")
+            await delete(self, instance)
+        monkeypatch.setattr(AsyncSession, "delete", broken)
         with pytest.raises(RuntimeError):
             await client.delete("/api/auth/me")
     else:
@@ -227,3 +246,75 @@ async def test_a_failure_keeps_both_the_account_and_the_subscription(client, wor
     assert await world.rows(world.others) == before
     assert await world.exists(User, bia_id)
     assert mp.cancelled == [] and world.emails == []
+
+
+async def test_a_second_try_does_not_stop_at_what_the_first_one_cancelled(client, world, factory, monkeypatch):
+    enable_billing(monkeypatch)
+    mp = FakeMercadoPago()
+    monkeypatch.setattr(auth_service, "BillingService", lambda db: BillingService(db, mp=mp, email=FakeEmail()))
+    subscription = make_subscription(world.ana, status="active", current_period_start=NOW, current_period_end=SOON)
+    mp.preapprovals[subscription.provider_subscription_id] = {"status": "cancelled"}
+    mp.fail.add("cancel_preapproval")
+    async with factory() as db:
+        db.add(subscription)
+        await db.commit()
+    await _leave(factory, world.shared, world.bia)
+
+    response = await client.delete("/api/auth/me")
+
+    assert response.status_code == 200, response.text
+
+
+async def test_what_comes_after_the_account_is_gone_cannot_answer_that_it_is_not(client, world, factory, monkeypatch, caplog):
+    async def storage_down(self, user_id):
+        raise RuntimeError("storage")
+
+    def mail_down(self, to):
+        raise RuntimeError(f"no delivery to {to}")
+
+    monkeypatch.setattr(AvatarService, "delete_avatar", storage_down)
+    monkeypatch.setattr(EmailService, "send_account_deleted", mail_down)
+    world.ana.avatar_url = "https://cdn.example.com/a.png"
+    ana_id, ana_email = world.ana.id, world.ana.email
+    await _leave(factory, world.shared, world.bia)
+
+    response = await client.delete("/api/auth/me")
+
+    assert response.status_code == 200, response.text
+    assert not await world.exists(User, ana_id)
+    told = [record.getMessage() for record in caplog.records if record.name == "app.routers.auth"]
+    assert len(told) == 2 and not any(ana_email in line for line in told)
+
+
+@pytest.mark.skipif(os.getenv("CRIPTENV_RUN_DB_INTEGRATION") != "1", reason="SQLite has no row locks")
+@pytest.mark.parametrize("newcomer", ["member", "subscription"])
+async def test_nothing_gets_in_while_the_account_is_being_deleted(client, world, factory, monkeypatch, newcomer):
+    await _leave(factory, world.shared, world.bia)
+    row = (
+        ProjectMember(id=uuid4(), project_id=world.solo.id, user_id=world.bia.id, role="viewer")
+        if newcomer == "member"
+        else make_subscription(world.ana, status="active", current_period_start=NOW, current_period_end=SOON)
+    )
+
+    async def arrive():
+        async with factory() as db:
+            db.add(row)
+            await db.commit()
+
+    arriving = []
+    delete_project = ProjectService.delete_project
+
+    async def meanwhile(self, project_id):
+        if not arriving:
+            arriving.append(asyncio.create_task(arrive()))
+            await asyncio.sleep(0.3)
+            assert not arriving[0].done()  # waiting for the lock
+        return await delete_project(self, project_id)
+
+    monkeypatch.setattr(ProjectService, "delete_project", meanwhile)
+
+    response = await client.delete("/api/auth/me")
+
+    assert response.status_code == 200, response.text
+    with pytest.raises(IntegrityError):
+        await arriving[0]

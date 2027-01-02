@@ -85,7 +85,7 @@ export function DeleteAccountCard({ onDeleted, onError }: DeleteAccountCardProps
             <Button size="sm" variant="danger" loading={deleting} onClick={() => void remove()}>
               <Trash2 className="h-4 w-4 mr-1" /> {t("dangerZone.deletePermanently")}
             </Button>
-            <Button size="sm" variant="secondary" onClick={() => setConfirming(false)}>
+            <Button size="sm" variant="secondary" disabled={deleting} onClick={() => setConfirming(false)}>
               {t("dangerZone.cancel")}
             </Button>
           </div>

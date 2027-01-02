@@ -99,7 +99,7 @@ def profile_update(name: str | None, email: str | None):
 def profile_delete(force: bool):
     """Permanently delete your account."""
     if not force:
-        if not click.confirm("Delete your account permanently? This cannot be undone."):
+        if not click.confirm("Delete your account permanently, with every project you own? This cannot be undone."):
             click.echo("Aborted.")
             return
 
