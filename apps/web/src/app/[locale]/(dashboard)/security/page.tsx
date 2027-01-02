@@ -141,7 +141,7 @@ export default function SecurityPage() {
                       {finding.items && finding.items.length > 0 ? (
                         <ul className="space-y-1">
                           {finding.items.slice(0, MAX_ITEMS).map((item) => (
-                            <li key={item.href}>
+                            <li key={`${item.href}:${item.label}`}>
                               <Link
                                 href={item.href}
                                 className="inline-flex items-center gap-1 font-mono text-xs text-(--accent) hover:underline"

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Web: integrações sem escolha automática — 2027-01-02
+
+- **Nada vem preenchido:** o projeto, o nome e o ambiente de destino são escolhidos por quem conecta. Antes a página abria no primeiro projeto, o nome era "Vercel Production" e a sincronização caía em production quando o ambiente não existia na Vercel.
+- **Produção pede confirmação** também para ligar o envio automático e para importar do provedor dentro de um ambiente de produção.
+- **Token** com mostrar/ocultar. Some do formulário depois de salvo e ao trocar de projeto, e a API não o devolve.
+- **Avisos de integração com erro** abrem a página já no projeto certo.
+
 ### Web e API: trilha de quem revelou, copiou e desbloqueou — 2027-01-02
 
 - **Auditoria registra** revelar, copiar e exportar segredos, desbloquear e bloquear o cofre e senha do cofre errada, com autor, ambiente, nome da chave, IP e navegador. Nunca o valor nem a senha: a API recusa qualquer outro campo.

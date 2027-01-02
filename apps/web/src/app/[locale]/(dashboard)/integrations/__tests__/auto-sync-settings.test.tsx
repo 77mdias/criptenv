@@ -65,6 +65,19 @@ describe("AutoSyncSettings", () => {
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
   })
 
+  it("asks before sending an environment to the provider's production", async () => {
+    renderSettings(integration())
+    await userEvent.selectOptions(screen.getByLabelText("staging"), "production")
+
+    expect(screen.getByRole("dialog", { name: "Enviar staging para production?" })).toBeInTheDocument()
+    expect(mockedUpdate).not.toHaveBeenCalled()
+
+    await userEvent.click(screen.getByRole("button", { name: "Enviar para production" }))
+    await waitFor(() =>
+      expect(mockedUpdate).toHaveBeenCalledWith("p1", "i1", { auto_sync_targets: { "e-stg": "production" } })
+    )
+  })
+
   it("unbinds with 'Não enviar'", async () => {
     renderSettings(integration({ auto_sync_targets: { "e-prod": "production", "e-stg": "preview" } }))
 

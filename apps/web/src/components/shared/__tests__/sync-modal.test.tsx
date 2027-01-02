@@ -42,6 +42,9 @@ function renderModal(props: Partial<React.ComponentProps<typeof SyncModal>> = {}
   return { onImport }
 }
 
+const chooseTarget = (value: string) =>
+  fireEvent.change(screen.getByLabelText(/ambiente na vercel/i), { target: { value } })
+
 beforeEach(() => {
   jest.clearAllMocks()
   mocked.list.mockResolvedValue({
@@ -65,6 +68,7 @@ describe("SyncModal", () => {
     renderModal()
 
     await screen.findByLabelText(/integração/i)
+    chooseTarget("preview")
     fireEvent.click(screen.getByRole("button", { name: /^sincronizar$/i }))
 
     await waitFor(() => expect(mocked.sync).toHaveBeenCalledTimes(1))
@@ -85,6 +89,7 @@ describe("SyncModal", () => {
     renderModal({ secrets })
 
     await screen.findByLabelText(/integração/i)
+    chooseTarget("preview")
     fireEvent.click(screen.getByRole("button", { name: /^sincronizar$/i }))
 
     await waitFor(() => expect(mocked.sync).toHaveBeenCalledTimes(1))
@@ -106,6 +111,7 @@ describe("SyncModal", () => {
     renderModal()
 
     await screen.findByLabelText(/integração/i)
+    chooseTarget("preview")
     fireEvent.click(screen.getByRole("button", { name: /^sincronizar$/i }))
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Vercel API returned 403: Not authorized")
@@ -124,6 +130,7 @@ describe("SyncModal", () => {
     const { onImport } = renderModal()
 
     fireEvent.click(await screen.findByRole("button", { name: /importar para o criptenv/i }))
+    chooseTarget("preview")
     fireEvent.click(screen.getByRole("button", { name: /^sincronizar$/i }))
 
     await waitFor(() => expect(onImport).toHaveBeenCalledWith([{ key: "NEW_KEY", value: "n" }]))
@@ -131,15 +138,39 @@ describe("SyncModal", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("1 importados, 1 ignorados")
   })
 
-  it("only pushes to production after a confirmation that names both ends", async () => {
-    renderModal({ environmentName: "development", initialIntegrationId: "c1" })
+  it("chooses no Vercel environment by itself", async () => {
+    renderModal({ environmentName: "production" })
+    await screen.findByLabelText(/integração/i)
+
+    expect(screen.getByLabelText(/ambiente na vercel/i)).toHaveValue("")
+    expect(screen.getByRole("button", { name: /^sincronizar$/i })).toBeDisabled()
+  })
+
+  it("only pushes to production after a confirmation that names both ends, and asks again if they change", async () => {
+    renderModal({ environmentName: "development" })
     await screen.findByLabelText(/integração/i)
     const submit = screen.getByRole("button", { name: /^sincronizar$/i })
 
-    expect(screen.getByText("Este envio leva development para production de Worker, o ambiente no ar.")).toBeInTheDocument()
+    chooseTarget("production")
+    expect(screen.getByText("Este envio leva development para production de Vercel, o ambiente no ar.")).toBeInTheDocument()
     expect(submit).toBeDisabled()
     fireEvent.click(screen.getByRole("checkbox", { name: "Confirmo o envio para production." }))
     expect(submit).toBeEnabled()
+
+    // Cloudflare has only its live Worker: another destination, another confirmation.
+    fireEvent.change(screen.getByLabelText(/integração/i), { target: { value: "c1" } })
+    expect(submit).toBeDisabled()
+    expect(screen.getByText(/para production de Worker/)).toBeInTheDocument()
+  })
+
+  it("asks for a confirmation before pulling into the production environment", async () => {
+    renderModal({ environmentName: "production", productionName: "Production" })
+    fireEvent.click(await screen.findByRole("button", { name: /importar para o criptenv/i }))
+    chooseTarget("preview")
+    expect(screen.getByRole("button", { name: /^sincronizar$/i })).toBeDisabled()
+
+    fireEvent.click(screen.getByRole("checkbox", { name: /gravar em Production/ }))
+    expect(screen.getByRole("button", { name: /^sincronizar$/i })).toBeEnabled()
   })
 
   it("does not offer pull for push-only providers", async () => {

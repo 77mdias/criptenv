@@ -37,7 +37,7 @@ describe("buildAttentionItems", () => {
       href: "/projects/p1/secrets?key=API_KEY&env=e1",
       values: { key: "API_KEY", environment: "production", project: "api" },
     })
-    expect(items[1].href).toBe("/integrations")
+    expect(items[1].href).toBe("/integrations?project=p1")
     expect(items[3]).toMatchObject({ href: "/projects/p1/settings", messageKey: "credential_no_expiry" })
     expect(items[4].href).toBe("/projects/p1/members")
   })

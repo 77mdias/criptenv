@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { useTranslations } from "next-intl"
 
+import { ConfirmActionDialog } from "@/components/shared/confirm-action-dialog"
 import { UpgradeLink } from "@/components/shared/upgrade-link"
 import { Checkbox } from "@/components/ui/checkbox"
 import { integrationsApi } from "@/lib/api"
@@ -43,6 +44,8 @@ export function AutoSyncSettings({
   const t = useTranslations("integrations.autoSync")
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  /** Environment waiting for the confirmation to feed the provider's production. */
+  const [toProduction, setToProduction] = useState<Environment | null>(null)
 
   const canAutoSync = features.includes("auto_sync")
   const canRedeploy = features.includes("sync_redeploy")
@@ -95,7 +98,11 @@ export function AutoSyncSettings({
               <select
                 value={current}
                 disabled={saving || (!canAutoSync && !current)}
-                onChange={(event) => bind(environment.id, event.target.value)}
+                onChange={(event) =>
+                  event.target.value === "production"
+                    ? setToProduction(environment)
+                    : bind(environment.id, event.target.value)
+                }
                 className={selectClass}
               >
                 <option value="">{t("none")}</option>
@@ -133,6 +140,18 @@ export function AutoSyncSettings({
           {error}
         </p>
       )}
+
+      <ConfirmActionDialog
+        open={toProduction !== null}
+        title={t("productionTitle", { environment: toProduction?.name ?? "" })}
+        description={t("productionBody", { environment: toProduction?.name ?? "", name: integration.name })}
+        confirmLabel={t("productionConfirm")}
+        onOpenChange={(open) => !open && setToProduction(null)}
+        onConfirm={() => {
+          if (toProduction) bind(toProduction.id, "production")
+          setToProduction(null)
+        }}
+      />
     </div>
   )
 }

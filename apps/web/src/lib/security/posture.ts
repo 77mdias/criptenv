@@ -91,7 +91,16 @@ export function evaluatePosture({ overview, credentials, twoFactorEnabled }: Pos
     crowded.map((p) => ({ label: p.name, href: `/projects/${p.id}/members` }))
   )
 
-  add("failingIntegration", overview.attention.failing_integrations.length, "/integrations")
+  const failing = overview.attention.failing_integrations
+  add(
+    "failingIntegration",
+    failing.length,
+    "/integrations",
+    failing.map((i) => ({
+      label: `${names.get(i.project_id) ?? i.project_id} · ${i.name}`,
+      href: `/integrations?project=${i.project_id}`,
+    }))
+  )
 
   const order: Severity[] = ["high", "medium", "low"]
   findings.sort((a, b) => order.indexOf(a.severity) - order.indexOf(b.severity))

@@ -20,6 +20,13 @@ jest.mock("@/lib/api", () => ({
   environmentsApi: { list: jest.fn() },
 }))
 
+// Most tests arrive with the project already named in the URL.
+const mockSearchParams = jest.fn(() => new URLSearchParams("project=project-1"))
+jest.mock("next/navigation", () => ({
+  ...jest.requireActual("next/navigation"),
+  useSearchParams: () => mockSearchParams(),
+}))
+
 const mockedPlan = jest.mocked(projectsApi.plan)
 const mockedCreate = jest.mocked(integrationsApi.create)
 
@@ -97,6 +104,59 @@ describe("IntegrationsPage plan limit", () => {
 
     expect(await screen.findByText("1 de 1 conexões")).toBeInTheDocument()
     await waitFor(() => expect(mockedPlan).toHaveBeenCalledTimes(2))
+  })
+})
+
+describe("IntegrationsPage explicit choices", () => {
+  beforeEach(() => {
+    jest.mocked(projectsApi.list).mockResolvedValue({
+      projects: [{ id: "project-1", name: "App" }, { id: "project-2", name: "Site" }], total: 2,
+    } as never)
+    jest.mocked(integrationsApi.list).mockReset().mockResolvedValue({ integrations: [], total: 0 } as never)
+    jest.mocked(environmentsApi.list).mockResolvedValue({ environments: [] })
+    mockedCreate.mockReset().mockResolvedValue({} as never)
+    mockedPlan.mockReset().mockRejectedValue(new Error("offline"))
+  })
+
+  it("selects no project for the person", async () => {
+    mockSearchParams.mockReturnValueOnce(new URLSearchParams()).mockReturnValue(new URLSearchParams())
+    try {
+      renderWithIntl(<IntegrationsPage />)
+
+      expect(await screen.findByText("Escolha um projeto")).toBeInTheDocument()
+      expect(screen.getByLabelText("Selecione um projeto")).toHaveValue("")
+      expect(screen.queryByRole("button", { name: /^Conectar/ })).not.toBeInTheDocument()
+      expect(integrationsApi.list).not.toHaveBeenCalled()
+
+      await userEvent.selectOptions(screen.getByLabelText("Selecione um projeto"), "project-2")
+      expect(await screen.findByText("Projeto no CriptEnv: Site")).toBeInTheDocument()
+    } finally {
+      mockSearchParams.mockReturnValue(new URLSearchParams("project=project-1"))
+    }
+  })
+
+  it("starts with every field empty, hides the token and forgets it after saving", async () => {
+    renderWithIntl(<IntegrationsPage />)
+    const token = await screen.findByLabelText("Token de API")
+    for (const label of ["Nome", "Token de API", "ID ou nome do projeto na Vercel"]) {
+      expect(screen.getByLabelText(label)).toHaveValue("")
+    }
+
+    expect(token).toHaveAttribute("type", "password")
+    await userEvent.click(screen.getByRole("button", { name: "Mostrar Token de API" }))
+    expect(token).toHaveAttribute("type", "text")
+
+    await fillAndConnect()
+    await waitFor(() => expect(mockedCreate).toHaveBeenCalled())
+    await waitFor(() => expect(screen.getByLabelText("Token de API")).toHaveValue(""))
+  })
+
+  it("drops a typed token when the project changes", async () => {
+    renderWithIntl(<IntegrationsPage />)
+    await userEvent.type(await screen.findByLabelText("Token de API"), "fake-token")
+    await userEvent.selectOptions(screen.getByLabelText("Selecione um projeto"), "project-2")
+
+    await waitFor(() => expect(screen.getByLabelText("Token de API")).toHaveValue(""))
   })
 })
 

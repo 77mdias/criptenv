@@ -404,7 +404,8 @@ export function SecretsClient({ projectId }: SecretsClientProps) {
         open={state.isProjectUnlocked && canManageSecrets && (syncOpen || Boolean(syncParam))}
         onOpenChange={(open) => (open ? setSyncOpen(true) : closeSync())}
         projectId={projectId}
-        environmentName={state.activeEnv?.name ?? "production"}
+        environmentName={state.activeEnv?.name ?? ""}
+        productionName={productionName}
         // A child sends what it resolves to, inherited values included.
         secrets={state.visibleSecrets}
         // What was just pulled from the provider is not sent straight back to it.
