@@ -200,9 +200,11 @@ async def validate_ci_session(session_token: str, project_id: UUID) -> dict:
 
     async with async_session_factory() as db:
         result = await db.execute(
-            select(CISession).where(
+            select(CISession).join(CIToken, CIToken.id == CISession.ci_token_id).where(
                 CISession.token_hash == token_hash,
-                CISession.project_id == project_id
+                CISession.project_id == project_id,
+                # Revoking the token ends the sessions it opened, not only new logins.
+                CIToken.revoked_at.is_(None),
             )
         )
         ci_session = result.scalar_one_or_none()
