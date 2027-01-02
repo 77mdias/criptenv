@@ -1,5 +1,7 @@
 import { z } from "zod"
 
+import { vaultPasswordProblem } from "@/lib/security/password-strength"
+
 /**
  * Zod messages are baked in at schema-construction time, so any schema whose
  * messages are user-visible cannot live at module scope once the app is
@@ -50,7 +52,12 @@ export const createProjectSchema = (t: ValidatorTranslator) =>
       description: z.string().max(255).optional(),
       vaultPassword: z
         .string()
-        .min(8, t("createDialog.errors.vaultPasswordLength")),
+        .superRefine((value, ctx) => {
+          const problem = vaultPasswordProblem(value)
+          if (!problem) return
+          const message = problem === "short" ? "vaultPasswordLength" : "vaultPasswordCommon"
+          ctx.addIssue({ code: "custom", message: t(`createDialog.errors.${message}`) })
+        }),
       confirmVaultPassword: z.string(),
       acknowledgeLoss: z.boolean().refine((value) => value, {
         message: t("createDialog.errors.acknowledgeLoss"),

@@ -143,7 +143,7 @@
   },
   "vaultPassword": {
     "help": "The vault password encrypts this project's secrets on your device, before they are sent. The server does not know it. It is not your account password.",
-    "requirements": "At least 8 characters. A phrase with several words is stronger and easier to remember.",
+    "requirements": "At least 12 characters, with no common password or sequence. A phrase with several words is stronger and easier to remember.",
     "lossTitle": "This password cannot be recovered",
     "lossBody": "Without it, nobody can open the project's secrets, not even the CriptEnv team. Save it in a password manager before you continue."
   },

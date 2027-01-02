@@ -3,7 +3,7 @@ function inputByLabel(label: string) {
 }
 
 describe("project vault and secrets", () => {
-  const vaultPassword = "VaultPassw0rd!"
+  const vaultPassword = "girafa azul come pastel"
 
   beforeEach(() => {
     cy.resetDb()

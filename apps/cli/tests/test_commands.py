@@ -213,19 +213,28 @@ class TestProjectsCreate:
     def test_uses_vault_password_env_without_prompting(self, runner, created, monkeypatch):
         from criptenv.crypto import verify_project_vault_password
 
-        monkeypatch.setenv("CRIPTENV_VAULT_PASSWORD", "vault-password-123")
+        monkeypatch.setenv("CRIPTENV_VAULT_PASSWORD", "girafa-azul-come-pastel")
         result = runner.invoke(main, ["projects", "create", "demo"])
 
         assert result.exit_code == 0, result.output
         assert "Created project demo (proj_1)" in result.output
-        assert verify_project_vault_password("vault-password-123", created["vault_config"])
+        assert verify_project_vault_password("girafa-azul-come-pastel", created["vault_config"])
 
     def test_rejects_short_env_password(self, runner, created, monkeypatch):
         monkeypatch.setenv("CRIPTENV_VAULT_PASSWORD", "short")
         result = runner.invoke(main, ["projects", "create", "demo"])
 
         assert result.exit_code == 1
-        assert "at least 8 characters" in result.output
+        assert "at least 12 characters" in result.output
+        assert created == {}
+
+    def test_rejects_a_common_env_password(self, runner, created, monkeypatch):
+        monkeypatch.setenv("CRIPTENV_VAULT_PASSWORD", "vault-password-123")
+        result = runner.invoke(main, ["projects", "create", "demo"])
+
+        assert result.exit_code == 1
+        assert "easy to guess" in result.output
+        assert "vault-password-123" not in result.output
         assert created == {}
 
     def test_fails_fast_without_env_or_terminal(self, runner, created, monkeypatch):

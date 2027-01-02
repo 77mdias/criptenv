@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Web e CLI: senha do cofre com 12 caracteres e sem senha comum — 2027-01-02
+
+- **Projeto novo e troca de senha** exigem 12 caracteres e recusam senhas feitas de palavras comuns, anos, repetições ou sequências (`VaultPassw0rd!`, `iloveyou2026`). Uma frase comum com várias palavras passa.
+- **Projetos existentes não mudam:** a senha atual continua abrindo, seja qual for. A regra só entra quando a senha for trocada.
+- **Mesma regra no dashboard e na CLI**, com a mesma lista e os mesmos casos de teste. O servidor não participa: ele nunca vê a senha. Uma CLI antiga ainda aceita 8 caracteres.
+- **A tela de troca de senha** avisa que as versões anteriores dos segredos são apagadas.
+
 ### API e web: últimas 10 versões de cada segredo, cifradas — 2027-01-02
 
 - **O servidor guarda os 10 últimos valores** de cada segredo, com a mesma criptografia dos atuais, e continua sem poder lê-los. Vale para salvar, importar, rotacionar, CLI e CI, a partir desta versão.

@@ -6,10 +6,11 @@
     "saveError": "Erro ao salvar",
     "deleteError": "Erro ao deletar",
     "rekey": {
-      "minLength": "A nova senha do cofre deve ter pelo menos 8 caracteres.",
+      "minLength": "A nova senha do cofre deve ter pelo menos 12 caracteres.",
       "mismatch": "As novas senhas do cofre não conferem.",
       "noKdfSalt": "Sua sessão não tem kdf_salt para migrar este cofre legado.",
-      "error": "Erro ao trocar senha do cofre"
+      "error": "Erro ao trocar senha do cofre",
+      "common": "É fácil de adivinhar: usa palavras comuns, repetições ou sequências. Junte mais palavras."
     },
     "restricted": {
       "title": "Configurações restritas",
@@ -30,7 +31,8 @@
       "newPassword": "Nova senha do cofre",
       "confirmPassword": "Confirmar nova senha do cofre",
       "rekey": "Trocar senha do cofre",
-      "migrate": "Migrar cofre legado"
+      "migrate": "Migrar cofre legado",
+      "historyWarning": "Trocar a senha apaga as versões anteriores dos segredos deste projeto. Os valores atuais continuam."
     },
     "danger": {
       "title": "Zona de perigo",

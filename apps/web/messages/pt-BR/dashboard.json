@@ -298,9 +298,10 @@
     "errors": {
       "nameLength": "Nome deve ter 3-50 caracteres",
       "nameCharset": "Apenas letras, números e hífens",
-      "vaultPasswordLength": "Senha do cofre deve ter pelo menos 8 caracteres",
+      "vaultPasswordLength": "Senha do cofre deve ter pelo menos 12 caracteres",
       "vaultPasswordMismatch": "Senhas do cofre não conferem",
-      "acknowledgeLoss": "Confirme que guardou a senha do cofre para criar o projeto."
+      "acknowledgeLoss": "Confirme que guardou a senha do cofre para criar o projeto.",
+      "vaultPasswordCommon": "É fácil de adivinhar: usa palavras comuns, repetições ou sequências. Junte mais palavras."
     },
     "requiredNote": "Campos com * são obrigatórios.",
     "acknowledgeLoss": "Guardei a senha do cofre e sei que, sem ela, os segredos deste projeto ficam inacessíveis."

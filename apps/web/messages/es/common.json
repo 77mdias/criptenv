@@ -143,7 +143,7 @@
   },
   "vaultPassword": {
     "help": "La contraseña de la bóveda cifra los secretos de este proyecto en tu dispositivo, antes del envío. El servidor no la conoce. Es distinta de la contraseña de tu cuenta.",
-    "requirements": "Mínimo de 8 caracteres. Una frase con varias palabras es más fuerte y más fácil de recordar.",
+    "requirements": "Mínimo de 12 caracteres, sin contraseñas comunes ni secuencias. Una frase con varias palabras es más fuerte y más fácil de recordar.",
     "lossTitle": "Esta contraseña no se puede recuperar",
     "lossBody": "Sin ella, nadie puede abrir los secretos del proyecto, ni siquiera el equipo de CriptEnv. Guárdala en un gestor de contraseñas antes de continuar."
   },

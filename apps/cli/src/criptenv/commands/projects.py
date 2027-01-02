@@ -8,6 +8,7 @@ import getpass
 from criptenv.context import cli_context, prompt_secret, run_async
 from criptenv.crypto import build_project_vault_config, derive_project_env_key
 from criptenv.crypto.core import encrypt as crypto_encrypt, decrypt as crypto_decrypt
+from criptenv.crypto.password_policy import vault_password_problem
 from criptenv.crypto.utils import to_base64, from_base64
 from criptenv.remote_vault import (
     compute_remote_blob_checksum,
@@ -32,8 +33,8 @@ def projects_create(name: str, slug: str | None, description: str | None):
     """
     env_password = os.getenv("CRIPTENV_VAULT_PASSWORD")
     password = env_password or prompt_secret("Vault password: ", "CRIPTENV_VAULT_PASSWORD")
-    if len(password) < 8:
-        click.echo("Error: Vault password must be at least 8 characters", err=True)
+    if problem := vault_password_problem(password):
+        click.echo(f"Error: {problem}", err=True)
         raise SystemExit(1)
 
     if not env_password:
@@ -176,7 +177,8 @@ def projects_delete(project_id: str, force: bool):
 def projects_rekey(project_id: str, force: bool):
     """Rotate the vault encryption key for a project.
 
-    This re-encrypts all secrets with a new key. Requires vault password.
+    This re-encrypts all secrets with a new key and deletes the previous versions the
+    server keeps (the new password could not open them). Requires vault password.
 
     \b
     Examples:
@@ -184,14 +186,16 @@ def projects_rekey(project_id: str, force: bool):
         criptenv projects rekey <project-id> --force
     """
     if not force:
-        if not click.confirm(f"Rekey project {project_id}? This will re-encrypt all secrets."):
+        if not click.confirm(
+            f"Rekey project {project_id}? This will re-encrypt all secrets and delete their previous versions."
+        ):
             click.echo("Aborted.")
             return
 
     current_password = getpass.getpass("Current vault password: ")
     new_password = getpass.getpass("New vault password: ")
-    if len(new_password) < 8:
-        click.echo("Error: New vault password must be at least 8 characters", err=True)
+    if problem := vault_password_problem(new_password):
+        click.echo(f"Error: {problem}", err=True)
         raise SystemExit(1)
 
     confirm = getpass.getpass("Confirm new vault password: ")

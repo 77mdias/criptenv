@@ -6,10 +6,11 @@
     "saveError": "Failed to save",
     "deleteError": "Failed to delete",
     "rekey": {
-      "minLength": "The new vault password must be at least 8 characters long.",
+      "minLength": "The new vault password must have at least 12 characters.",
       "mismatch": "The new vault passwords do not match.",
       "noKdfSalt": "Your session has no kdf_salt to migrate this legacy vault.",
-      "error": "Failed to change vault password"
+      "error": "Failed to change vault password",
+      "common": "It is easy to guess: it uses common words, repeats or sequences. Add more words."
     },
     "restricted": {
       "title": "Restricted settings",
@@ -30,7 +31,8 @@
       "newPassword": "New vault password",
       "confirmPassword": "Confirm new vault password",
       "rekey": "Change vault password",
-      "migrate": "Migrate legacy vault"
+      "migrate": "Migrate legacy vault",
+      "historyWarning": "Changing the password deletes the previous versions of this project's secrets. Current values stay."
     },
     "danger": {
       "title": "Danger zone",

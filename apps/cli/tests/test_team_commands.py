@@ -436,9 +436,9 @@ class TestProjectExtraCommands:
         from criptenv.crypto.core import encrypt
         from criptenv.crypto.utils import to_base64
 
-        # Setup passwords
+        # The current password is one a new vault could not have: changing away from it must work.
         current_pwd = "current_password_123"
-        new_pwd = "new_password_1234"
+        new_pwd = "girafa-azul-come-pastel"
         mock_getpass.side_effect = [current_pwd, new_pwd, new_pwd]
 
         # Build a real vault config for the current password so verification passes

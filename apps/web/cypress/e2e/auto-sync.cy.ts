@@ -3,7 +3,7 @@ function fieldByLabel(label: string) {
 }
 
 describe("automatic sync to hosting (Max)", () => {
-  const vaultPassword = "VaultPassw0rd!"
+  const vaultPassword = "girafa azul come pastel"
   const connection = { provider: "vercel", name: "Site", config: { api_token: "vercel-token-e2e", project_id: "prj_e2e" } }
 
   beforeEach(() => {

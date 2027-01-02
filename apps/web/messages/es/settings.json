@@ -6,10 +6,11 @@
     "saveError": "Error al guardar",
     "deleteError": "Error al eliminar",
     "rekey": {
-      "minLength": "La nueva contraseña de la bóveda debe tener al menos 8 caracteres.",
+      "minLength": "La nueva contraseña de la bóveda debe tener al menos 12 caracteres.",
       "mismatch": "Las nuevas contraseñas de la bóveda no coinciden.",
       "noKdfSalt": "Tu sesión no tiene kdf_salt para migrar esta bóveda heredada.",
-      "error": "Error al cambiar la contraseña de la bóveda"
+      "error": "Error al cambiar la contraseña de la bóveda",
+      "common": "Es fácil de adivinar: usa palabras comunes, repeticiones o secuencias. Añade más palabras."
     },
     "restricted": {
       "title": "Configuración restringida",
@@ -30,7 +31,8 @@
       "newPassword": "Nueva contraseña de la bóveda",
       "confirmPassword": "Confirmar nueva contraseña de la bóveda",
       "rekey": "Cambiar contraseña de la bóveda",
-      "migrate": "Migrar bóveda heredada"
+      "migrate": "Migrar bóveda heredada",
+      "historyWarning": "Cambiar la contraseña borra las versiones anteriores de los secretos de este proyecto. Los valores actuales se mantienen."
     },
     "danger": {
       "title": "Zona de peligro",
