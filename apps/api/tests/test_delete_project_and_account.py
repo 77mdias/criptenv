@@ -6,6 +6,7 @@ broke unnoticed. With CRIPTENV_RUN_DB_INTEGRATION=1 (CI's e2e job) the same test
 import asyncio
 import os
 from datetime import datetime, timedelta, timezone
+from hashlib import sha256
 from urllib.parse import urlparse
 from uuid import uuid4
 
@@ -29,7 +30,7 @@ from app.models.member import CISession, CIToken, ProjectInvite, ProjectMember
 from app.models.notification import Notification
 from app.models.project import Project
 from app.models.secret_expiration import SecretExpiration, SecretRotation
-from app.models.user import User
+from app.models.user import Session, User
 from app.models.vault import SecretVersion, VaultBlob
 from app.services import auth_service
 from app.services.avatar_service import AvatarService
@@ -262,6 +263,12 @@ async def test_with_2fa_on_deleting_asks_for_the_code(client, world, factory, ta
     await _leave(factory, world.shared, world.bia)
     url = "/api/auth/me" if target == "account" else f"/api/v1/projects/{world.solo.id}"
 
+    # Not even a CLI session is let through, as it is when pushing secrets.
+    token = "cli-session-" + "x" * 40
+    async with factory() as db:
+        db.add(Session(id=uuid4(), user_id=ana_id, token=sha256(token.encode()).hexdigest(), client="cli", expires_at=SOON, last_accessed_at=NOW))
+        await db.commit()
+    client.headers["Authorization"] = f"Bearer {token}"
     refused = await client.delete(url)
     wrong = await client.delete(url, headers={TWO_FACTOR_HEADER: "abcdef"})
     assert [(r.status_code, r.json()["detail"]["code"]) for r in (refused, wrong)] == [

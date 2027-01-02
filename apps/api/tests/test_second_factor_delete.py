@@ -13,6 +13,7 @@ from uuid import uuid4
 import pyotp
 import pytest
 import pytest_asyncio
+from fastapi import Depends
 from sqlalchemy import func, select
 
 pytest.importorskip("aiosqlite")
@@ -21,7 +22,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from main import app  # noqa: E402
 
-from app.middleware.auth import get_current_web_user  # noqa: E402
+from app.database import get_db  # noqa: E402
+from app.middleware.auth import get_current_user, get_current_web_user  # noqa: E402
 from app.middleware.second_factor import MAX_ATTEMPTS, TWO_FACTOR_HEADER  # noqa: E402
 from app.models.environment import Environment  # noqa: E402
 from app.models.member import ProjectMember  # noqa: E402
@@ -60,6 +62,48 @@ def _wrong_code() -> dict[str, str]:
 
 def _refusal(response) -> str:
     return response.json()["detail"]["code"]
+
+
+# ─── Replacing the second factor itself ─────────────────────────────────────
+
+
+@pytest.mark.asyncio
+async def test_replacing_2fa_asks_for_the_current_code(client, factory):
+    """Otherwise a stolen session gets backup codes of its own, and passes every check in this file."""
+    user = _user(two_factor=True)
+    before = (user.two_factor_secret, list(user.two_factor_backup_codes))
+    async with factory() as db:
+        db.add(user)
+        await db.commit()
+
+    async def stored():
+        async with factory() as db:
+            row = await db.get(User, user.id)
+            return row.two_factor_secret, list(row.two_factor_backup_codes)
+
+    # As in production, where the user comes from the request's own database session.
+    async def signed_in(db=Depends(get_db)):
+        return await db.get(User, user.id)
+
+    app.dependency_overrides[get_current_user] = signed_in
+    refused = await client.post("/api/auth/2fa/setup")
+    wrong = await client.post("/api/auth/2fa/setup", headers=_wrong_code())
+    assert [(r.status_code, _refusal(r)) for r in (refused, wrong)] == [
+        (403, "TWO_FACTOR_REQUIRED"), (403, "TWO_FACTOR_INVALID")]
+    assert await stored() == before
+
+    assert (await client.post("/api/auth/2fa/setup", headers=_code())).status_code == 200
+    assert await stored() != before
+
+
+@pytest.mark.asyncio
+async def test_turning_2fa_on_for_the_first_time_asks_for_nothing(client, factory):
+    user = _user(two_factor=False)
+    async with factory() as db:
+        db.add(user)
+        await db.commit()
+    app.dependency_overrides[get_current_user] = lambda: user
+    assert (await client.post("/api/auth/2fa/setup")).status_code == 200
 
 
 # ─── Personal vault: deleting an item ───────────────────────────────────────
