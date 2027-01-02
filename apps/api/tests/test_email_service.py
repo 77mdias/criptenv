@@ -22,6 +22,7 @@ def test_cta_button_uses_mobile_safe_centered_table_markup():
 @pytest.mark.parametrize("send", [
     lambda mail: mail.send_project_invite("bia@example.com", "https://criptenv.dev/invites/accept?token=t", TYPED, "admin", TYPED),
     lambda mail: mail.send_project_invite("bia@example.com", "https://criptenv.dev/invites/accept?token=t", "www.evil.example", "admin", ""),
+    lambda mail: mail.send_project_transferred("bia@example.com", project_name=TYPED, new_owner=TYPED, previous_owner=TYPED),
     lambda mail: mail.send_welcome("bia@example.com", TYPED),
     lambda mail: mail.send_contribution_thank_you("bia@example.com", Decimal("10"), TYPED),
 ])
