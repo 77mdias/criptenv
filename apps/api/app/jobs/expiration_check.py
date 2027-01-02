@@ -2,6 +2,7 @@
 
 import logging
 from typing import List, Optional
+from urllib.parse import quote
 from uuid import UUID
 
 from sqlalchemy import select
@@ -11,6 +12,7 @@ from app.config import settings as app_settings
 from app.models.alert_delivery import AlertDelivery
 from app.models.environment import Environment
 from app.models.project import Project
+from app.models.secret_expiration import SecretExpiration
 from app.services.alert_delivery_service import AlertDeliveryService
 from app.services.alert_payload import build_alert_payload
 from app.services.alert_settings_service import AlertSettingsService
@@ -40,12 +42,19 @@ class ExpirationChecker:
     async def check_expirations(self) -> List[DeliveryResult]:
         results: list[DeliveryResult] = []
         try:
-            for expiration in await self.rotation_service.list_pending_rotations():
+            pending = await self.rotation_service.list_pending_rotations()
+            for expiration in pending:
+                # Out of the session: the rollback of one that fails would expire the ones after it.
+                self.db.expunge(expiration)
+            for expiration in pending:
                 try:
                     result = await self._process_expiration(expiration)
                 except Exception as exc:
                     await self.db.rollback()
-                    logger.error("Expiration unit failed: %s", sanitize_delivery_error(exc))
+                    logger.error(
+                        "Expiration unit of project %s failed: %s (%s)",
+                        expiration.project_id, sanitize_delivery_error(exc), type(exc).__name__,
+                    )
                     result = DeliveryResult(False, 0, sanitize_delivery_error(exc))
                 else:
                     try:
@@ -70,7 +79,17 @@ class ExpirationChecker:
         environment = result.scalar_one_or_none()
         return environment.name if environment else None
 
+    async def _still_due(self, expiration) -> bool:
+        """The list was read at the start, and the ones before this may have taken a while: the date may have
+        changed since. Locked until the deliveries are recorded, so it does not change in between either."""
+        current = await self.db.scalar(
+            select(SecretExpiration).where(SecretExpiration.id == expiration.id).with_for_update()
+        )
+        return current is not None and current.rotated_at is None and current.expires_at == expiration.expires_at
+
     async def _process_expiration(self, expiration) -> Optional[DeliveryResult]:
+        if not await self._still_due(expiration):
+            return None
         project = await self._get_project(expiration.project_id)
         if project is None:
             return None
@@ -102,9 +121,10 @@ class ExpirationChecker:
             expires_at=expiration.expires_at,
             notify_days_before=expiration.notify_days_before,
             days_until_expiration=expiration.days_until_expiration,
+            # After the #, like every link to a secret: the browser does not send its name with the page.
             action_url=(
-                f"{app_settings.FRONTEND_URL.rstrip('/')}/projects/"
-                f"{expiration.project_id}/secrets/{expiration.secret_key}"
+                f"{app_settings.FRONTEND_URL.rstrip('/')}/projects/{expiration.project_id}/secrets"
+                f"?env={expiration.environment_id}#key={quote(expiration.secret_key, safe='')}"
             ),
         )
 

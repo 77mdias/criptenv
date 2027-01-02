@@ -426,6 +426,10 @@ returned in a project response, audit metadata, log or browser payload. Save and
 delivery time both validate the URL and reject unsafe/private targets outside
 development/tests.
 
+Alerts go out once per deadline: one when the secret enters its lead time and one when it expires. Setting a new
+date, also after a rotation, starts over. A secret that was deleted, or whose environment or project is archived,
+is not announced. The job runs when the scheduler starts and then every `SCHEDULER_INTERVAL_HOURS` (24 by default).
+
 The channels are independent. In-app alerts go to the project owner and accepted
 owner/admin members. Email additionally requires `email_verified=true`; developers and
 viewers are excluded. Webhooks use the saved URL and the existing pinned, no-redirect

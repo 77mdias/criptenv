@@ -1,12 +1,14 @@
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 from uuid import UUID
+import logging
 import secrets
 
-from sqlalchemy import select, update
+from sqlalchemy import or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import settings
 from app.models.alert_delivery import AlertDelivery
 from app.models.notification import Notification
 from app.models.member import ProjectMember
@@ -18,9 +20,14 @@ from app.services.webhook_service import DeliveryResult, WebhookService
 from app.services.webhook_service import sanitize_delivery_error
 
 
+logger = logging.getLogger(__name__)
+
+
 class AlertDeliveryService:
     MAX_ATTEMPTS = 3
     LEASE = timedelta(minutes=15)
+    # Tries on different days: the job also runs at every start, and a day of deploys would spend all three.
+    RETRY_AFTER = timedelta(hours=20)
 
     def __init__(
         self,
@@ -35,30 +42,16 @@ class AlertDeliveryService:
 
     async def resolve_recipients(self, project_id: UUID, *, email: bool = False) -> list[User]:
         """Resolve the owner plus accepted owner/admin members, once per user."""
-        owner_query = (
-            select(User)
-            .join(Project, Project.owner_id == User.id)
-            .where(Project.id == project_id)
+        owner = select(Project.owner_id).where(Project.id == project_id)
+        managers = select(ProjectMember.user_id).where(
+            ProjectMember.project_id == project_id,
+            ProjectMember.accepted_at.is_not(None),
+            ProjectMember.role.in_(["owner", "admin"]),
         )
-        member_query = (
-            select(User)
-            .join(ProjectMember, ProjectMember.user_id == User.id)
-            .where(
-                ProjectMember.project_id == project_id,
-                ProjectMember.accepted_at.is_not(None),
-                ProjectMember.role.in_(["owner", "admin"]),
-            )
-        )
+        query = select(User).where(or_(User.id.in_(owner), User.id.in_(managers)))
         if email:
-            owner_query = owner_query.where(User.email_verified.is_(True))
-            member_query = member_query.where(User.email_verified.is_(True))
-        query = owner_query.union(member_query)
-        result = await self.db.execute(query)
-        users = list(result.scalars().all())
-        deduped: dict[UUID, User] = {}
-        for user in users:
-            deduped.setdefault(user.id, user)
-        return list(deduped.values())
+            query = query.where(User.email_verified.is_(True))
+        return list((await self.db.execute(query)).scalars().all())
 
     async def deliver_channels(
         self,
@@ -77,9 +70,12 @@ class AlertDeliveryService:
 
         async def attempt(channel_call):
             try:
-                return await channel_call()
+                result = await channel_call()
             except Exception as exc:
-                return DeliveryResult(False, 1, sanitize_delivery_error(exc))
+                result = DeliveryResult(False, 1, sanitize_delivery_error(exc))
+            if not result.success and result.error != "delivery_not_claimed":  # sent before, or not due yet
+                logger.warning("Alert %s of project %s was not delivered: %s", expiration_id, project_id, result.error)
+            return result
 
         if materialized_deliveries is not None:
             recipient_users = recipient_users or {}
@@ -143,15 +139,20 @@ class AlertDeliveryService:
         recipient_id = user.id
         await self.db.commit()
         try:
-            notification = await self.deliver_in_app(
-                claim_id,
-                claim_token,
-                recipient_id,
-                "Secret expiration alert",
-                f"{payload.get('secret_key', 'A secret')} is approaching expiration.",
-                action_url=payload.get("action_url"),
-                meta={key: payload[key] for key in ("project_id", "environment_id", "secret_key", "expires_at") if key in payload},
-            )
+            # A savepoint: after a database error the transaction still works, to record it and go on.
+            async with self.db.begin_nested():
+                notification = await self.deliver_in_app(
+                    claim_id,
+                    claim_token,
+                    recipient_id,
+                    # The dashboard writes its own text, in the reader's language, from `type` and `meta`.
+                    "Secret expiration alert",
+                    f"{payload.get('secret_key', 'A secret')} {'has expired' if event == 'secret.expired' else 'is about to expire'}.",
+                    action_url=(payload.get("action_url") or "").removeprefix(settings.FRONTEND_URL.rstrip("/"))[:512] or None,
+                    meta={"event": event, **{key: payload[key] for key in (
+                        "project_id", "project_name", "environment_id", "environment_name", "secret_key", "expires_at",
+                    ) if key in payload}},
+                )
             await self.db.commit()
             return DeliveryResult(notification is not None, 1, None if notification else "delivery_not_finalized")
         except Exception as exc:
@@ -384,7 +385,7 @@ class AlertDeliveryService:
             .values(
                 status="failed",
                 last_error=safe_error,
-                retry_after=retry_after or now + timedelta(minutes=5),
+                retry_after=retry_after or now + self.RETRY_AFTER,
                 locked_until=None,
                 updated_at=now,
             )

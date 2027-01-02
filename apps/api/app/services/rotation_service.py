@@ -12,9 +12,10 @@ from datetime import datetime, timezone, timedelta
 from typing import Optional, List, Tuple
 from uuid import UUID
 
-from sqlalchemy import select, and_, or_, update
+from sqlalchemy import delete, select, and_, or_, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.alert_delivery import AlertDelivery
 from app.models.secret_expiration import SecretExpiration, SecretRotation
 from app.models.vault import VaultBlob
 from app.models.project import Project
@@ -103,6 +104,12 @@ class RotationService:
         )
         return result.scalar_one_or_none()
     
+    async def secret_exists(self, environment_id: UUID, secret_key: str) -> bool:
+        """Whether the environment itself holds it; an inherited one belongs to the environment above."""
+        return await self.db.scalar(
+            select(VaultBlob.id).where(VaultBlob.environment_id == environment_id, VaultBlob.key_id == secret_key)
+        ) is not None
+
     async def update_expiration(
         self,
         project_id: UUID,
@@ -116,6 +123,11 @@ class RotationService:
             return None
         
         if payload.expires_at is not None:
+            if expiration.rotated_at or payload.expires_at != expiration.expires_at:
+                # A new deadline. Alerts go out once per deadline, and not at all for a rotated secret:
+                # without this, the second date of a secret would never be announced.
+                expiration.rotated_at = expiration.last_notified_at = None
+                await self.db.execute(delete(AlertDelivery).where(AlertDelivery.expiration_id == expiration.id))
             expiration.expires_at = payload.expires_at
         if payload.rotation_policy is not None:
             expiration.rotation_policy = payload.rotation_policy
@@ -174,10 +186,16 @@ class RotationService:
         # Fetch the bounded range allowed by the schema, then apply each record's
         # policy and lead time without consulting legacy notification metadata.
         result = await self.db.execute(
-            select(SecretExpiration).where(
+            select(SecretExpiration)
+            .join(Environment, Environment.id == SecretExpiration.environment_id)
+            .join(Project, Project.id == SecretExpiration.project_id)
+            .where(
                 and_(
                     SecretExpiration.rotated_at.is_(None),
                     SecretExpiration.expires_at <= now + timedelta(days=365),
+                    SecretExpiration.of_existing_secret(),
+                    Environment.archived.is_not(True),
+                    Project.archived.is_not(True),
                 )
             )
         )

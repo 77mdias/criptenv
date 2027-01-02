@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from uuid import uuid4
 from typing import Optional
 
-from sqlalchemy import Column, String, Integer, DateTime, ForeignKey, Index, func
+from sqlalchemy import Column, String, Integer, DateTime, ForeignKey, Index, exists, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 
@@ -52,6 +52,13 @@ class SecretExpiration(Base):
     project = relationship("Project")
     environment = relationship("Environment")
     
+    @classmethod
+    def of_existing_secret(cls):
+        """SQL condition: the secret is still there. Deleting one leaves its expiration behind."""
+        from app.models.vault import VaultBlob
+
+        return exists().where(VaultBlob.environment_id == cls.environment_id, VaultBlob.key_id == cls.secret_key)
+
     def __repr__(self) -> str:
         return f"<SecretExpiration(key={self.secret_key}, expires={self.expires_at})>"
     

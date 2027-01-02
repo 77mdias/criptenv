@@ -117,4 +117,27 @@ describe("NotificationBell", () => {
     expect(screen.getByText("Owner invited you to join project 'Core API' as developer.")).toBeInTheDocument()
     expect(screen.queryByText(/convidou/)).toBeNull()
   })
+
+  it.each([
+    ["secret.expiring", "API_KEY vence em 05/01/2027"],
+    ["secret.expired", "API_KEY venceu em 05/01/2027"],
+  ])("says in the reader's language that a secret is due (%s), and opens it", async (event, title) => {
+    const push = jest.fn()
+    mockedUseRouter.mockReturnValue({ push } as unknown as ReturnType<typeof useRouter>)
+    mockedListNotifications.mockResolvedValue({
+      notifications: [{
+        ...inviteNotification, type: "secret_expiration", title: "Secret expiration alert", message: "API_KEY is about to expire.",
+        action_url: "/projects/p1/secrets?env=e1#key=API_KEY",
+        meta: { event, secret_key: "API_KEY", expires_at: "2027-01-05T15:00:00Z", project_name: "loja", environment_name: "production" },
+      }],
+      total: 1, unread_count: 1,
+    } as never)
+    renderWithIntl(<NotificationBell />)
+    await userEvent.click(screen.getByRole("button", { name: /notificações/i }))
+
+    expect(await screen.findByText(title)).toBeInTheDocument()
+    expect(screen.queryByText("Secret expiration alert")).not.toBeInTheDocument()
+    await userEvent.click(screen.getByText("loja, ambiente production. Rotacione o segredo e defina uma nova data."))
+    expect(push).toHaveBeenCalledWith("/projects/p1/secrets?env=e1#key=API_KEY")
+  })
 })

@@ -143,7 +143,8 @@ export function SecretDetailSheet({
             ) : (
               <span className="text-sm text-[var(--text-tertiary)]">{t("noExpiration")}</span>
             )}
-            {canManageSecrets && (
+            {/* Of an inherited value, the deadline belongs to the environment that holds it. */}
+            {canManageSecrets && !secret?.inheritedFrom && (
               <Button variant="ghost" size="sm" onClick={() => onSetExpiration(expirationTarget)}>
                 <Clock className="h-3.5 w-3.5" />
                 {tRow("setExpiration")}

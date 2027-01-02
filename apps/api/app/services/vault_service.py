@@ -2,11 +2,12 @@ import hashlib
 from typing import Optional
 from uuid import UUID
 
-from sqlalchemy import select, func, update
+from sqlalchemy import delete, select, func, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.vault import VaultBlob
 from app.models.environment import Environment
+from app.models.secret_expiration import SecretExpiration
 from app.services import secret_versions
 from app.services.environment_inheritance import is_gone
 from app.strategies.exceptions import VaultConflict
@@ -125,6 +126,16 @@ class VaultService:
             environment_id=environment_id,
             blobs=blobs,
             version=new_version
+        )
+
+        # Deleted means gone, its deadline too: one created later with the same name would inherit it.
+        await self.db.execute(
+            delete(SecretExpiration)
+            .where(
+                SecretExpiration.environment_id == environment_id,
+                SecretExpiration.secret_key.not_in([blob["key_id"] for blob in blobs]),
+            )
+            .execution_options(synchronize_session=False)
         )
 
         environment.secrets_version = new_version

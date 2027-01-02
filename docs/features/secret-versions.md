@@ -9,7 +9,7 @@ atual. Ele não consegue lê-los.
 - Só o que mudou. Um cliente que não alterou um valor devolve o texto cifrado como recebeu, e o servidor vê que
   ele é o mesmo. **A CLI até a 0.3.0 recifra tudo o que está no arquivo** em `ci deploy`, `import` e `set`: dez
   deploys iguais enchem o histórico com o mesmo valor e empurram para fora o anterior de verdade. O servidor não
-  tem como perceber. A partir da versão seguinte, só o que mudou conta.
+  tem como perceber. A partir da 0.4.0, só o que mudou conta.
 
 O número é a versão que aquele valor tinha. Salvar dá a todos os segredos do ambiente a versão do cofre;
 rotacionar soma um só ao segredo rotacionado, que então pode ficar com um número menor que o do topo da tela.

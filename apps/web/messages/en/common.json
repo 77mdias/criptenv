@@ -78,6 +78,11 @@
     "loading": "Loading...",
     "empty": "No notifications yet",
     "justNow": "just now",
+    "expiration": {
+      "expiring": "{key} expires on {date}",
+      "expired": "{key} expired on {date}",
+      "message": "{project}, {environment} environment. Rotate the secret and set a new date."
+    },
     "invite": {
       "title": "Invitation to {project}",
       "message": "{actor} invited you to join project ''{project}'' as {role}.",
