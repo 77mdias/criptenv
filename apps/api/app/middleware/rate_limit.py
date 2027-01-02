@@ -51,6 +51,8 @@ AUTH_RATE_LIMIT_PATHS = (
     "/api/auth/2fa/challenge/verify",
     "/api/auth/2fa/disable",
     "/api/auth/2fa/setup",
+    # Changing the e-mail checks the password.
+    "/api/auth/me",
     "/api/auth/cli/initiate",
     "/api/auth/cli/token",
     "/api/auth/invites/accept",

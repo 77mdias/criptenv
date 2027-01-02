@@ -31,7 +31,9 @@
     "sessionRevokeError": "Error al cerrar la sesión",
     "sessionsRevoked": "{count} sesión(es) cerrada(s). Las demás conexiones se desconectarán.",
     "noOtherSessions": "No hay otras sesiones activas para cerrar.",
-    "sessionsRevokeError": "Error al cerrar las sesiones"
+    "sessionsRevokeError": "Error al cerrar las sesiones",
+    "passwordLinkSent": "Enviamos el enlace a tu correo actual.",
+    "passwordLinkError": "No se pudo enviar el enlace. Inténtalo de nuevo."
   },
   "profile": {
     "name": "Nombre",
@@ -47,7 +49,10 @@
     "publicInfo": "Tu información pública",
     "verifyEmailTitle": "Verifica tu correo para desbloquear todas las funciones",
     "twoFAActiveTitle": "2FA activo en esta cuenta",
-    "twoFAActive": "2FA activo"
+    "twoFAActive": "2FA activo",
+    "emailNeedsPassword": "Para cambiar el correo, confirma tu contraseña.",
+    "emailNeedsPasswordFirst": "Tu cuenta aún no tiene contraseña. Para cambiar el correo, crea una antes: el enlace va a tu correo actual.",
+    "sendPasswordLink": "Enviar el enlace para crear la contraseña"
   },
   "security": {
     "title": "Seguridad",

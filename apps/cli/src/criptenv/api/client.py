@@ -185,14 +185,16 @@ class CriptEnvClient:
         return resp.json()
 
     async def update_profile(
-        self, name: str | None = None, email: str | None = None, two_factor_code: str | None = None
+        self, name: str | None = None, email: str | None = None, password: str | None = None,
+        two_factor_code: str | None = None,
     ) -> dict[str, Any]:
-        """PATCH /api/auth/me"""
+        """PATCH /api/auth/me. Changing the e-mail needs the password."""
         payload: dict[str, Any] = {}
         if name is not None:
             payload["name"] = name
         if email is not None:
             payload["email"] = email
+            payload["password"] = password
         resp = await self._request("PATCH", "/api/auth/me", json=payload, two_factor_code=two_factor_code)
         return resp.json()
 

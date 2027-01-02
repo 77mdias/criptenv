@@ -451,7 +451,18 @@ async def update_profile(
     new_email = data.email if data.email and data.email != str(current_user.email) else None
     old_email = str(current_user.email)
     if new_email:
-        # Whoever holds the address can reset the password, and with the password turn 2FA off.
+        # Whoever holds the address can reset the password: a session alone must not be enough to change it.
+        # 2FA does not stand in for the password, since without one the session turns 2FA on by itself.
+        if not current_user.password_hash:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={
+                    "code": "PASSWORD_NOT_SET",
+                    "message": "This account has no password. Create one first with \"Forgot password\": "
+                               "the link goes to your current e-mail.",
+                },
+            )
+        _require_password(auth_service, current_user, data.password)
         await require_second_factor(request, current_user, db)
 
     try:

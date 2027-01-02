@@ -111,6 +111,7 @@ class ChangePasswordRequest(BaseModel):
 class UpdateProfileRequest(BaseModel):
     name: Optional[str] = Field(None, min_length=1, max_length=255)
     email: Optional[EmailStr] = None
+    password: Optional[str] = Field(None, description="Required to change the e-mail")
 
 
 class TwoFactorSetupResponse(BaseModel):

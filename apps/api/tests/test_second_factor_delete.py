@@ -123,16 +123,37 @@ async def signed_in(client, factory, monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_changing_the_email_asks_for_the_code(client, signed_in):
-    """The address resets the password, and the password turns 2FA off."""
-    user, stored = await signed_in(two_factor=True)
+@pytest.mark.parametrize("two_factor", [True, False])
+async def test_changing_the_email_asks_for_the_password_and_the_code(client, factory, signed_in, two_factor):
+    """The address resets the password: without this, a stolen session takes the account over."""
+    user, stored = await signed_in(two_factor=two_factor)
+    async with factory() as db:
+        (await db.get(User, user.id)).password_hash = AuthService(db).hash_password("a-long-password")
+        await db.commit()
     change = {"name": "Ana", "email": "mallory@example.com"}
-    refused = await client.patch("/api/auth/me", json=change)
-    assert (refused.status_code, _refusal(refused)) == (403, "TWO_FACTOR_REQUIRED")
-    assert (await stored()).email == user.email
+    right = {**change, "password": "a-long-password"}
 
-    assert (await client.patch("/api/auth/me", json=change, headers=_code())).status_code == 200
+    refused = [await client.patch("/api/auth/me", json=body, headers=_code() if two_factor else {})
+               for body in (change, {**change, "password": "another-password"})]
+    assert [(r.status_code, _refusal(r)) for r in refused] == [(403, "PASSWORD_INCORRECT")] * 2
+    if two_factor:
+        no_code = await client.patch("/api/auth/me", json=right)
+        assert (no_code.status_code, _refusal(no_code)) == (403, "TWO_FACTOR_REQUIRED")
+    assert ((await stored()).email, (await stored()).name) == (user.email, user.name)
+
+    assert (await client.patch("/api/auth/me", json=right, headers=_code() if two_factor else {})).status_code == 200
     assert ((await stored()).email, (await stored()).email_verified) == ("mallory@example.com", False)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("two_factor", [True, False])
+async def test_an_account_with_no_password_creates_one_before_changing_the_email(client, signed_in, two_factor):
+    """Not even with a code: a stolen session could have turned 2FA on with its own authenticator."""
+    user, stored = await signed_in(two_factor=two_factor)
+    change = {"email": "mallory@example.com", "password": "whatever-it-is"}
+    refused = await client.patch("/api/auth/me", json=change, headers=_code() if two_factor else {})
+    assert (refused.status_code, _refusal(refused)) == (403, "PASSWORD_NOT_SET")
+    assert (await stored()).email == user.email
 
 
 @pytest.mark.asyncio

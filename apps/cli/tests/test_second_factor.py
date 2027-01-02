@@ -56,10 +56,20 @@ def test_deleting_the_account_asks_for_the_code_and_forgets_the_local_session(se
     assert server == [("/api/auth/me", None), ("/api/auth/me", "123456")] and len(forgotten) == 1
 
 
-def test_changing_the_email_asks_for_the_code(server):
+def test_changing_the_email_asks_for_the_password_and_the_code(server, monkeypatch):
+    bodies = []
+    request = CriptEnvClient._request
+
+    async def recorded(self, *args, **kwargs):
+        bodies.append(kwargs["json"])
+        return await request(self, *args, **kwargs)
+
+    monkeypatch.setattr(CriptEnvClient, "_request", recorded)
+    monkeypatch.setattr("getpass.getpass", lambda prompt: "minha-senha")
     result = CliRunner().invoke(main, ["profile", "update", "--email", "new@example.com"], input="123456\n")
     assert result.exit_code == 0, result.output
     assert server == [("/api/auth/me", None), ("/api/auth/me", "123456")]
+    assert bodies == [{"email": "new@example.com", "password": "minha-senha"}] * 2
 
 
 @pytest.mark.parametrize("command", ["disable", "setup"])

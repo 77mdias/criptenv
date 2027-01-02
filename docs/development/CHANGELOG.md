@@ -20,6 +20,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Definir validade** pede um segredo que exista no ambiente. Um nome errado, ou um valor herdado, era aceito e nunca avisava. A tela agora diz quando não conseguiu salvar.
 - **Excluir um segredo** apaga a validade dele. Um novo com o mesmo nome herdava a data antiga.
 
+### API, web e CLI: trocar o e-mail pede a senha — 2027-01-02
+
+- **Trocar o e-mail da conta pede a senha,** além do código de quem tem 2FA. Antes, numa conta sem 2FA, uma sessão roubada trocava o e-mail, redefinia a senha e ficava com a conta.
+- **Conta que só entra com Google, GitHub ou Discord** cria uma senha antes, pelo link que vai para o e-mail atual. A tela envia o link.
+- **Mudar só o nome** continua sem pedir nada.
+- **Atenção na CLI:** `criptenv profile update --email` da 0.4.0 é recusado. Use o painel, ou a 0.5.0.
+
 ### API, web e CLI: ligar e desligar o 2FA — 2027-01-02
 
 - **Corrigido:** quem entra só com Google, GitHub ou Discord não conseguia desligar o 2FA. A tela pedia uma senha que a conta não tem, e a API respondia com erro 500.

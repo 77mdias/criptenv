@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Input } from "@/components/ui/input"
+import { passwordRefused } from "@/lib/api/client"
 import { authApi, peekCached } from "@/lib/api"
 import { useAuthStore } from "@/stores/auth"
 import type { SessionResponse, User as UserType } from "@/lib/api"
@@ -157,6 +158,8 @@ export default function AccountPage() {
   const [editingProfile, setEditingProfile] = useState(false)
   const [editName, setEditName] = useState("")
   const [editEmail, setEditEmail] = useState("")
+  const [emailPassword, setEmailPassword] = useState("")
+  const [emailPasswordError, setEmailPasswordError] = useState(false)
 
   // Change password
   const [showChangePassword, setShowChangePassword] = useState(false)
@@ -336,20 +339,36 @@ export default function AccountPage() {
     }
   }
 
-  const emailFactor = useSecondFactor(editEmail !== (currentUser?.email ?? ""))
+  const emailChanged = editEmail !== (currentUser?.email ?? "")
+  const canChangeEmail = currentUser?.has_password !== false
+  const emailFactor = useSecondFactor(emailChanged && canChangeEmail)
+  const profileReady = !emailChanged || (canChangeEmail && emailPassword.length > 0 && emailFactor.ready)
   const handleUpdateProfile = async () => {
-    if (!emailFactor.ready) return
+    if (!profileReady) return
+    setEmailPasswordError(false)
     try {
       let updated: UserType | undefined
       const done = await emailFactor.run(async (code) => {
-        updated = await authApi.updateProfile({ name: editName, email: editEmail }, code)
+        const password = emailChanged ? { password: emailPassword } : {}
+        updated = await authApi.updateProfile({ name: editName, email: editEmail, ...password }, code)
       })
       if (!done || !updated) return
       setUser(updated)
       setEditingProfile(false)
       showMessage(t("messages.profileUpdated"))
     } catch (err) {
-      showMessage(err instanceof Error ? err.message : t("messages.profileUpdateError"), true)
+      if (passwordRefused(err)) setEmailPasswordError(true)
+      else showMessage(err instanceof Error ? err.message : t("messages.profileUpdateError"), true)
+    }
+  }
+
+  // The link goes to the current address: whoever only holds this session does not get it.
+  const handleCreatePassword = async () => {
+    try {
+      await authApi.forgotPassword({ email: currentUser?.email ?? "" })
+      showMessage(t("messages.passwordLinkSent"))
+    } catch (err) {
+      showMessage(err instanceof Error ? err.message : t("messages.passwordLinkError"), true)
     }
   }
 
@@ -546,9 +565,29 @@ export default function AccountPage() {
                     className="font-mono"
                   />
                 </div>
+                {emailChanged && canChangeEmail && (
+                  <Input
+                    type="password"
+                    label={t("security.currentPassword")}
+                    value={emailPassword}
+                    onChange={(e) => setEmailPassword(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === "Enter") void handleUpdateProfile() }}
+                    autoComplete="current-password"
+                    error={emailPasswordError ? t("twoFactorDialog.wrongPassword") : undefined}
+                    helperText={t("profile.emailNeedsPassword")}
+                  />
+                )}
+                {emailChanged && !canChangeEmail && (
+                  <div role="status" className="space-y-2 text-sm text-[var(--text-secondary)]">
+                    <p>{t("profile.emailNeedsPasswordFirst")}</p>
+                    <Button size="sm" variant="secondary" onClick={() => void handleCreatePassword()}>
+                      {t("profile.sendPasswordLink")}
+                    </Button>
+                  </div>
+                )}
                 <SecondFactorField factor={emailFactor} onEnter={() => void handleUpdateProfile()} />
                 <div className="flex gap-2 pt-2">
-                  <Button size="sm" disabled={!emailFactor.ready} onClick={handleUpdateProfile}>
+                  <Button size="sm" disabled={!profileReady} onClick={handleUpdateProfile}>
                     <Check className="h-4 w-4 mr-1" /> {t("profile.save")}
                   </Button>
                   <Button size="sm" variant="secondary" onClick={() => setEditingProfile(false)}>
@@ -570,6 +609,8 @@ export default function AccountPage() {
                   <Button size="sm" variant="secondary" className="shrink-0" onClick={() => {
                     setEditName(currentUser?.name || "")
                     setEditEmail(currentUser?.email || "")
+                    setEmailPassword("")
+                    setEmailPasswordError(false)
                     setEditingProfile(true)
                   }}>
                     <Edit2 className="h-4 w-4 mr-1" /> {t("profile.edit")}
