@@ -9,6 +9,7 @@ from datetime import datetime, timedelta, timezone
 from urllib.parse import urlparse
 from uuid import uuid4
 
+import pyotp
 import pytest
 import pytest_asyncio
 from sqlalchemy import event, func, select, text
@@ -18,6 +19,7 @@ from sqlalchemy.pool import NullPool
 
 from app.database import Base, get_db
 from app.middleware.auth import get_current_user
+from app.middleware.second_factor import TWO_FACTOR_HEADER
 from app.models.alert_delivery import AlertDelivery
 from app.models.api_key import APIKey
 from app.models.audit import AuditLog
@@ -246,6 +248,30 @@ async def test_a_failure_keeps_both_the_account_and_the_subscription(client, wor
     assert await world.rows(world.others) == before
     assert await world.exists(User, bia_id)
     assert mp.cancelled == [] and world.emails == []
+
+
+@pytest.mark.parametrize("target", ["project", "account"])
+async def test_with_2fa_on_deleting_asks_for_the_code(client, world, factory, target):
+    secret = pyotp.random_base32()
+    ana_id = world.ana.id
+    async with factory() as db:
+        ana = await db.get(User, ana_id)
+        ana.two_factor_enabled, ana.two_factor_secret = True, secret.encode()
+        await db.commit()
+    world.act_as(ana)
+    await _leave(factory, world.shared, world.bia)
+    url = "/api/auth/me" if target == "account" else f"/api/v1/projects/{world.solo.id}"
+
+    refused = await client.delete(url)
+    wrong = await client.delete(url, headers={TWO_FACTOR_HEADER: "abcdef"})
+    assert [(r.status_code, r.json()["detail"]["code"]) for r in (refused, wrong)] == [
+        (403, "TWO_FACTOR_REQUIRED"), (403, "TWO_FACTOR_INVALID")]
+    assert await world.exists(User, ana_id) and await world.exists(Project, world.solo.id)
+
+    response = await client.delete(url, headers={TWO_FACTOR_HEADER: pyotp.TOTP(secret).now()})
+    assert response.status_code == (200 if target == "account" else 204), response.text
+    assert not await world.exists(Project, world.solo.id)
+    assert await world.exists(User, ana_id) is (target == "project")
 
 
 async def test_a_second_try_does_not_stop_at_what_the_first_one_cancelled(client, world, factory, monkeypatch):

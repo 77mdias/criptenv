@@ -12,11 +12,13 @@ REQUEST_TIMEOUT = httpx.Timeout(timeout=30.0, connect=5.0)
 class CriptEnvAPIError(click.ClickException):
     """API request error. A ClickException so an unhandled one prints a clean error, not a traceback."""
 
-    def __init__(self, status_code: int, detail: str, server_detail: str | None = None):
+    def __init__(self, status_code: int, detail: str, server_detail: str | None = None, code: str | None = None):
         self.status_code = status_code
         self.detail = detail
         # What the server said, when `detail` is our own wording of it.
         self.server_detail = server_detail
+        # The server's name for this refusal, when it has one (TWO_FACTOR_REQUIRED...).
+        self.code = code
         super().__init__(f"API error {status_code}: {detail}" if status_code else detail)
 
     @property
@@ -53,7 +55,7 @@ class CriptEnvClient:
         return headers
 
     async def _request(
-        self, method: str, path: str, **kwargs
+        self, method: str, path: str, *, two_factor_code: str | None = None, **kwargs
     ) -> httpx.Response:
         """Make HTTP request and raise on error."""
         url = f"{self.base_url}{path}"
@@ -62,7 +64,7 @@ class CriptEnvClient:
                 response = await client.request(
                     method,
                     url,
-                    headers=self.headers,
+                    headers={**self.headers, **({"X-2FA-Code": two_factor_code} if two_factor_code else {})},
                     timeout=kwargs.pop("timeout", REQUEST_TIMEOUT),
                     **kwargs,
                 )
@@ -110,7 +112,7 @@ class CriptEnvClient:
                     server_detail=str(detail),
                 )
             if isinstance(detail, dict) and detail.get("message"):
-                detail = detail["message"]  # {"code", "message", ...}: the code is for programs
+                raise CriptEnvAPIError(response.status_code, str(detail["message"]), code=detail.get("code"))
             raise CriptEnvAPIError(response.status_code, str(detail))
         return response
 
@@ -192,9 +194,9 @@ class CriptEnvClient:
         resp = await self._request("PATCH", "/api/auth/me", json=payload)
         return resp.json()
 
-    async def delete_account(self) -> dict[str, Any]:
+    async def delete_account(self, two_factor_code: str | None = None) -> dict[str, Any]:
         """DELETE /api/auth/me"""
-        resp = await self._request("DELETE", "/api/auth/me")
+        resp = await self._request("DELETE", "/api/auth/me", two_factor_code=two_factor_code)
         return resp.json()
 
     async def setup_2fa(self) -> dict[str, Any]:
@@ -734,9 +736,9 @@ class CriptEnvClient:
         )
         return resp.json()
 
-    async def delete_project(self, project_id: str) -> None:
+    async def delete_project(self, project_id: str, two_factor_code: str | None = None) -> None:
         """DELETE /api/v1/projects/{id}"""
-        await self._request("DELETE", f"/api/v1/projects/{project_id}")
+        await self._request("DELETE", f"/api/v1/projects/{project_id}", two_factor_code=two_factor_code)
 
     async def rekey_project(
         self,

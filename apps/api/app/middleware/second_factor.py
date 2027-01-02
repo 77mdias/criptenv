@@ -1,6 +1,6 @@
 """Second factor on destructive actions.
 
-A user with 2FA enabled confirms the deletion of a secret with a code from the
+A user with 2FA enabled confirms the deletion of a secret, a project or the account with a code from the
 authenticator app (or a backup code), sent in the `X-2FA-Code` header. Users
 without 2FA are not asked.
 """
@@ -56,7 +56,7 @@ async def require_second_factor(
 ) -> None:
     """Pass when the user has no 2FA, or the request carries a valid 2FA code.
 
-    `exempt_cli` lets CLI sessions through: the CLI has no prompt for the code yet.
+    `exempt_cli` lets CLI sessions through: pushing secrets from it must not stop for a code.
     Sessions with no recorded origin are treated as dashboard sessions.
     """
     if user.two_factor_enabled is not True:

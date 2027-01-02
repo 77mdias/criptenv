@@ -5,7 +5,7 @@ import os
 import click
 import getpass
 
-from criptenv.context import cli_context, prompt_secret, run_async
+from criptenv.context import cli_context, prompt_secret, run_async, run_with_second_factor
 from criptenv.crypto import build_project_vault_config, derive_project_env_key
 from criptenv.crypto.core import encrypt as crypto_encrypt, decrypt as crypto_decrypt
 from criptenv.crypto.password_policy import vault_password_problem
@@ -163,7 +163,7 @@ def projects_delete(project_id: str, force: bool):
 
     with cli_context(require_auth=True) as (_db, _mk, client):
         try:
-            run_async(client.delete_project(project_id))
+            run_with_second_factor(lambda code: client.delete_project(project_id, code))
         except Exception as e:
             click.echo(f"Error: {e}", err=True)
             raise SystemExit(1)

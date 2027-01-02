@@ -16,6 +16,7 @@ from app.schemas.auth import (
     SessionsRevokedResponse,
 )
 from app.middleware.auth import get_current_user, get_current_user_or_api_key
+from app.middleware.second_factor import require_second_factor
 from app.models.user import User
 from app.services.audit_service import AuditService
 from app.services.avatar_service import AvatarService
@@ -593,6 +594,7 @@ async def delete_account(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
+    await require_second_factor(request, current_user, db)
 
     auth_service = AuthService(db)
     email_service = EmailService()

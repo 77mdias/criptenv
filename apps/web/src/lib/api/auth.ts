@@ -1,4 +1,4 @@
-import { request, upload } from './client';
+import { request, twoFactorHeaders, upload } from './client';
 import type { AuthResponse, User, MessageResponse, SessionResponse, SigninResponse } from './client';
 
 export const authApi = {
@@ -52,8 +52,8 @@ export const authApi = {
     return request('PATCH', '/api/auth/me', body);
   },
 
-  deleteAccount(): Promise<MessageResponse> {
-    return request('DELETE', '/api/auth/me');
+  deleteAccount(twoFactorCode?: string): Promise<MessageResponse> {
+    return request('DELETE', '/api/auth/me', undefined, undefined, twoFactorHeaders(twoFactorCode));
   },
 
   setup2FA(): Promise<{ secret_uri: string; backup_codes: string[] }> {

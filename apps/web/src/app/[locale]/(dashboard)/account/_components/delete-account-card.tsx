@@ -6,6 +6,7 @@ import { AlertTriangle, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
+import { SecondFactorField, useSecondFactor } from "@/components/shared/second-factor"
 import { Link } from "@/i18n/navigation"
 import { authApi } from "@/lib/api"
 import { projectsBlockingDeletion } from "@/lib/api/client"
@@ -22,9 +23,11 @@ export function DeleteAccountCard({ onDeleted, onError }: DeleteAccountCardProps
   const [confirming, setConfirming] = useState(false)
   const [typed, setTyped] = useState("")
   const [deleting, setDeleting] = useState(false)
+  const factor = useSecondFactor()
   const [blocking, setBlocking] = useState<{ id: string; name: string }[]>([])
 
   const remove = async () => {
+    if (!factor.ready || deleting) return
     if (typed !== t("dangerZone.confirmWord")) {
       onError(t("messages.deleteConfirmationWord", { word: t("dangerZone.confirmWord") }))
       return
@@ -32,8 +35,7 @@ export function DeleteAccountCard({ onDeleted, onError }: DeleteAccountCardProps
     setDeleting(true)
     setBlocking([])
     try {
-      await authApi.deleteAccount()
-      onDeleted()
+      if (await factor.run(async (code) => void (await authApi.deleteAccount(code)))) onDeleted()
     } catch (err) {
       const projects = projectsBlockingDeletion(err)
       if (projects.length > 0) setBlocking(projects)
@@ -67,6 +69,7 @@ export function DeleteAccountCard({ onDeleted, onError }: DeleteAccountCardProps
             placeholder={t("dangerZone.confirmWord")}
             className="font-mono"
           />
+          <SecondFactorField factor={factor} disabled={deleting} onEnter={() => void remove()} />
           {blocking.length > 0 && (
             <div role="alert" className="space-y-2 text-sm text-[var(--text-primary)]">
               <p>{t("dangerZone.sharedProjects")}</p>
@@ -82,7 +85,7 @@ export function DeleteAccountCard({ onDeleted, onError }: DeleteAccountCardProps
             </div>
           )}
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" variant="danger" loading={deleting} onClick={() => void remove()}>
+            <Button size="sm" variant="danger" loading={deleting} disabled={!factor.ready} onClick={() => void remove()}>
               <Trash2 className="h-4 w-4 mr-1" /> {t("dangerZone.deletePermanently")}
             </Button>
             <Button size="sm" variant="secondary" disabled={deleting} onClick={() => setConfirming(false)}>

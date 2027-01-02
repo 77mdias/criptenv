@@ -1,6 +1,5 @@
 "use client"
 
-import { useRef, useState } from "react"
 import { useTranslations } from "next-intl"
 import { AlertTriangle } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -12,9 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
-import { twoFactorRefusal } from "@/lib/api/client"
-import { useAuthStore } from "@/stores/auth"
+import { SecondFactorField, useSecondFactor } from "@/components/shared/second-factor"
 
 interface ConfirmActionDialogProps {
   open: boolean
@@ -47,9 +44,6 @@ export function ConfirmActionDialog({ open, onOpenChange, description, ...rest }
   )
 }
 
-// Authenticator codes have 6 digits; backup codes are longer.
-const MIN_CODE_LENGTH = 6
-
 function ConfirmBody({
   title,
   description,
@@ -63,35 +57,11 @@ function ConfirmBody({
 }: Omit<ConfirmActionDialogProps, "open">) {
   // Label defaults resolve per locale; callers may still pass their own.
   const t = useTranslations("account")
-  const hasTwoFactor = useAuthStore((state) => state.user?.two_factor_enabled === true)
-  // The API asked for a code this page did not expect (2FA turned on in another tab).
-  const [asked, setAsked] = useState(false)
-  const [code, setCode] = useState("")
-  const [codeError, setCodeError] = useState<string | null>(null)
-  const codeInput = useRef<HTMLInputElement>(null)
-  const needsCode = secondFactor && (hasTwoFactor || asked)
-  const ready = !needsCode || code.trim().length >= MIN_CODE_LENGTH
+  const factor = useSecondFactor(secondFactor)
 
   async function confirm() {
-    if (!ready || loading) return
-    setCodeError(null)
-    try {
-      await onConfirm(needsCode ? code.trim() : undefined)
-    } catch (err) {
-      const refusal = secondFactor ? twoFactorRefusal(err) : null
-      if (!refusal) throw err
-      if (refusal === "required") setAsked(true)
-      setCode("")
-      // Back to the field: the click left the focus on the confirm button.
-      codeInput.current?.focus()
-      setCodeError(
-        refusal === "required"
-          ? t("dialog.twoFactorRequired")
-          : refusal === "invalid"
-            ? t("dialog.twoFactorInvalid")
-            : t("dialog.twoFactorLocked"),
-      )
-    }
+    if (!factor.ready || loading) return
+    await factor.run(onConfirm)
   }
 
   return (
@@ -107,30 +77,16 @@ function ConfirmBody({
           </DialogHeader>
         </div>
       </div>
-      {needsCode && (
+      {factor.needed && (
         <div className="mt-5">
-          <Input
-            ref={codeInput}
-            label={t("dialog.twoFactorLabel")}
-            value={code}
-            onChange={(event) => setCode(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") void confirm()
-            }}
-            autoComplete="one-time-code"
-            autoFocus
-            maxLength={16}
-            disabled={loading}
-            error={codeError ?? undefined}
-            helperText={t("dialog.twoFactorHelp")}
-          />
+          <SecondFactorField factor={factor} disabled={loading} autoFocus onEnter={() => void confirm()} />
         </div>
       )}
       <DialogFooter>
         <Button variant="secondary" onClick={() => onOpenChange(false)} disabled={loading}>
           {cancelLabel ?? t("dialog.cancel")}
         </Button>
-        <Button variant={destructive ? "danger" : "primary"} loading={loading} disabled={!ready} onClick={() => void confirm()}>
+        <Button variant={destructive ? "danger" : "primary"} loading={loading} disabled={!factor.ready} onClick={() => void confirm()}>
           {confirmLabel ?? t("dialog.confirm")}
         </Button>
       </DialogFooter>
