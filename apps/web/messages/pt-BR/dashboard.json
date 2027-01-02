@@ -171,7 +171,8 @@
         "body": "A hospedagem não está recebendo as variáveis. Confira o token do provedor.",
         "action": "Ver integrações"
       }
-    }
+    },
+    "issues": "{count, plural, one {# problema grave de segurança} other {# problemas graves de segurança}}"
   },
   "home": {
     "title": "Dashboard",
@@ -347,7 +348,8 @@
     },
     "usage": {
       "title": "Como usar este projeto",
-      "description": "Comandos prontos com o ID deste projeto"
+      "description": "Comandos prontos com o ID deste projeto",
+      "idNote": "O ID do projeto não é segredo: sozinho, não dá acesso a nada. O que não pode vazar é o token de CI, a chave de API e a senha do cofre."
     }
   },
   "projectLayout": {

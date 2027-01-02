@@ -9,7 +9,7 @@
   "messages": {
     "oauthLinked": "Conta {provider} vinculada com sucesso.",
     "loadError": "Erro ao carregar dados",
-    "signoutError": "Erro ao fazer signout",
+    "signoutError": "Não foi possível sair. Sua sessão continua ativa: tente de novo.",
     "profileUpdated": "Perfil atualizado com sucesso.",
     "profileUpdateError": "Erro ao atualizar perfil",
     "passwordMismatch": "As senhas não conferem.",
@@ -101,7 +101,12 @@
     "end": "Encerrar",
     "ipUnknown": "IP desconhecido",
     "lastActive": "ativa {time}",
-    "createdOn": "criada em {date}"
+    "loadError": "Não foi possível carregar as sessões. Isso não quer dizer que não existam.",
+    "retry": "Tentar de novo",
+    "loading": "Carregando sessões…",
+    "startedOn": "iniciada em {date}",
+    "cliClient": "CLI do CriptEnv",
+    "unknownBrowser": "Navegador desconhecido"
   },
   "dangerZone": {
     "title": "Zona de perigo",

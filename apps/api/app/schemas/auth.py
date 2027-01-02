@@ -54,6 +54,8 @@ class SessionResponse(BaseModel):
     last_accessed_at: Optional[datetime] = None
     ip_address: Optional[str] = None
     user_agent: Optional[str] = None
+    # "web" (dashboard) or "cli"; None for sessions from before the column existed.
+    client: Optional[str] = None
     current: bool = False
 
     class Config:

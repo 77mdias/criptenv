@@ -9,7 +9,7 @@
   "messages": {
     "oauthLinked": "Cuenta {provider} vinculada con éxito.",
     "loadError": "Error al cargar los datos",
-    "signoutError": "Error al cerrar sesión",
+    "signoutError": "No se pudo cerrar la sesión. Sigue activa: inténtalo de nuevo.",
     "profileUpdated": "Perfil actualizado con éxito.",
     "profileUpdateError": "Error al actualizar el perfil",
     "passwordMismatch": "Las contraseñas no coinciden.",
@@ -101,7 +101,12 @@
     "end": "Cerrar",
     "ipUnknown": "IP desconocida",
     "lastActive": "activa {time}",
-    "createdOn": "creada el {date}"
+    "loadError": "No se pudieron cargar las sesiones. Eso no quiere decir que no existan.",
+    "retry": "Reintentar",
+    "loading": "Cargando sesiones…",
+    "startedOn": "iniciada el {date}",
+    "cliClient": "CLI de CriptEnv",
+    "unknownBrowser": "Navegador desconocido"
   },
   "dangerZone": {
     "title": "Zona de peligro",

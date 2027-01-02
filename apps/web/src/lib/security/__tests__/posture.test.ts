@@ -59,7 +59,7 @@ describe("evaluatePosture", () => {
 
   it("flags 2FA off as high, pointing to the account", () => {
     const { findings, score } = evaluatePosture({ ...clean, twoFactorEnabled: false })
-    expect(findings).toEqual([expect.objectContaining({ rule: "twoFactor", severity: "high", count: 1, href: "/account" })])
+    expect(findings).toEqual([expect.objectContaining({ rule: "twoFactor", severity: "high", count: 1, href: "/account#two-factor" })])
     expect(score).toBe(70)
   })
 

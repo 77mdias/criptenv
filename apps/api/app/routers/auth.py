@@ -115,6 +115,7 @@ def _session_to_response(session) -> SessionResponse:
         last_accessed_at=getattr(session, "last_accessed_at", None),
         ip_address=str(session.ip_address) if session.ip_address else None,
         user_agent=session.user_agent,
+        client=getattr(session, "client", None),
     )
 
 
@@ -128,12 +129,10 @@ async def signup(
     email_service = EmailService()
 
     try:
-        user, _session = await auth_service.create_user(
+        await auth_service.create_user(
             email=data.email,
             password=data.password,
             name=data.name,
-            ip_address=request.client.host if request.client else None,
-            user_agent=request.headers.get("User-Agent"),
             terms_version=settings.TERMS_VERSION,
         )
     except ValueError as e:
@@ -234,6 +233,7 @@ async def signout(
     if token:
         auth_service = AuthService(db)
         await auth_service.invalidate_session(token)
+        await db.commit()  # before answering, like revoke_session
 
     response.delete_cookie(SESSION_COOKIE)
 
@@ -290,6 +290,8 @@ async def revoke_session(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Session not found",
         )
+    # get_db commits only after the response is sent: the access must already be gone when it arrives.
+    await db.commit()
     return MessageResponse(message="Session revoked")
 
 
@@ -312,6 +314,7 @@ async def revoke_all_sessions(
     revoked = await auth_service.revoke_all_sessions(
         current_user.id, exclude_session_id=current_session_id
     )
+    await db.commit()  # before answering, like revoke_session
     return SessionsRevokedResponse(
         message=f"{revoked} session(s) revoked",
         revoked=revoked,

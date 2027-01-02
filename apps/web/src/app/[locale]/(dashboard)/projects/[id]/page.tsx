@@ -7,6 +7,7 @@ import { FolderTree, KeyRound, Users } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SecurityIssuesCard } from "@/components/shared/security-issues-card";
 import { AttentionCard } from "@/components/dashboard/attention-card";
 import { KeyMatrix } from "@/components/projects/key-matrix";
 import { UsageSnippets } from "@/components/projects/usage-snippets";
@@ -85,6 +86,7 @@ export default function ProjectOverviewPage() {
 
   return (
     <div className="space-y-6">
+      <SecurityIssuesCard />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {stats.map((stat) => (
           <Link key={stat.label} href={stat.href} className="block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]">

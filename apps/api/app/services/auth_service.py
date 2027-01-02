@@ -68,10 +68,9 @@ class AuthService:
         email: str,
         password: str,
         name: str,
-        ip_address: Optional[str] = None,
-        user_agent: Optional[str] = None,
         terms_version: Optional[str] = None
-    ) -> tuple[User, Session]:
+    ) -> User:
+        """Creates the account only. The session starts at the first login, after the email is verified."""
         existing = await self.db.execute(
             select(User).where(User.email == email)
         )
@@ -94,9 +93,7 @@ class AuthService:
         self.db.add(user)
         await self.db.flush()
 
-        session = await self.create_session(user.id, ip_address, user_agent)
-
-        return user, session
+        return user
 
     async def authenticate_user(
         self,

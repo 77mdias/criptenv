@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 
+import { useCryptoStore } from './crypto';
+
 export interface AuthUser {
   id: string;
   email: string;
@@ -35,6 +37,8 @@ export const useAuthStore = create<AuthState>()((set) => ({
   },
 
   clearAuth: () => {
+    // The next person to sign in on this tab must not find the vault open.
+    useCryptoStore.getState().clearSession();
     set({ user: null, isAuthenticated: false, isLoading: false, hasCheckedSession: true });
   },
 }));

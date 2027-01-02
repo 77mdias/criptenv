@@ -171,7 +171,8 @@
         "body": "El hosting no está recibiendo las variables. Revisa el token del proveedor.",
         "action": "Ver integraciones"
       }
-    }
+    },
+    "issues": "{count, plural, one {# problema grave de seguridad} other {# problemas graves de seguridad}}"
   },
   "home": {
     "title": "Dashboard",
@@ -347,7 +348,8 @@
     },
     "usage": {
       "title": "Cómo usar este proyecto",
-      "description": "Comandos listos con el ID de este proyecto"
+      "description": "Comandos listos con el ID de este proyecto",
+      "idNote": "El ID del proyecto no es un secreto: por sí solo no da acceso a nada. Lo que no se puede filtrar es el token de CI, la clave de API y la contraseña de la bóveda."
     }
   },
   "projectLayout": {
