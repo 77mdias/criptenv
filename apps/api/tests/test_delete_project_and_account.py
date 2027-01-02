@@ -17,6 +17,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import Base, get_db
+from app.middleware import ci_auth
 from app.middleware.auth import get_current_user
 from app.middleware.second_factor import TWO_FACTOR_HEADER
 from app.models.alert_delivery import AlertDelivery
@@ -333,3 +334,29 @@ async def test_nothing_gets_in_while_the_account_is_being_deleted(client, world,
     assert response.status_code == 200, response.text
     with pytest.raises(IntegrityError):
         await arriving[0]
+
+
+@pytest.mark.skipif(os.getenv("CRIPTENV_RUN_DB_INTEGRATION") != "1", reason="Postgres only: the session's expiry is compared with a time zone")
+async def test_revoking_a_ci_token_ends_the_sessions_it_opened(client, factory, monkeypatch):
+    monkeypatch.setattr(ci_auth, "async_session_factory", factory)
+    ana = make_user()
+    raw = {name: f"ci_{uuid4().hex}" for name in ("leaked", "other")}
+    async with factory() as db:
+        db.add(ana)
+        await db.flush()
+        project = await _project(db, ana, "loja")
+        tokens = {name: CIToken(id=uuid4(), project_id=project.id, name=name, token_hash=ci_auth.hash_token(value)) for name, value in raw.items()}
+        db.add_all(tokens.values())
+        await db.commit()
+    app.dependency_overrides[get_current_user] = lambda: ana
+    url = f"/api/v1/ci/secrets/list?project_id={project.id}&environment=development"
+
+    async def login(name):
+        session = (await client.post("/api/v1/auth/ci-login", json={"token": raw[name]})).json()["session_token"]
+        return {"Authorization": f"Bearer {session}"}
+
+    leaked, other = await login("leaked"), await login("other")
+    assert (await client.get(url, headers=leaked)).status_code == 200
+    assert (await client.post(f"/api/v1/projects/{project.id}/tokens/{tokens['leaked'].id}/revoke")).status_code == 204
+    assert (await client.get(url, headers=leaked)).status_code == 401
+    assert (await client.get(url, headers=other)).status_code == 200

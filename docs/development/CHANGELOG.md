@@ -33,6 +33,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Exclusão da conta (8.1 e 8.2):** o texto passa a dizer o que acontece com projetos que têm outros membros, a transferência de titularidade e o código do 2FA. Novos cadastros registram a versão `2.2`. Os Termos de Uso não mudam.
 
+### API: revogar um token de CI vale na hora — 2027-01-02
+
+- **Corrigido:** a sessão que o token já tinha aberto continuava lendo e gravando segredos por até 1 hora depois de revogado. Agora a próxima chamada já é recusada (401), também nas sessões abertas antes desta versão.
+
 ### API e web: passar um projeto para outra pessoa — 2027-01-02
 
 - **Em Equipe, no projeto, o dono passa o projeto** para quem já é membro. Essa pessoa vira dona, e quem passou continua como administrador. Com 2FA ativo, pede o código.
