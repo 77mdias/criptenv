@@ -284,17 +284,20 @@
     "nameLabel": "Nombre del proyecto",
     "descriptionLabel": "Descripción",
     "descriptionPlaceholder": "Descripción opcional del proyecto",
-    "vaultPasswordLabel": "Contraseña del vault",
-    "confirmVaultPasswordLabel": "Confirmar contraseña del vault",
+    "vaultPasswordLabel": "Contraseña de la bóveda",
+    "confirmVaultPasswordLabel": "Confirmar contraseña de la bóveda",
     "cancel": "Cancelar",
     "submit": "Crear proyecto",
     "error": "Error al crear el proyecto",
     "errors": {
       "nameLength": "El nombre debe tener 3-50 caracteres",
       "nameCharset": "Solo letras, números y guiones",
-      "vaultPasswordLength": "La contraseña del vault debe tener al menos 8 caracteres",
-      "vaultPasswordMismatch": "Las contraseñas del vault no coinciden"
-    }
+      "vaultPasswordLength": "La contraseña de la bóveda debe tener al menos 8 caracteres",
+      "vaultPasswordMismatch": "Las contraseñas de la bóveda no coinciden",
+      "acknowledgeLoss": "Confirma que guardaste la contraseña de la bóveda para crear el proyecto."
+    },
+    "requiredNote": "Los campos con * son obligatorios.",
+    "acknowledgeLoss": "Guardé la contraseña de la bóveda y sé que, sin ella, los secretos de este proyecto quedan inaccesibles."
   },
   "projectNav": {
     "ariaLabel": "Navegación del proyecto",

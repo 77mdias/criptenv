@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Web: senha do cofre explicada antes de criar o projeto — 2027-01-02
+
+- **Criar projeto:** texto curto sobre o que a senha do cofre faz, aviso de que ela não tem recuperação e uma caixa de confirmação. Os requisitos aparecem antes do erro, há medidor de força (só orienta, não bloqueia), mostrar/ocultar nos dois campos e marca nos obrigatórios. O mínimo continua em 8 caracteres.
+- **Desbloqueio e troca da senha** (configurações do projeto) usam os mesmos campos e o mesmo aviso.
+- **Um nome só:** "senha do cofre" em português, "vault password" em inglês e "contraseña de la bóveda" em espanhol, no dashboard e em `/docs`. Antes, o desbloqueio dizia "senha mestra", que é a senha do cofre pessoal.
+
 ### Web: textos de segurança da landing fiéis ao código — 2026-12-29
 
 - **"Plaintext nunca cruza a rede" saiu.** Na sincronização com Vercel, Render e Cloudflare os valores passam pela API até o provedor, sem ser gravados. A seção de zero-knowledge agora declara essa exceção, e os outros trechos dizem o que o servidor **guarda** (só ciphertext), em vez do que ele "vê".

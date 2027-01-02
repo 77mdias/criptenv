@@ -58,10 +58,10 @@ describe("automatic sync to hosting (Max)", () => {
         }).as("sync")
 
         cy.visit(`/projects/${projectId}/secrets`)
-        cy.contains("Desbloquear vault", { timeout: 15000 }).should("be.visible")
-        fieldByLabel("Senha mestra").type(vaultPassword)
+        cy.contains("Desbloquear cofre", { timeout: 15000 }).should("be.visible")
+        fieldByLabel("Senha do cofre").type(vaultPassword)
         cy.contains("button", "Desbloquear").click()
-        cy.contains("Vault desbloqueado apenas nesta sessão", { timeout: 15000 }).should("be.visible")
+        cy.contains("Cofre desbloqueado apenas nesta sessão", { timeout: 15000 }).should("be.visible")
 
         cy.contains("Criar Secret").click()
         fieldByLabel("Chave").type("database_url")

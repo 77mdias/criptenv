@@ -25,10 +25,10 @@
     },
     "vault": {
       "title": "Vault password",
-      "current": "Current password",
+      "current": "Current vault password",
       "legacy": "Legacy password",
-      "newPassword": "New password",
-      "confirmPassword": "Confirm new password",
+      "newPassword": "New vault password",
+      "confirmPassword": "Confirm new vault password",
       "rekey": "Change vault password",
       "migrate": "Migrate legacy vault"
     },

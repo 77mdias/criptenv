@@ -897,7 +897,7 @@
         },
         "isolation": {
           "title": "Isolamento entre ambientes",
-          "body": "Cada ambiente tem sua própria chave, derivada com HKDF a partir da chave do vault e do ID do ambiente. A chave de um ambiente não decifra os secrets de outro. Restringir um ambiente é outra coisa: uma regra de acesso aplicada pelo servidor. Como a senha do vault é uma por projeto, a restrição impede o servidor de entregar os dados, mas não desfaz o que alguém já baixou."
+          "body": "Cada ambiente tem sua própria chave, derivada com HKDF a partir da chave do vault e do ID do ambiente. A chave de um ambiente não decifra os secrets de outro. Restringir um ambiente é outra coisa: uma regra de acesso aplicada pelo servidor. Como a senha do cofre é uma por projeto, a restrição impede o servidor de entregar os dados, mas não desfaz o que alguém já baixou."
         },
         "bruteForce": {
           "title": "Resistência a Força Bruta",
@@ -1053,7 +1053,7 @@
       "threats": {
         "database": {
           "title": "Banco de dados comprometido",
-          "impact": "Ciphertext e nomes das variáveis expostos; valores ilegíveis sem a senha do vault",
+          "impact": "Ciphertext e nomes das variáveis expostos; valores ilegíveis sem a senha do cofre",
           "status": "Mitigado",
           "scenario": "<strong>Cenário:</strong> um atacante obtém acesso completo ao banco de dados do servidor, incluindo usuários, ambientes e secrets armazenados.",
           "mitigations": {
@@ -1062,7 +1062,7 @@
             "2": "Só um hash bcrypt do vault proof é armazenado, nunca a senha ou as chaves",
             "3": "Nomes das variáveis (chaves) ficam em texto claro — não coloque segredos nos nomes"
           },
-          "result": "<strong>Resultado:</strong> os valores roubados são inúteis sem a senha do vault. O ataque que resta é força bruta offline contra essa senha, desacelerada pelo PBKDF2 — por isso uma senha forte é essencial."
+          "result": "<strong>Resultado:</strong> os valores roubados são inúteis sem a senha do cofre. O ataque que resta é força bruta offline contra essa senha, desacelerada pelo PBKDF2 — por isso uma senha forte é essencial."
         },
         "admin": {
           "title": "Administrador malicioso",
@@ -1085,7 +1085,7 @@
             "0": "TLS (HTTPS) em todas as comunicações",
             "1": "HSTS para impedir downgrade para HTTP",
             "2": "Os valores são cifrados antes do envio",
-            "3": "A senha do vault e as chaves derivadas nunca trafegam pela rede"
+            "3": "A senha do cofre e as chaves derivadas nunca trafegam pela rede"
           },
           "result": "<strong>Resultado:</strong> mesmo com o TLS quebrado, o atacante só veria ciphertext AES-256-GCM. Um TLS quebrado ainda poderia expor tokens de sessão, metadados e o código da aplicação web."
         },
@@ -1099,7 +1099,7 @@
             "1": "O React escapa o conteúdo renderizado por padrão",
             "2": "Cookies HttpOnly para tokens de sessão"
           },
-          "result": "<strong>Resultado:</strong> se um XSS tiver sucesso apesar dessas medidas, o atacante poderia ler os secrets decifrados em memória e a senha do vault digitada durante aquela sessão."
+          "result": "<strong>Resultado:</strong> se um XSS tiver sucesso apesar dessas medidas, o atacante poderia ler os secrets decifrados em memória e a senha do cofre digitada durante aquela sessão."
         },
         "session": {
           "title": "Sequestro de sessão (Session Hijacking)",
@@ -1109,15 +1109,15 @@
           "mitigations": {
             "0": "Sessões com expiração automática",
             "1": "O usuário pode listar e revogar suas sessões ativas",
-            "2": "A senha do vault não faz parte da sessão"
+            "2": "A senha do cofre não faz parte da sessão"
           },
-          "result": "<strong>Resultado:</strong> o atacante pode acessar a API, mas os dados retornados estão cifrados. Sem a senha do vault, nada pode ser decifrado — embora metadados possam ser lidos e dados apagados até a sessão ser revogada."
+          "result": "<strong>Resultado:</strong> o atacante pode acessar a API, mas os dados retornados estão cifrados. Sem a senha do cofre, nada pode ser decifrado — embora metadados possam ser lidos e dados apagados até a sessão ser revogada."
         },
         "bruteForce": {
           "title": "Ataque de força bruta na senha",
-          "impact": "Tentativa de adivinhar a senha do vault",
+          "impact": "Tentativa de adivinhar a senha do cofre",
           "status": "Depende da força da senha",
-          "scenario": "<strong>Cenário:</strong> um atacante tenta adivinhar a senha do vault do projeto testando muitas combinações — online contra a API, ou offline com um banco de dados roubado.",
+          "scenario": "<strong>Cenário:</strong> um atacante tenta adivinhar a senha do cofre do projeto testando muitas combinações — online contra a API, ou offline com um banco de dados roubado.",
           "mitigations": {
             "0": "PBKDF2 com 100.000 iterações torna cada tentativa lenta",
             "1": "Salt aleatório por projeto (impede rainbow tables e ataque a vários vaults de uma vez)",
@@ -1130,7 +1130,7 @@
       "layers": {
         "title": "Resumo de Defesas em Profundidade"
       },
-      "userResponsibility": "<strong>Responsabilidade do Usuário:</strong> a segurança do sistema depende fundamentalmente da força da senha do vault. Use uma senha longa, única e gerada por um gerenciador de senhas. A arquitetura zero-knowledge não pode proteger contra uma senha fraca ou reutilizada."
+      "userResponsibility": "<strong>Responsabilidade do Usuário:</strong> a segurança do sistema depende fundamentalmente da força da senha do cofre. Use uma senha longa, única e gerada por um gerenciador de senhas. A arquitetura zero-knowledge não pode proteger contra uma senha fraca ou reutilizada."
     }
   },
   "cli": {
@@ -1724,7 +1724,7 @@
     },
     "environments": {
       "title": "Ambientes",
-      "description": "Ambientes permitem isolar conjuntos de segredos dentro de um projeto — normalmente <code>production</code>, <code>staging</code> e <code>development</code>. Cada ambiente possui sua própria chave de criptografia, derivada no cliente a partir da senha do vault do projeto.",
+      "description": "Ambientes permitem isolar conjuntos de segredos dentro de um projeto — normalmente <code>production</code>, <code>staging</code> e <code>development</code>. Cada ambiente possui sua própria chave de criptografia, derivada no cliente a partir da senha do cofre do projeto.",
       "params": {
         "projectId": "ID do projeto (path parameter)",
         "environmentId": "ID do ambiente (path parameter)"
@@ -1791,7 +1791,7 @@
           "authTag": "Auth tag do AES-GCM (16 bytes, base64)",
           "checksum": "Checksum de integridade calculado pelo cliente",
           "version": "Versão do segredo (≥ 1)",
-          "vaultProof": "Prova da senha do vault; obrigatória quando o projeto tem vault configurado",
+          "vaultProof": "Prova da senha do cofre; obrigatória quando o projeto tem vault configurado",
           "expectedVersion": "Versão do ambiente em que sua alteração se baseia; omita para pular a verificação de conflito"
         },
         "example": "Exemplo — Push de segredos"
@@ -1803,7 +1803,7 @@
       },
       "pull": {
         "title": "Pull Segredos",
-        "body": "Retorna todos os blobs criptografados do ambiente e a versão atual. Descriptografe-os no cliente com a chave derivada da senha do vault.",
+        "body": "Retorna todos os blobs criptografados do ambiente e a versão atual. Descriptografe-os no cliente com a chave derivada da senha do cofre.",
         "example": "Exemplo — Pull de segredos"
       },
       "version": {
@@ -1889,7 +1889,7 @@
         "developer": "Lê e usa segredos; pode revogar convites que criou. Sem configurações, gestão de membros ou escrita no vault.",
         "viewer": "Leitura do projeto sem ações administrativas."
       },
-      "rekeyCallout": "Remover um membro não muda a senha do vault que ele conhecia. Para impedir o acesso de um ex-membro aos dados cifrados, um admin deve fazer o re-key do vault (<code>POST /api/v1/projects/'{id}'/vault/rekey</code>) após a remoção.",
+      "rekeyCallout": "Remover um membro não muda a senha do cofre que ele conhecia. Para impedir o acesso de um ex-membro aos dados cifrados, um admin deve fazer o re-key do vault (<code>POST /api/v1/projects/'{id}'/vault/rekey</code>) após a remoção.",
       "params": {
         "projectId": "ID do projeto (path parameter)",
         "memberId": "ID do membro (path parameter)",
@@ -1926,8 +1926,8 @@
     },
     "projects": {
       "title": "Projetos",
-      "description": "Projetos são a unidade organizacional principal do CriptEnv. Cada projeto tem seus ambientes, membros e um vault próprio, protegido pela senha do vault do projeto.",
-      "vaultCallout": "A senha do vault nunca chega ao servidor. Na criação, o cliente deriva as chaves e envia apenas <code>vault_config</code> (salts, parâmetros do KDF e um verificador cifrado) e <code>vault_proof</code>. Use o dashboard web ou <code>criptenv projects create</code>, que fazem isso por você.",
+      "description": "Projetos são a unidade organizacional principal do CriptEnv. Cada projeto tem seus ambientes, membros e um vault próprio, protegido pela senha do cofre do projeto.",
+      "vaultCallout": "A senha do cofre nunca chega ao servidor. Na criação, o cliente deriva as chaves e envia apenas <code>vault_config</code> (salts, parâmetros do KDF e um verificador cifrado) e <code>vault_proof</code>. Use o dashboard web ou <code>criptenv projects create</code>, que fazem isso por você.",
       "params": {
         "projectId": "ID do projeto (path parameter)"
       },
@@ -1940,7 +1940,7 @@
           "description": "Descrição opcional",
           "settings": "Configurações livres do projeto",
           "vaultConfig": "Parâmetros do vault gerados pelo cliente (salts, iterações, verificador cifrado)",
-          "vaultProof": "Prova derivada da senha do vault"
+          "vaultProof": "Prova derivada da senha do cofre"
         },
         "example": "Exemplo — Criar projeto"
       },
@@ -1976,11 +1976,11 @@
       },
       "rekey": {
         "title": "Re-key do Vault",
-        "body": "Troca a senha do vault do projeto. O cliente decifra todos os ambientes com a senha atual, cifra de novo com a nova e envia tudo em uma requisição; o servidor confere o <code>current_vault_proof</code> e substitui a configuração e os blobs. Requer papel <code>admin</code>.",
+        "body": "Troca a senha do cofre do projeto. O cliente decifra todos os ambientes com a senha atual, cifra de novo com a nova e envia tudo em uma requisição; o servidor confere o <code>current_vault_proof</code> e substitui a configuração e os blobs. Requer papel <code>admin</code>.",
         "params": {
           "currentProof": "Prova da senha atual do vault",
           "newConfig": "Parâmetros do vault para a nova senha",
-          "newProof": "Prova da nova senha do vault",
+          "newProof": "Prova da nova senha do cofre",
           "environments": "Todos os ambientes com seus blobs cifrados de novo com a nova senha"
         },
         "response": "Retorna o projeto atualizado.",

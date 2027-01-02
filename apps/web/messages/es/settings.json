@@ -6,10 +6,10 @@
     "saveError": "Error al guardar",
     "deleteError": "Error al eliminar",
     "rekey": {
-      "minLength": "La nueva contraseña del vault debe tener al menos 8 caracteres.",
-      "mismatch": "Las nuevas contraseñas del vault no coinciden.",
-      "noKdfSalt": "Tu sesión no tiene kdf_salt para migrar este vault heredado.",
-      "error": "Error al cambiar la contraseña del vault"
+      "minLength": "La nueva contraseña de la bóveda debe tener al menos 8 caracteres.",
+      "mismatch": "Las nuevas contraseñas de la bóveda no coinciden.",
+      "noKdfSalt": "Tu sesión no tiene kdf_salt para migrar esta bóveda heredada.",
+      "error": "Error al cambiar la contraseña de la bóveda"
     },
     "restricted": {
       "title": "Configuración restringida",
@@ -24,13 +24,13 @@
       "save": "Guardar cambios"
     },
     "vault": {
-      "title": "Contraseña del vault",
-      "current": "Contraseña actual",
+      "title": "Contraseña de la bóveda",
+      "current": "Contraseña actual de la bóveda",
       "legacy": "Contraseña heredada",
-      "newPassword": "Nueva contraseña",
-      "confirmPassword": "Confirmar nueva contraseña",
-      "rekey": "Cambiar contraseña del vault",
-      "migrate": "Migrar vault heredado"
+      "newPassword": "Nueva contraseña de la bóveda",
+      "confirmPassword": "Confirmar nueva contraseña de la bóveda",
+      "rekey": "Cambiar contraseña de la bóveda",
+      "migrate": "Migrar bóveda heredada"
     },
     "danger": {
       "title": "Zona de peligro",

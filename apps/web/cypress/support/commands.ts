@@ -79,8 +79,9 @@ Cypress.Commands.add("createProject", (name = "e2e-project", vaultPassword = "Va
   cy.contains("button", "Novo Projeto").click()
   inputByLabel("Nome do projeto").type(name)
   inputByLabel("Descrição").type("Created by Cypress E2E")
-  inputByLabel("Senha do vault").type(vaultPassword)
-  inputByLabel("Confirmar senha do vault").type(vaultPassword)
+  inputByLabel("Senha do cofre").type(vaultPassword)
+  inputByLabel("Confirmar senha do cofre").type(vaultPassword)
+  cy.contains("label", "Guardei a senha do cofre").click()
   cy.contains("button", "Criar Projeto").click()
   cy.contains(name, { timeout: 15000 }).should("be.visible")
 

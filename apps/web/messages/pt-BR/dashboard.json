@@ -284,17 +284,20 @@
     "nameLabel": "Nome do projeto",
     "descriptionLabel": "Descrição",
     "descriptionPlaceholder": "Descrição opcional do projeto",
-    "vaultPasswordLabel": "Senha do vault",
-    "confirmVaultPasswordLabel": "Confirmar senha do vault",
+    "vaultPasswordLabel": "Senha do cofre",
+    "confirmVaultPasswordLabel": "Confirmar senha do cofre",
     "cancel": "Cancelar",
     "submit": "Criar Projeto",
     "error": "Erro ao criar projeto",
     "errors": {
       "nameLength": "Nome deve ter 3-50 caracteres",
       "nameCharset": "Apenas letras, números e hífens",
-      "vaultPasswordLength": "Senha do vault deve ter pelo menos 8 caracteres",
-      "vaultPasswordMismatch": "Senhas do vault não conferem"
-    }
+      "vaultPasswordLength": "Senha do cofre deve ter pelo menos 8 caracteres",
+      "vaultPasswordMismatch": "Senhas do cofre não conferem",
+      "acknowledgeLoss": "Confirme que guardou a senha do cofre para criar o projeto."
+    },
+    "requiredNote": "Campos com * são obrigatórios.",
+    "acknowledgeLoss": "Guardei a senha do cofre e sei que, sem ela, os segredos deste projeto ficam inacessíveis."
   },
   "projectNav": {
     "ariaLabel": "Navegação do projeto",
