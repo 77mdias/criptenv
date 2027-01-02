@@ -51,8 +51,8 @@ async function fillAndSubmit() {
     vaultProof: "proof",
   })
   await userEvent.type(screen.getByLabelText("Nome do projeto"), "my-api")
-  await userEvent.type(screen.getByLabelText("Senha do cofre"), "VaultPassw0rd!")
-  await userEvent.type(screen.getByLabelText("Confirmar senha do cofre"), "VaultPassw0rd!")
+  await userEvent.type(screen.getByLabelText("Senha do cofre"), "girafa azul come pastel")
+  await userEvent.type(screen.getByLabelText("Confirmar senha do cofre"), "girafa azul come pastel")
   await userEvent.click(screen.getByRole("checkbox", { name: /Guardei a senha do cofre/ }))
   await userEvent.click(screen.getByRole("button", { name: "Criar Projeto" }))
 }
@@ -79,7 +79,7 @@ describe("CreateProjectDialog", () => {
 
     expect(screen.getByText(/criptografa os segredos deste projeto no seu dispositivo/)).toBeInTheDocument()
     expect(screen.getByText("Esta senha não tem recuperação")).toBeInTheDocument()
-    expect(screen.getByLabelText("Senha do cofre")).toHaveAccessibleDescription(/Mínimo de 8 caracteres/)
+    expect(screen.getByLabelText("Senha do cofre")).toHaveAccessibleDescription(/Mínimo de 12 caracteres/)
     expect(screen.getByText("Campos com * são obrigatórios.")).toBeInTheDocument()
     for (const label of ["Nome do projeto", "Senha do cofre", "Confirmar senha do cofre"]) {
       expect(screen.getByLabelText(label)).toBeRequired()
@@ -109,8 +109,8 @@ describe("CreateProjectDialog", () => {
   it("does not create the project until the loss is acknowledged", async () => {
     renderWithIntl(<CreateProjectDialog open onOpenChange={jest.fn()} onSuccess={jest.fn()} />)
     await userEvent.type(screen.getByLabelText("Nome do projeto"), "my-api")
-    await userEvent.type(screen.getByLabelText("Senha do cofre"), "VaultPassw0rd!")
-    await userEvent.type(screen.getByLabelText("Confirmar senha do cofre"), "VaultPassw0rd!")
+    await userEvent.type(screen.getByLabelText("Senha do cofre"), "girafa azul come pastel")
+    await userEvent.type(screen.getByLabelText("Confirmar senha do cofre"), "girafa azul come pastel")
     await userEvent.click(screen.getByRole("button", { name: "Criar Projeto" }))
 
     expect(await screen.findByText("Confirme que guardou a senha do cofre para criar o projeto.")).toBeInTheDocument()
@@ -123,16 +123,28 @@ describe("CreateProjectDialog", () => {
     await userEvent.type(screen.getByLabelText("Senha do cofre"), "short")
     await userEvent.click(screen.getByRole("button", { name: "Criar Projeto" }))
 
-    expect(await screen.findByText("Senha do cofre deve ter pelo menos 8 caracteres")).toBeInTheDocument()
+    expect(await screen.findByText("Senha do cofre deve ter pelo menos 12 caracteres")).toBeInTheDocument()
     expect(screen.getByLabelText("Nome do projeto")).toHaveValue("my-api")
+  })
+
+  it("refuses a long password made of common words", async () => {
+    renderWithIntl(<CreateProjectDialog open onOpenChange={jest.fn()} onSuccess={jest.fn()} />)
+    await userEvent.type(screen.getByLabelText("Nome do projeto"), "my-api")
+    await userEvent.type(screen.getByLabelText("Senha do cofre"), "VaultPassw0rd!")
+    await userEvent.type(screen.getByLabelText("Confirmar senha do cofre"), "VaultPassw0rd!")
+    await userEvent.click(screen.getByRole("checkbox", { name: /Guardei a senha do cofre/ }))
+    await userEvent.click(screen.getByRole("button", { name: "Criar Projeto" }))
+
+    expect(await screen.findByText(/É fácil de adivinhar/)).toBeInTheDocument()
+    expect(mockedCreateProject).not.toHaveBeenCalled()
   })
 
   it("validates vault password confirmation", async () => {
     renderWithIntl(<CreateProjectDialog open onOpenChange={jest.fn()} onSuccess={jest.fn()} />)
 
     await userEvent.type(screen.getByLabelText("Nome do projeto"), "my-api")
-    await userEvent.type(screen.getByLabelText("Senha do cofre"), "VaultPassw0rd!")
-    await userEvent.type(screen.getByLabelText("Confirmar senha do cofre"), "DifferentPassw0rd!")
+    await userEvent.type(screen.getByLabelText("Senha do cofre"), "girafa azul come pastel")
+    await userEvent.type(screen.getByLabelText("Confirmar senha do cofre"), "outra frase bem diferente")
     await userEvent.click(screen.getByRole("button", { name: "Criar Projeto" }))
 
     expect(await screen.findByText("Senhas do cofre não conferem")).toBeInTheDocument()
@@ -160,8 +172,8 @@ describe("CreateProjectDialog", () => {
     renderWithIntl(<CreateProjectDialog open onOpenChange={onOpenChange} onSuccess={onSuccess} />)
     await userEvent.type(screen.getByLabelText("Nome do projeto"), "my-api")
     await userEvent.type(screen.getByLabelText("Descrição"), "API project")
-    await userEvent.type(screen.getByLabelText("Senha do cofre"), "VaultPassw0rd!")
-    await userEvent.type(screen.getByLabelText("Confirmar senha do cofre"), "VaultPassw0rd!")
+    await userEvent.type(screen.getByLabelText("Senha do cofre"), "girafa azul come pastel")
+    await userEvent.type(screen.getByLabelText("Confirmar senha do cofre"), "girafa azul come pastel")
   await userEvent.click(screen.getByRole("checkbox", { name: /Guardei a senha do cofre/ }))
     await userEvent.click(screen.getByRole("button", { name: "Criar Projeto" }))
 

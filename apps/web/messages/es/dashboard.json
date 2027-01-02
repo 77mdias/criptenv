@@ -298,9 +298,10 @@
     "errors": {
       "nameLength": "El nombre debe tener 3-50 caracteres",
       "nameCharset": "Solo letras, números y guiones",
-      "vaultPasswordLength": "La contraseña de la bóveda debe tener al menos 8 caracteres",
+      "vaultPasswordLength": "La contraseña de la bóveda debe tener al menos 12 caracteres",
       "vaultPasswordMismatch": "Las contraseñas de la bóveda no coinciden",
-      "acknowledgeLoss": "Confirma que guardaste la contraseña de la bóveda para crear el proyecto."
+      "acknowledgeLoss": "Confirma que guardaste la contraseña de la bóveda para crear el proyecto.",
+      "vaultPasswordCommon": "Es fácil de adivinar: usa palabras comunes, repeticiones o secuencias. Añade más palabras."
     },
     "requiredNote": "Los campos con * son obligatorios.",
     "acknowledgeLoss": "Guardé la contraseña de la bóveda y sé que, sin ella, los secretos de este proyecto quedan inaccesibles."

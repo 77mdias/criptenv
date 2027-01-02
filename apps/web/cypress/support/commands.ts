@@ -73,7 +73,7 @@ Cypress.Commands.add(
   }
 )
 
-Cypress.Commands.add("createProject", (name = "e2e-project", vaultPassword = "VaultPassw0rd!") => {
+Cypress.Commands.add("createProject", (name = "e2e-project", vaultPassword = "girafa azul come pastel") => {
   cy.visitHydrated("/projects")
   cy.intercept("POST", "**/api/v1/projects").as("createProject")
   cy.contains("button", "Novo Projeto").click()

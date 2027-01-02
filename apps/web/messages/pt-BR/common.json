@@ -143,7 +143,7 @@
   },
   "vaultPassword": {
     "help": "A senha do cofre criptografa os segredos deste projeto no seu dispositivo, antes do envio. O servidor não a conhece. Ela é diferente da senha da sua conta.",
-    "requirements": "Mínimo de 8 caracteres. Uma frase com várias palavras é mais forte e mais fácil de lembrar.",
+    "requirements": "Mínimo de 12 caracteres, sem senha comum nem sequência. Uma frase com várias palavras é mais forte e mais fácil de lembrar.",
     "lossTitle": "Esta senha não tem recuperação",
     "lossBody": "Sem ela, ninguém abre os segredos do projeto, nem a equipe do CriptEnv. Guarde-a num gerenciador de senhas antes de continuar."
   },

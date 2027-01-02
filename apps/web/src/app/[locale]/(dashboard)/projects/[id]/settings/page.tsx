@@ -26,6 +26,7 @@ import {
   encrypt,
   unlockProjectVault,
 } from "@/lib/crypto";
+import { vaultPasswordProblem } from "@/lib/security/password-strength";
 import { useAuthStore } from "@/stores/auth";
 import type { Project, VaultBlob, VaultBlobPush } from "@/lib/api";
 
@@ -179,8 +180,9 @@ export default function SettingsPage() {
   };
 
   const handleRekey = async () => {
-    if (newVaultPassword.length < 8) {
-      setError(t("general.rekey.minLength"));
+    const problem = vaultPasswordProblem(newVaultPassword);
+    if (problem) {
+      setError(problem === "short" ? t("general.rekey.minLength") : t("general.rekey.common"));
       return;
     }
     if (newVaultPassword !== confirmNewVaultPassword) {
@@ -386,6 +388,7 @@ export default function SettingsPage() {
             value={confirmNewVaultPassword}
             onChange={(event) => setConfirmNewVaultPassword(event.target.value)}
           />
+          <p className="text-sm text-(--text-secondary)">{t("general.vault.historyWarning")}</p>
           <VaultPasswordLossWarning />
 
           <div className="flex justify-end">
