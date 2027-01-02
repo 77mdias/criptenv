@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from "react"
 import { meApi } from "@/lib/api"
+import { highFindings } from "@/lib/security/posture"
 import { useAuthStore } from "@/stores/auth"
 
 /** Counts shown next to sidebar items, keyed by href. Shares the cached overview request with the dashboard. */
 export function useNavBadges(): Record<string, number> {
   const [badges, setBadges] = useState<Record<string, number>>({})
-  // Unknown until the session loads: no badge rather than a false alarm.
-  const twoFactorOff = useAuthStore((state) => state.user?.two_factor_enabled === false)
+  const twoFactorEnabled = useAuthStore((state) => state.user?.two_factor_enabled)
 
   useEffect(() => {
     let cancelled = false
@@ -18,8 +18,7 @@ export function useNavBadges(): Record<string, number> {
         if (cancelled) return
         setBadges({
           "/integrations": overview.attention.failing_integrations.length,
-          // The high-severity findings of /security that the overview alone can tell.
-          "/security": overview.attention.expired.length + (twoFactorOff ? 1 : 0),
+          "/security": highFindings(overview, twoFactorEnabled).reduce((sum, finding) => sum + finding.count, 0),
         })
       })
       .catch(() => {
@@ -28,7 +27,7 @@ export function useNavBadges(): Record<string, number> {
     return () => {
       cancelled = true
     }
-  }, [twoFactorOff])
+  }, [twoFactorEnabled])
 
   return badges
 }

@@ -17,6 +17,7 @@ import type { SessionResponse, User as UserType } from "@/lib/api"
 import { cn } from "@/lib/utils"
 import { useLocale, useTranslations } from "next-intl"
 import { ConfirmActionDialog } from "@/components/shared/confirm-action-dialog"
+import { SecurityIssuesCard } from "@/components/shared/security-issues-card"
 import { AvatarUpload } from "@/components/shared/avatar-upload"
 import { RowIcon, SectionHeader, formatDate } from "./_components/account-ui"
 import { LinkedAccountsCard, type ProviderKey } from "./_components/linked-accounts-card"
@@ -41,14 +42,15 @@ function AccountSummaryCard({
     avatar_url: string | null
     created_at?: string
   } | null
-  sessionsCount: number
+  /** null while unknown. */
+  sessionsCount: number | null
   linkedCount: number
 }) {
   const t = useTranslations("account")
   const locale = useLocale()
   const stats = [
     { label: t("summary.memberSince"), value: user?.created_at ? formatDate(user.created_at, locale) : "—" },
-    { label: t("summary.activeSessions"), value: String(sessionsCount) },
+    { label: t("summary.activeSessions"), value: sessionsCount === null ? "—" : String(sessionsCount) },
     { label: t("summary.linkedAccounts"), value: String(linkedCount) },
   ]
   return (
@@ -64,7 +66,7 @@ function AccountSummaryCard({
         </div>
         <div className="min-w-0">
           <p className="font-semibold text-[var(--text-primary)] truncate">
-            {user?.name || "Usuário"}
+            {user?.name || t("fallback.userName")}
           </p>
           <p className="text-xs text-[var(--text-muted)] font-mono truncate">{user?.email}</p>
         </div>
@@ -124,7 +126,7 @@ function SecuritySummaryCard({
             {t("securityCard.addLayer")}
           </p>
           <Button size="sm" variant="secondary" fullWidth className="mt-3" onClick={onEnable2FA}>
-            <Shield className="h-4 w-4" /> Ativar 2FA
+            <Shield className="h-4 w-4" /> {t("security.enable2FA")}
           </Button>
         </>
       )}
@@ -142,8 +144,9 @@ export default function AccountPage() {
   const clearAuth = useAuthStore((state) => state.clearAuth)
   const cachedSessions = peekCached<SessionResponse[]>("/api/auth/sessions")
   const [user, setUser] = useState<UserType | null>(null)
-  const [sessions, setSessions] = useState<SessionResponse[]>(cachedSessions ?? [])
-  const [loading, setLoading] = useState(!authUser && !cachedSessions)
+  const [sessions, setSessions] = useState<SessionResponse[] | null>(cachedSessions)
+  const [sessionsFailed, setSessionsFailed] = useState(false)
+  const [loading, setLoading] = useState(!authUser)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
 
@@ -217,25 +220,28 @@ export default function AccountPage() {
   const [deleteConfirmText, setDeleteConfirmText] = useState("")
 
   const refreshSessions = useCallback(async () => {
+    setSessionsFailed(false)
     try {
       setSessions(await authApi.getSessions())
     } catch {
-      // Keep the current list on failure; the error banner handles messaging.
+      // The card says so: an unknown list must never read as "no active sessions".
+      setSessionsFailed(true)
     }
   }, [])
+
+  useEffect(() => {
+    const timer = setTimeout(() => void refreshSessions(), 0)
+    return () => clearTimeout(timer)
+  }, [refreshSessions])
 
   useEffect(() => {
     let cancelled = false
 
     async function fetchData() {
       try {
-        const userPromise = authUser ? Promise.resolve(null) : authApi.session()
-        const [userData, sessionsData] = await Promise.all([userPromise, authApi.getSessions()])
-        if (cancelled) return
-        if (userData) {
-          setUser(userData)
-        }
-        setSessions(sessionsData)
+        if (authUser) return
+        const userData = await authApi.session()
+        if (!cancelled) setUser(userData)
       } catch (err) {
         if (!cancelled) {
           setError(err instanceof Error ? err.message : t("messages.loadError"))
@@ -255,6 +261,13 @@ export default function AccountPage() {
   }, [authUser])
 
   const currentUser = user ?? authUser
+
+  // Links to the 2FA row arrive before the page finishes loading, when the row does not exist yet.
+  useEffect(() => {
+    if (!loading && window.location.hash === "#two-factor") {
+      document.getElementById("two-factor")?.scrollIntoView({ block: "center" })
+    }
+  }, [loading])
 
   useEffect(() => {
     let cancelled = false
@@ -278,11 +291,14 @@ export default function AccountPage() {
   const handleSignOut = useCallback(async () => {
     try {
       await authApi.signout()
-    } finally {
-      clearAuth()
-      router.push("/login")
+    } catch {
+      // The server still has the session: leaving the page would only look like signing out.
+      showMessage(t("messages.signoutError"), true)
+      return
     }
-  }, [clearAuth, router])
+    clearAuth()
+    router.push("/login")
+  }, [clearAuth, router, showMessage, t])
 
   const handleRevokeSession = async (session: SessionResponse) => {
     // The current session goes through the signout flow so the cookie is
@@ -378,6 +394,8 @@ export default function AccountPage() {
       // Refresh user data
       const updated = await authApi.session()
       setUser(updated)
+      // The menu counter and the security card read the 2FA state from the store.
+      useAuthStore.getState().setUser(updated)
     } catch (err) {
       showMessage(err instanceof Error ? err.message : t("messages.invalidCode"), true)
     }
@@ -391,6 +409,8 @@ export default function AccountPage() {
       showMessage(t("messages.twoFADisabled"))
       const updated = await authApi.session()
       setUser(updated)
+      // The menu counter and the security card read the 2FA state from the store.
+      useAuthStore.getState().setUser(updated)
     } catch (err) {
       showMessage(err instanceof Error ? err.message : t("messages.twoFADisableError"), true)
     }
@@ -493,6 +513,8 @@ export default function AccountPage() {
           <p className="text-green-500 text-sm font-mono">{success}</p>
         </Card>
       )}
+
+      <SecurityIssuesCard />
 
       {/* Two-column layout: settings (left) + account summary (right) */}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
@@ -669,7 +691,7 @@ export default function AccountPage() {
           </div>
 
           {/* 2FA row */}
-          <div className="py-4">
+          <div id="two-factor" className="scroll-mt-20 py-4">
             {show2FASetup ? (
               <div className="space-y-3 rounded-xl bg-[var(--background-subtle)] border border-[var(--border-subtle)] p-4">
                 <p className="text-sm font-medium text-[var(--text-primary)]">{t("security.enable2FA")}</p>
@@ -763,6 +785,8 @@ export default function AccountPage() {
 
       <SessionsCard
         sessions={sessions}
+        loadFailed={sessionsFailed}
+        onRetry={() => void refreshSessions()}
         revokingSessionId={revokingSessionId}
         isRevokingAll={isRevokingAll}
         onRevoke={handleRevokeSession}
@@ -825,7 +849,7 @@ export default function AccountPage() {
         <aside className="space-y-6 lg:sticky lg:top-6">
           <AccountSummaryCard
             user={currentUser}
-            sessionsCount={sessions.length}
+            sessionsCount={sessions?.length ?? null}
             linkedCount={oauthAccounts.length}
           />
           <PlanCard />

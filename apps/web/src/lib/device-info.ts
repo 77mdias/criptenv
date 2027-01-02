@@ -1,6 +1,6 @@
 // User-agent parsing for the account page's active sessions list.
-// Best-effort detection: unknown agents degrade to generic labels instead
-// of showing the raw user-agent string in the UI.
+// Best-effort detection: an unknown agent comes back as "" and the caller shows
+// a translated label instead of the raw user-agent string.
 
 export interface DeviceInfo {
   browser: string;
@@ -9,10 +9,10 @@ export interface DeviceInfo {
 
 export function parseUserAgent(userAgent: string | null | undefined): DeviceInfo {
   const ua = userAgent ?? "";
-  if (!ua) return { browser: "Navegador desconhecido", os: "" };
+  if (!ua) return { browser: "", os: "" };
 
   // Browser — order matters (Chromium derivatives must be checked first).
-  let browser = "Navegador desconhecido";
+  let browser = "";
   if (/Edg(?:A|iOS)?\//.test(ua)) browser = "Edge";
   else if (/OPR\//.test(ua)) browser = "Opera";
   else if (/SamsungBrowser\//.test(ua)) browser = "Samsung Internet";

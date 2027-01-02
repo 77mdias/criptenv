@@ -29,6 +29,7 @@ export function UsageSnippets({ projectId, environment }: { projectId: string; e
           <CodeBlock language="bash" code={snippets.api} />
         </Tab>
       </Tabs>
+      <p className="mt-3 text-xs text-[var(--text-muted)]">{t("idNote")}</p>
     </Card>
   )
 }

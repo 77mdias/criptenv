@@ -257,6 +257,8 @@ export interface SessionResponse {
   last_accessed_at?: string | null;
   ip_address: string | null;
   user_agent: string | null;
+  /** null: a session from before the origin was stored. */
+  client?: "web" | "cli" | null;
   /** True when this row is the session making the request. */
   current?: boolean;
 }

@@ -9,7 +9,7 @@
   "messages": {
     "oauthLinked": "Account {provider} linked successfully.",
     "loadError": "Failed to load data",
-    "signoutError": "Failed to sign out",
+    "signoutError": "Could not sign out. Your session is still active: try again.",
     "profileUpdated": "Profile updated successfully.",
     "profileUpdateError": "Failed to update profile",
     "passwordMismatch": "Passwords do not match.",
@@ -101,7 +101,12 @@
     "end": "End",
     "ipUnknown": "Unknown IP",
     "lastActive": "active {time}",
-    "createdOn": "created on {date}"
+    "loadError": "Could not load the sessions. This does not mean there are none.",
+    "retry": "Try again",
+    "loading": "Loading sessions…",
+    "startedOn": "started on {date}",
+    "cliClient": "CriptEnv CLI",
+    "unknownBrowser": "Unknown browser"
   },
   "dangerZone": {
     "title": "Danger zone",

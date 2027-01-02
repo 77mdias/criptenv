@@ -36,7 +36,7 @@ describe("SecurityPage", () => {
 
     expect(await screen.findByText("Nota 70 de 100")).toBeInTheDocument()
     expect(screen.getByText("Autenticação 2FA desligada")).toBeInTheDocument()
-    expect(screen.getByRole("link", { name: "Ligar na conta" })).toHaveAttribute("href", "/account")
+    expect(screen.getByRole("link", { name: "Ligar na conta" })).toHaveAttribute("href", "/account#two-factor")
   })
 
   it("shows 100 and the all-good message when nothing is wrong", async () => {

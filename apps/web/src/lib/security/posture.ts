@@ -53,7 +53,7 @@ export function evaluatePosture({ overview, credentials, twoFactorEnabled }: Pos
     if (count > 0) findings.push({ rule, severity: RULE_SEVERITY[rule], count, href, ...(items ? { items } : {}) })
   }
 
-  add("twoFactor", twoFactorEnabled ? 0 : 1, "/account")
+  add("twoFactor", twoFactorEnabled ? 0 : 1, "/account#two-factor")
 
   const expired = overview.attention.expired
   add(
@@ -106,4 +106,12 @@ export function evaluatePosture({ overview, credentials, twoFactorEnabled }: Pos
   findings.sort((a, b) => order.indexOf(a.severity) - order.indexOf(b.severity))
   const lost = findings.reduce((sum, f) => sum + SEVERITY_WEIGHT[f.severity], 0)
   return { score: Math.max(0, 100 - lost), findings }
+}
+
+/** The serious findings the overview alone can tell: the menu counter and the card that explains it.
+ *  2FA counts only when it is known to be off, so nothing flashes while the session loads. */
+export function highFindings(overview: OverviewResponse, twoFactorEnabled?: boolean): PostureFinding[] {
+  return evaluatePosture({ overview, credentials: [], twoFactorEnabled: twoFactorEnabled !== false }).findings.filter(
+    (finding) => finding.severity === "high"
+  )
 }

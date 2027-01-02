@@ -19,7 +19,7 @@ from app.services.email_service import EmailService
 
 
 async def _dummy_db():
-    yield object()
+    yield SimpleNamespace(commit=AsyncMock())
 
 
 def make_user():
@@ -66,7 +66,7 @@ def test_signup_returns_message_and_sends_verification(monkeypatch):
 
     async def fake_create_user(self, **kwargs):
         captured_kwargs.update(kwargs)
-        return make_user(), make_session()
+        return make_user()
 
     async def fake_create_email_verification(self, email):
         return SimpleNamespace(token="hashed", plaintext_token="dev-verification-token-123")
@@ -115,7 +115,7 @@ def test_signup_rejects_account_creation_without_terms_acceptance(monkeypatch, p
     async def fake_create_user(self, **kwargs):
         nonlocal called
         called = True
-        return make_user(), make_session()
+        return make_user()
 
     monkeypatch.setattr(AuthService, "create_user", fake_create_user)
 

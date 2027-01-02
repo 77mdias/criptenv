@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Web e API: sessões reais na Conta e selo de segurança explicado — 2027-01-02
+
+- **"Nenhuma sessão ativa" não aparece mais por engano.** A tela mostrava isso enquanto a lista carregava e também quando a chamada falhava. Agora diz que está carregando ou que falhou, com "Tentar de novo".
+- **Cadastro não cria mais uma sessão fantasma.** Um único login aparecia como dois dispositivos. As sessões fantasmas antigas somem por inatividade (20 dias) ou em "Encerrar outras".
+- **Sair apaga a chave do cofre da memória.** Antes, outra pessoa do projeto que entrasse na mesma aba encontrava o cofre aberto.
+- **Lista de sessões:** a atual vem primeiro, com navegador, início e última atividade. Sessões da CLI são identificadas como tal.
+- **Sair que falha não finge que saiu:** a tela avisa que a sessão continua ativa.
+- **Problemas graves de segurança** (2FA desligado, segredo vencido) aparecem na Conta e na Visão geral do projeto, com link direto para resolver. O contador do menu usa a mesma regra e se atualiza ao ligar o 2FA.
+- **ID do projeto:** a Visão geral explica que ele não é segredo.
+
 ### Web: integrações sem escolha automática — 2027-01-02
 
 - **Nada vem preenchido:** o projeto, o nome e o ambiente de destino são escolhidos por quem conecta. Antes a página abria no primeiro projeto, o nome era "Vercel Production" e a sincronização caía em production quando o ambiente não existia na Vercel.

@@ -171,7 +171,8 @@
         "body": "The hosting is not receiving the variables. Check the provider token.",
         "action": "See integrations"
       }
-    }
+    },
+    "issues": "{count, plural, one {# serious security issue} other {# serious security issues}}"
   },
   "home": {
     "title": "Dashboard",
@@ -347,7 +348,8 @@
     },
     "usage": {
       "title": "How to use this project",
-      "description": "Ready-to-run commands with this project's ID"
+      "description": "Ready-to-run commands with this project's ID",
+      "idNote": "The project ID is not a secret: on its own it gives no access. What must not leak is the CI token, the API key and the vault password."
     }
   },
   "projectLayout": {
