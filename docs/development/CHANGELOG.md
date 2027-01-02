@@ -25,7 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Corrigido:** quem entra só com Google, GitHub ou Discord não conseguia desligar o 2FA. A tela pedia uma senha que a conta não tem, e a API respondia com erro 500.
 - **Desligar o 2FA pede um código** do app autenticador, ou um de recuperação. Quem tem senha informa os dois. Antes bastava a senha.
 - **Senha errada não gasta** o código de recuperação.
-- **Entrar com senha, ou trocá-la,** numa conta que não tem senha responde "senha incorreta". Antes dava um erro interno.
+- **Conta sem senha:** tentar entrar com senha respondia "Invalid salt", que entregava como a conta foi criada, e tentar trocá-la dava erro 500. Agora a resposta é a mesma de uma senha errada.
 - **Atenção na CLI:** `criptenv 2fa disable` da 0.4.0 é recusado. Use o painel, ou a 0.5.0.
 
 ### CLI 0.4.0 (PyPI) — 2027-01-02
