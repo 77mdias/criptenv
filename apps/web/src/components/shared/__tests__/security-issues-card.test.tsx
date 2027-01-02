@@ -25,7 +25,7 @@ describe("SecurityIssuesCard", () => {
 
     expect(await screen.findByText("2 problemas graves de segurança")).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Ligar na conta" }).getAttribute("href")).toMatch(/\/account#two-factor$/)
-    expect(screen.getByRole("link", { name: /development · API_KEY/ }).getAttribute("href")).toMatch(/secrets\?key=API_KEY&env=e1$/)
+    expect(screen.getByRole("link", { name: /development · API_KEY/ }).getAttribute("href")).toMatch(/secrets\?env=e1#key=API_KEY$/)
   })
 
   it("shows nothing when there is nothing serious", async () => {

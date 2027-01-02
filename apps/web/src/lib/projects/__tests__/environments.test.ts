@@ -28,7 +28,7 @@ it("tells production from its children and lookalikes", () => {
 it("links to an environment that holds the key, production only when it is the only one", () => {
   const prod = { id: "e-prod", name: "production", is_default: true }
   const staging = { id: "e-stg", name: "staging" }
-  expect(secretHref("p1", "A/B", [prod, staging])).toBe("/projects/p1/secrets?key=A%2FB&env=e-stg")
-  expect(secretHref("p1", "KEY", [prod])).toBe("/projects/p1/secrets?key=KEY&env=e-prod")
-  expect(secretHref("p1", "KEY", [])).toBe("/projects/p1/secrets?key=KEY")
+  expect(secretHref("p1", "A/B", [prod, staging])).toBe("/projects/p1/secrets?env=e-stg#key=A%2FB")
+  expect(secretHref("p1", "KEY", [prod])).toBe("/projects/p1/secrets?env=e-prod#key=KEY")
+  expect(secretHref("p1", "KEY", [])).toBe("/projects/p1/secrets#key=KEY")
 })

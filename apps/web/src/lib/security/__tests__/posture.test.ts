@@ -101,7 +101,7 @@ describe("evaluatePosture", () => {
       expect.objectContaining({
         rule: "expiredSecret",
         severity: "high",
-        items: [{ label: "api · production · API_KEY", href: "/projects/p1/secrets?key=API_KEY&env=e1" }],
+        items: [{ label: "api · production · API_KEY", href: "/projects/p1/secrets?env=e1#key=API_KEY" }],
       }),
     )
   })

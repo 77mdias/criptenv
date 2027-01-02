@@ -1,4 +1,5 @@
 import type { Credential, OverviewResponse } from "@/lib/api/me"
+import { secretUrl } from "@/lib/projects/secret-url"
 
 export type Severity = "high" | "medium" | "low"
 
@@ -62,7 +63,7 @@ export function evaluatePosture({ overview, credentials, twoFactorEnabled }: Pos
     "/dashboard",
     expired.map((e) => ({
       label: `${names.get(e.project_id) ?? e.project_id} · ${e.environment_name} · ${e.secret_key}`,
-      href: `/projects/${e.project_id}/secrets?key=${encodeURIComponent(e.secret_key)}&env=${e.environment_id}`,
+      href: secretUrl(e.project_id, e.secret_key, e.environment_id),
     }))
   )
 
