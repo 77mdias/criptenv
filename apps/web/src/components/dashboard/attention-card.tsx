@@ -14,6 +14,7 @@ import { useLocale, useTranslations } from "next-intl"
 import { Link } from "@/i18n/navigation"
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import type { AttentionItem, AttentionKind, AttentionSeverity } from "@/lib/dashboard/attention"
+import { useRoleLabel } from "@/lib/role-label"
 import { cn, formatRelativeTime } from "@/lib/utils"
 
 // Literal list so scripts/audit-i18n-keys.mjs can resolve `attention.items.${...}`
@@ -41,6 +42,7 @@ const MAX_VISIBLE = 6
 export function AttentionCard({ items }: { items: AttentionItem[] }) {
   const t = useTranslations("dashboard.home.attention")
   const locale = useLocale()
+  const roleLabel = useRoleLabel()
   const visible = items.slice(0, MAX_VISIBLE)
 
   return (
@@ -73,7 +75,7 @@ export function AttentionCard({ items }: { items: AttentionItem[] }) {
                   <span className="min-w-0 flex-1">
                     <span className="sr-only">{t(`severity.${item.severity}`)}: </span>
                     <span className="line-clamp-2 text-sm text-[var(--text-primary)]">
-                      {t(`items.${item.messageKey}`, item.values)}
+                      {t(`items.${item.messageKey}`, { ...item.values, role: roleLabel(item.values.role ?? "") })}
                     </span>
                     <span className="block truncate font-mono text-xs text-[var(--text-muted)]">
                       {item.values.project}

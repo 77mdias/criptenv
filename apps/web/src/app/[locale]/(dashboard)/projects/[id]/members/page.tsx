@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import { Check, Clock, Plus, Trash2, UserMinus, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -147,6 +147,7 @@ function InviteStatusBadge({ state }: { state: InviteStatus }) {
 }
 
 export default function MembersPage() {
+  const locale = useLocale();
   const t = useTranslations("members");
   const params = useParams();
   const projectId = params.id as string;
@@ -507,7 +508,7 @@ export default function MembersPage() {
                         {" · "}
                         {t("list.joined", {
                           date: new Date(member.created_at).toLocaleDateString(
-                            "pt-BR",
+                            locale,
                           ),
                         })}
                       </p>
@@ -574,7 +575,7 @@ export default function MembersPage() {
                       <p className="font-mono text-xs text-(--text-muted)">
                         {t("list.inviteExpires", {
                           date: new Date(invite.expires_at).toLocaleDateString(
-                            "pt-BR",
+                            locale,
                           ),
                         })}
                       </p>

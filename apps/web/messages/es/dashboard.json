@@ -11,7 +11,12 @@
     "help": "Ayuda",
     "account": "Cuenta",
     "closeMenu": "Cerrar menú",
-    "withErrors": "{count, plural, one {con error} other {con errores}}"
+    "withErrors": "{count, plural, one {con error} other {con errores}}",
+    "openMenu": "Abrir menú",
+    "hideSidebar": "Ocultar menú lateral",
+    "showSidebar": "Mostrar menú lateral",
+    "search": "Buscar",
+    "online": "En línea"
   },
   "layout": {
     "checkingSession": "Verificando sesión..."

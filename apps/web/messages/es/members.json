@@ -2,7 +2,7 @@
   "page": {
     "title": "Miembros",
     "subtitle": "Gestiona los miembros del proyecto",
-    "count": "{members} miembros · {invites} invitaciones pendientes"
+    "count": "{members, plural, one {# miembro} other {# miembros}} · {invites, plural, =0 {ninguna invitación pendiente} one {# invitación pendiente} other {# invitaciones pendientes}}"
   },
   "invite": {
     "button": "Invitar",

@@ -146,5 +146,12 @@
     "requirements": "At least 8 characters. A phrase with several words is stronger and easier to remember.",
     "lossTitle": "This password cannot be recovered",
     "lossBody": "Without it, nobody can open the project's secrets, not even the CriptEnv team. Save it in a password manager before you continue."
+  },
+  "theme": {
+    "toLight": "Switch to light mode",
+    "toDark": "Switch to dark mode"
+  },
+  "dialog": {
+    "close": "Close"
   }
 }

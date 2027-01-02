@@ -18,7 +18,7 @@ describe("automatic sync to hosting (Max)", () => {
       cy.visitHydrated(`/integrations?project=${projectId}`)
       cy.contains("h3", "Envio automático", { timeout: 15000 }).should("be.visible")
       cy.contains("Disponível no plano Max.").should("be.visible")
-      cy.contains("label", "Production").find("select").should("be.disabled")
+      cy.contains("label", "Produção").find("select").should("be.disabled")
       cy.contains("label", "Disparar novo deploy depois do envio").parent().find("input").should("be.disabled")
 
       // The server refuses too, whatever the screen says.

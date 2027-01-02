@@ -45,6 +45,7 @@ export function SecretsClient({ projectId }: SecretsClientProps) {
     environmentId: null,
     keys: [],
   })
+  const [query, setQuery] = useState("")
   const [rotateTarget, setRotateTarget] = useState<DecryptedSecret | null>(null)
   const searchParams = useSearchParams()
   const router = useRouter()
@@ -92,14 +93,20 @@ export function SecretsClient({ projectId }: SecretsClientProps) {
     if (syncParam) replaceParams((params) => params.delete("sync"))
   }
 
+  // Everything on the list (selection and bulk delete included) works on what the search leaves visible.
+  const listedSecrets = useMemo(() => {
+    const wanted = query.trim().toUpperCase()
+    return state.secretsWithExpiration.filter((secret) => secret.key.toUpperCase().includes(wanted))
+  }, [query, state.secretsWithExpiration])
+
   const selectedSecretKeys = useMemo(() => {
     if (!canManageSecrets || !state.isProjectUnlocked || selection.environmentId !== state.activeEnv?.id) {
       return []
     }
 
-    const visibleKeys = new Set(state.secretsWithExpiration.map((secret) => secret.key))
+    const visibleKeys = new Set(listedSecrets.map((secret) => secret.key))
     return selection.keys.filter((key) => visibleKeys.has(key))
-  }, [canManageSecrets, selection, state.activeEnv?.id, state.isProjectUnlocked, state.secretsWithExpiration])
+  }, [canManageSecrets, listedSecrets, selection, state.activeEnv?.id, state.isProjectUnlocked])
 
   const selectedSecrets = useMemo(() => {
     const selectedSet = new Set(selectedSecretKeys)
@@ -138,7 +145,7 @@ export function SecretsClient({ projectId }: SecretsClientProps) {
     setSelection({
       environmentId: state.activeEnv?.id ?? null,
       // Inherited values belong to the parent: they are never selected for deletion.
-      keys: selected ? state.secretsWithExpiration.filter((secret) => !secret.inheritedFrom).map((secret) => secret.key) : [],
+      keys: selected ? listedSecrets.filter((secret) => !secret.inheritedFrom).map((secret) => secret.key) : [],
     })
   }
 
@@ -254,7 +261,10 @@ export function SecretsClient({ projectId }: SecretsClientProps) {
           // A new environment starts with every value hidden.
           key={state.activeEnv?.id}
           onReveal={(secret) => actions.authorizeAccess("secret.revealed", secret.key)}
-          secrets={state.secretsWithExpiration}
+          secrets={listedSecrets}
+          total={state.secretsWithExpiration.length}
+          query={query}
+          onQueryChange={setQuery}
           environmentName={state.activeEnvName}
           emptyCommand={
             canManageSecrets && state.activeEnv

@@ -193,7 +193,7 @@ describe("IntegrationsPage automatic sync", () => {
     renderWithIntl(<IntegrationsPage />)
 
     expect(await screen.findByRole("heading", { name: "Envio automático" })).toBeInTheDocument()
-    expect(screen.getByLabelText("production")).toBeDisabled()
+    expect(screen.getByLabelText("Produção")).toBeDisabled()
     expect(screen.getByText("Disponível no plano Max.")).toBeInTheDocument()
     expect(jest.mocked(environmentsApi.list)).toHaveBeenCalledWith("project-1")
   })
@@ -203,12 +203,12 @@ describe("IntegrationsPage automatic sync", () => {
     jest.mocked(integrationsApi.update).mockResolvedValue({ ...connection, auto_sync_targets: { "e-prod": "preview" } })
     renderWithIntl(<IntegrationsPage />)
 
-    await userEvent.selectOptions(await screen.findByLabelText("production"), "preview")
+    await userEvent.selectOptions(await screen.findByLabelText("Produção"), "preview")
 
     expect(jest.mocked(integrationsApi.update)).toHaveBeenCalledWith("project-1", "i1", {
       auto_sync_targets: { "e-prod": "preview" },
     })
-    await waitFor(() => expect(screen.getByLabelText("production")).toHaveValue("preview"))
+    await waitFor(() => expect(screen.getByLabelText("Produção")).toHaveValue("preview"))
   })
 
   it("still lists the connections when the environments fail to load", async () => {

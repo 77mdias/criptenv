@@ -1,11 +1,13 @@
 "use client"
 
 import { useSyncExternalStore } from "react"
+import { useTranslations } from "next-intl"
 import { Moon, Sun } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useTheme } from "@/hooks/use-theme"
 
 export function ThemeSwitch() {
+  const t = useTranslations("common.theme")
   const { resolvedTheme, toggleTheme } = useTheme()
   const mounted = useSyncExternalStore(
     () => () => {},
@@ -20,7 +22,7 @@ export function ThemeSwitch() {
       variant="ghost"
       size="icon"
       onClick={toggleTheme}
-      aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+      aria-label={isDark ? t("toLight") : t("toDark")}
       className="relative overflow-hidden"
     >
       <Sun

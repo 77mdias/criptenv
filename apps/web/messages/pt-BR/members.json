@@ -2,14 +2,14 @@
   "page": {
     "title": "Membros",
     "subtitle": "Gerencie os membros do projeto",
-    "count": "{members} membros · {invites} convites pendentes"
+    "count": "{members, plural, one {# membro} other {# membros}} · {invites, plural, =0 {nenhum convite pendente} one {# convite pendente} other {# convites pendentes}}"
   },
   "invite": {
     "button": "Convidar",
     "title": "Convidar novo membro",
     "expiresNotice": "Convites expiram em 7 dias.",
     "emailLabel": "Email",
-    "roleLabel": "Role",
+    "roleLabel": "Papel",
     "cancel": "Cancelar",
     "submit": "Enviar convite",
     "sentNotice": "Convite enviado para {email}"
@@ -41,13 +41,13 @@
     "load": "Erro ao carregar membros",
     "invalidInvite": "Convite inválido",
     "send": "Erro ao enviar convite",
-    "updateRole": "Erro ao atualizar role",
+    "updateRole": "Erro ao atualizar o papel",
     "remove": "Erro ao remover membro",
     "revoke": "Erro ao revogar convite",
     "invalidEmail": "Email inválido"
   },
   "notices": {
-    "roleUpdated": "Role atualizada",
+    "roleUpdated": "Papel atualizado",
     "memberRemoved": "Membro removido",
     "inviteRevoked": "Convite revogado"
   },
@@ -59,6 +59,6 @@
     "closeAria": "Fechar aviso de permissão"
   },
   "rolePicker": {
-    "label": "Role"
+    "label": "Papel"
   }
 }

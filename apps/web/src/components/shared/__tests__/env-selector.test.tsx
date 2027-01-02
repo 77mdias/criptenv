@@ -34,7 +34,25 @@ describe("EnvSelector", () => {
       />,
     )
 
-    expect(screen.getByRole("tab", { name: /production/ })).toContainElement(screen.getByLabelText("ambiente no ar"))
+    expect(screen.getByRole("tab", { name: /Produção/ })).toContainElement(screen.getByLabelText("ambiente no ar"))
     expect(screen.getAllByLabelText("ambiente no ar")).toHaveLength(1)
+  })
+
+  it("translates the seeded names and keeps a name someone typed", () => {
+    renderWithIntl(
+      <EnvSelector
+        environments={[
+          { ...env("development", false), display_name: "Development" },
+          { ...env("staging", false), display_name: "Testes da equipe" },
+          env("qa", false),
+        ]}
+        activeEnvironmentId="development"
+        onSelect={() => {}}
+      />,
+    )
+
+    expect(screen.getAllByRole("tab").map((tab) => tab.firstChild?.textContent)).toEqual([
+      "Desenvolvimento", "Testes da equipe", "qa",
+    ])
   })
 })

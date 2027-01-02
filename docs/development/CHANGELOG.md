@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Web e API: busca, histórico e idioma nos segredos — 2027-01-02
+
+- **Busca por nome** na lista de segredos do ambiente. Selecionar todas e excluir valem só para o que a busca mostra.
+- **Histórico de rotações** com botão próprio em cada linha, e agora com quem rotacionou. Os valores antigos não são guardados, e a tela diz isso.
+- **Tokens de CI e chaves de API:** aviso de que aparecem uma única vez, dica de permissão mínima e alerta quando ficam sem prazo. O campo de expiração da chave mostrava "30" sem aplicar nada. A opção padrão continua sem expiração.
+- **Textos no idioma escolhido:** título Projetos, abas de ambiente, botões do topo, permissões de token, papéis e datas. "1 membros" virou "1 membro".
+
 ### Web e API: filtros e idioma na auditoria do projeto — 2027-01-02
 
 - **Filtros por autor e por período**, além do tipo de evento e do recurso. Autor inclui CI e chave de API.

@@ -19,6 +19,7 @@ from app.models.secret_expiration import SecretExpiration, SecretRotation
 from app.models.vault import VaultBlob
 from app.models.project import Project
 from app.models.environment import Environment
+from app.models.user import User
 from app.strategies.exceptions import VaultConflict
 from app.services.alert_settings_service import AlertSettingsService
 from app.services.vault_service import compute_blob_checksum
@@ -355,7 +356,7 @@ class RotationService:
     ) -> List[RotationHistoryItem]:
         """Get rotation history for a secret."""
         result = await self.db.execute(
-            select(SecretRotation).where(
+            select(SecretRotation, User.name).outerjoin(User, User.id == SecretRotation.rotated_by).where(
                 and_(
                     SecretRotation.project_id == project_id,
                     SecretRotation.environment_id == environment_id,
@@ -364,8 +365,6 @@ class RotationService:
             ).order_by(SecretRotation.rotated_at.desc())
         )
         
-        rotations = result.scalars().all()
-        
         return [
             RotationHistoryItem(
                 id=r.id,
@@ -373,10 +372,11 @@ class RotationService:
                 previous_version=r.previous_version,
                 new_version=r.new_version,
                 rotated_by=r.rotated_by,
+                rotated_by_name=name,
                 rotated_at=r.rotated_at,
                 reason=r.reason
             )
-            for r in rotations
+            for r, name in result.all()
         ]
     
     async def delete_expiration(

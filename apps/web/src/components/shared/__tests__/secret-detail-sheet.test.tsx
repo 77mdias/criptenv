@@ -36,6 +36,7 @@ describe("SecretDetailSheet", () => {
           previous_version: 2,
           new_version: 3,
           rotated_by: "user-1",
+          rotated_by_name: "Ana",
           rotated_at: new Date().toISOString(),
           reason: "Manual rotation via web dashboard",
         },
@@ -49,7 +50,9 @@ describe("SecretDetailSheet", () => {
 
     expect(screen.getByRole("dialog", { name: "API_KEY" })).toBeInTheDocument()
     expect(await screen.findByText("v2 → v3")).toBeInTheDocument()
-    expect(screen.getByText("Manual rotation via web dashboard")).toBeInTheDocument()
+    expect(screen.getByText("Rotação manual pelo dashboard")).toBeInTheDocument()
+    expect(screen.getByText("por Ana")).toBeInTheDocument()
+    expect(screen.getByText(/não guarda os valores antigos/)).toBeInTheDocument()
     expect(api.getRotationHistory).toHaveBeenCalledWith("project-1", "env-1", "API_KEY")
     expect(screen.getByText(/Destrave o cofre/)).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Copiar valor" })).not.toBeInTheDocument()

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   Key,
   Plus,
@@ -33,6 +33,7 @@ interface ApiKeysPanelProps {
 
 export function ApiKeysPanel({ projectId }: ApiKeysPanelProps) {
   const t = useTranslations("settings.apiKeys");
+  const locale = useLocale();
   const [keys, setKeys] = useState<APIKey[]>([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
@@ -241,12 +242,14 @@ export function ApiKeysPanel({ projectId }: ApiKeysPanelProps) {
               type="number"
               value={newKeyExpiresDays}
               onChange={(e) => setNewKeyExpiresDays(e.target.value)}
-              placeholder="30"
+              placeholder={t("form.expiresPlaceholder")}
               min={1}
               max={365}
               className="w-full px-3 py-2 rounded-md border border-[var(--border)] bg-[var(--background)] text-sm font-mono"
             />
           </div>
+          {!newKeyExpiresDays && <p className="text-xs text-[var(--text-secondary)]">{t("form.noExpiryWarning")}</p>}
+          <p className="text-xs text-[var(--text-secondary)]">{t("form.storeNotice")}</p>
           <div className="flex gap-2">
             <Button size="sm" onClick={handleCreate} loading={creating}>{t("form.create")}</Button>
             <Button size="sm" variant="secondary" onClick={() => setShowCreate(false)}>{t("form.cancel")}</Button>
@@ -276,12 +279,12 @@ export function ApiKeysPanel({ projectId }: ApiKeysPanelProps) {
                   )}
                 </div>
                 <div className="flex items-center gap-2 mt-1 text-xs text-[var(--text-muted)] font-mono">
-                  {key.last_used_at && <span>{t("lastUsed", { date: new Date(key.last_used_at).toLocaleDateString("pt-BR") })}</span>}
+                  {key.last_used_at && <span>{t("lastUsed", { date: new Date(key.last_used_at).toLocaleDateString(locale) })}</span>}
                   {key.expires_at && (
                     <span className="flex items-center gap-1">
                       <Clock className="h-3 w-3" />
                       {t("expires", {
-                        date: new Date(key.expires_at).toLocaleDateString("pt-BR"),
+                        date: new Date(key.expires_at).toLocaleDateString(locale),
                       })}
                     </span>
                   )}

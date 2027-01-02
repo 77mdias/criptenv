@@ -11,7 +11,12 @@
     "help": "Ajuda",
     "account": "Conta",
     "closeMenu": "Fechar menu",
-    "withErrors": "{count, plural, one {com erro} other {com erro}}"
+    "withErrors": "{count, plural, one {com erro} other {com erro}}",
+    "openMenu": "Abrir menu",
+    "hideSidebar": "Ocultar menu lateral",
+    "showSidebar": "Mostrar menu lateral",
+    "search": "Buscar",
+    "online": "Online"
   },
   "layout": {
     "checkingSession": "Verificando sessão..."
@@ -266,7 +271,7 @@
     "attentionBadge": "{count, plural, one {# alerta} other {# alertas}}"
   },
   "projects": {
-    "title": "Projects",
+    "title": "Projetos",
     "subtitle": "Gerencie seus projetos e secrets",
     "loadError": "Erro ao carregar projetos",
     "newProject": "Novo Projeto",

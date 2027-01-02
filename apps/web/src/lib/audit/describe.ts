@@ -27,6 +27,7 @@ import {
 import { useCallback } from "react"
 import { useLocale, useTranslations } from "next-intl"
 import type { AuditLog } from "@/lib/api"
+import { useRoleLabel } from "@/lib/role-label"
 import { formatRelativeTime } from "@/lib/utils"
 import { useAuthStore } from "@/stores/auth"
 
@@ -96,8 +97,6 @@ export const AUDIT_ACTIONS: Record<Exclude<AuditMessageKey, "unknown">, { icon: 
   vault_unlocked: { icon: LockOpen, tone: "outline" },
 }
 
-const ROLE_KEYS = ["owner", "admin", "developer", "viewer"] as const
-
 const FALLBACK = { icon: RefreshCw, tone: "outline" as AuditTone }
 
 export function auditMessageKey(action: string): AuditMessageKey {
@@ -137,7 +136,7 @@ export function auditMessageValues(log: AuditLog): Record<string, string | numbe
 /** Turns an audit log into a translated sentence, its icon/tone and a relative time. */
 export function useAuditDescriber() {
   const t = useTranslations("audit")
-  const tRoles = useTranslations("members.roles")
+  const roleLabel = useRoleLabel()
   const locale = useLocale()
   const currentUserId = useAuthStore((state) => state.user?.id)
 
@@ -146,14 +145,13 @@ export function useAuditDescriber() {
       const kind = auditActorKind(log, currentUserId)
       const actor = t(`actors.${kind}`, { name: log.actor?.name ?? log.actor?.email ?? "" })
       const values = auditMessageValues(log)
-      const role = ROLE_KEYS.find((item) => item === values.role)
       return {
         ...auditActionStyle(log.action),
         actorKind: kind,
-        title: t(`actions.${auditMessageKey(log.action)}`, { ...values, ...(role ? { role: tRoles(role) } : {}), actor }),
+        title: t(`actions.${auditMessageKey(log.action)}`, { ...values, role: roleLabel(String(values.role)), actor }),
         time: formatRelativeTime(log.created_at, locale),
       }
     },
-    [t, tRoles, locale, currentUserId],
+    [t, roleLabel, locale, currentUserId],
   )
 }

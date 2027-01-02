@@ -13,7 +13,7 @@
     },
     "restricted": {
       "title": "Configurações restritas",
-      "description": "Apenas owners e admins podem acessar as configurações deste projeto.",
+      "description": "Só o proprietário e os administradores podem acessar as configurações deste projeto.",
       "back": "Voltar ao projeto"
     },
     "info": {
@@ -40,8 +40,8 @@
     }
   },
   "apiKeys": {
-    "title": "API Keys",
-    "newKey": "Nova API Key",
+    "title": "Chaves de API",
+    "newKey": "Nova chave de API",
     "description": "Chaves de API só leem: segredos cifrados (para contêineres e scripts) e, se você quiser, o histórico de auditoria. Para pipelines que gravam segredos ou sincronizam com a hospedagem, use tokens de CI.",
     "loadError": "Erro ao carregar API keys",
     "createError": "Erro ao criar API key",
@@ -56,7 +56,7 @@
     "form": {
       "name": "Nome",
       "namePlaceholder": "Ex: produção-ci",
-      "scopes": "Scopes",
+      "scopes": "Permissões",
       "envRestriction": "Restrição de ambiente (opcional)",
       "allEnvironments": "Todos os ambientes",
       "expiresIn": "Expira em (dias, opcional)",
@@ -64,7 +64,10 @@
       "cancel": "Cancelar",
       "restrictedOption": "{name} (restrito)",
       "allHint": "A chave alcança todos os ambientes, mas não alcança os ambientes restritos. Para um contêiner, prefira um ambiente só: se a chave vazar, só ele fica exposto.",
-      "auditNeedsAll": "A auditoria é do projeto inteiro: só uma chave para todos os ambientes pode lê-la."
+      "auditNeedsAll": "A auditoria é do projeto inteiro: só uma chave para todos os ambientes pode lê-la.",
+      "expiresPlaceholder": "Vazio = sem expiração",
+      "storeNotice": "A chave aparece uma única vez, logo depois de criada. Tenha à mão onde guardar, como um gerenciador de senhas.",
+      "noExpiryWarning": "Sem prazo, a chave vale até alguém revogar. Prefira definir um, como 90 dias."
     },
     "scopes": {
       "readSecrets": {
@@ -76,7 +79,7 @@
     }
   },
   "ciTokens": {
-    "title": "CI Tokens",
+    "title": "Tokens de CI",
     "newToken": "Novo Token",
     "description": "Use CI Tokens para automações como deploy, escrita de secrets e sync com providers. Gestão de tokens e API Keys continua restrita à sessão humana do dashboard ou CLI.",
     "loadError": "Erro ao carregar tokens",
@@ -89,7 +92,7 @@
     "copy": "Copiar",
     "close": "Fechar",
     "empty": {
-      "title": "Nenhum CI token criado ainda.",
+      "title": "Nenhum token de CI criado ainda.",
       "hint": "Crie tokens para integrar com CI/CD pipelines."
     },
     "badge": {
@@ -105,49 +108,52 @@
     "yes": "Sim",
     "no": "Não",
     "modal": {
-      "title": "Novo CI Token",
+      "title": "Novo token de CI",
       "name": "Nome *",
       "namePlaceholder": "ex: GitHub Actions Deploy",
       "description": "Descrição",
       "descriptionPlaceholder": "Descrição opcional",
-      "scopes": "Scopes *",
+      "scopes": "Permissões *",
       "envRestriction": "Restrição de Ambiente",
       "envHint": "Alcança todos os ambientes, mas não alcança os ambientes restritos: para eles, crie um token só para o ambiente.",
       "expiration": "Expiração (dias)",
       "expirationPlaceholder": "Vazio = sem expiração",
       "nameRequired": "Nome é obrigatório",
-      "scopeRequired": "Selecione pelo menos um scope",
+      "scopeRequired": "Selecione pelo menos uma permissão",
       "createError": "Erro ao criar token",
       "cancel": "Cancelar",
       "create": "Criar Token",
       "allEnvironments": "Todos os ambientes",
       "restrictedOption": "{name} (restrito)",
-      "envOneHint": "O token só alcança este ambiente."
+      "envOneHint": "O token só alcança este ambiente.",
+      "scopesHint": "Marque só o que a automação usa: se o token vazar, é isso que fica exposto.",
+      "storeNotice": "O token aparece uma única vez, logo depois de criado. Tenha à mão onde guardar: os secrets do CI ou um gerenciador de senhas.",
+      "noExpiryWarning": "Sem prazo, o token vale até alguém revogar. Prefira definir um, como 90 dias."
     },
     "scopes": {
       "readSecrets": {
-        "label": "Read Secrets",
-        "description": "Read secrets from environments"
+        "label": "Ler segredos",
+        "description": "Lê os segredos cifrados dos ambientes"
       },
       "writeSecrets": {
-        "label": "Write Secrets",
-        "description": "Create/update secrets"
+        "label": "Gravar segredos",
+        "description": "Cria e altera segredos"
       },
       "deleteSecrets": {
-        "label": "Delete Secrets",
-        "description": "Delete secrets"
+        "label": "Excluir segredos",
+        "description": "Exclui segredos"
       },
       "readAudit": {
-        "label": "Read Audit",
-        "description": "Read audit logs"
+        "label": "Ler auditoria",
+        "description": "Lê o histórico de auditoria"
       },
       "writeIntegrations": {
-        "label": "Manage Integrations",
-        "description": "Manage integrations"
+        "label": "Gerenciar integrações",
+        "description": "Conecta e sincroniza provedores"
       },
       "adminProject": {
-        "label": "Admin Project",
-        "description": "Full project access (dangerous)"
+        "label": "Administrar o projeto",
+        "description": "Acesso total ao projeto (perigoso)"
       }
     }
   },
