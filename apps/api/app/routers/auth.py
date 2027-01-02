@@ -629,9 +629,14 @@ async def delete_account(
 
 @router.post("/2fa/setup", response_model=TwoFactorSetupResponse)
 async def setup_2fa(
+    request: Request,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
+    # With 2FA already on, this replaces the authenticator and the backup codes: whoever only holds the
+    # session would get codes of their own, and pass every other check that asks for one.
+    await require_second_factor(request, current_user, db)
+
     auth_service = AuthService(db)
     secret_uri, backup_codes = await auth_service.setup_2fa(current_user)
 

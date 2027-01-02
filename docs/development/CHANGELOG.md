@@ -20,6 +20,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `POST /api/v1/projects/{id}/transfer`.
 - **Corrigido no celular:** em Equipe, os botões no fim da linha de cada membro ficavam fora do cartão.
 
+### API e CLI: trocar o 2FA pede o código atual — 2027-01-02
+
+- **Segurança:** com o 2FA ligado, configurar de novo entregava um segredo e códigos de backup novos a quem tivesse só a sessão. Com eles dava para passar por qualquer confirmação por código. Agora pede o código atual. Ativar pela primeira vez não muda.
+- **CLI:** `profile delete` terminava com erro depois de excluir a conta e deixava a sessão local. Corrigido.
+
 ### API, web e CLI: excluir conta e projeto pede o código do 2FA — 2027-01-02
 
 - **Quem tem 2FA ativo** confirma com o código do autenticador, ou um código de backup, para excluir a conta ou um projeto. Já era assim ao excluir um segredo no painel. Quem não tem 2FA não vê diferença.

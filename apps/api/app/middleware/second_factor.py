@@ -1,4 +1,4 @@
-"""Second factor on destructive actions.
+"""Second factor on destructive actions, and on replacing the second factor itself.
 
 A user with 2FA enabled confirms the deletion of a secret, a project or the account with a code from the
 authenticator app (or a backup code), sent in the `X-2FA-Code` header. Users
@@ -69,7 +69,7 @@ async def require_second_factor(
         raise _refuse(
             status.HTTP_403_FORBIDDEN,
             "TWO_FACTOR_REQUIRED",
-            "Two-factor authentication is on: confirm this deletion with a code from your authenticator app.",
+            "Two-factor authentication is on: confirm with a code from your authenticator app.",
         )
 
     # Counted before it is checked, so parallel guesses cannot outrun the budget.

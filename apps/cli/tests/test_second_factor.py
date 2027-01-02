@@ -27,6 +27,7 @@ def server(monkeypatch):
     monkeypatch.setattr(httpx, "AsyncClient", lambda **kw: real(**{**kw, "transport": httpx.MockTransport(answer)}))
     context = remote_cli_context_for(CriptEnvClient(base_url="http://test"))
     monkeypatch.setattr("criptenv.commands.projects.cli_context", context)
+    monkeypatch.setattr("criptenv.commands.auth.cli_context", context)
     return calls
 
 
@@ -40,3 +41,16 @@ def test_a_wrong_code_deletes_nothing_and_says_so(server):
     result = CliRunner().invoke(main, ["projects", "delete", "p1", "--force"], input="000000\n")
     assert result.exit_code == 1
     assert "TWO_FACTOR_INVALID text" in result.output and "Deleted" not in result.output
+
+
+def test_deleting_the_account_asks_for_the_code_and_forgets_the_local_session(server, monkeypatch):
+    forgotten = []
+
+    async def delete_all_sessions(db):
+        forgotten.append(db)
+
+    monkeypatch.setattr("criptenv.vault.queries.delete_all_sessions", delete_all_sessions)
+    result = CliRunner().invoke(main, ["profile", "delete", "--force"], input="123456\n")
+    assert result.exit_code == 0, result.output
+    assert "Account deleted successfully." in result.output
+    assert server == [("/api/auth/me", None), ("/api/auth/me", "123456")] and len(forgotten) == 1
