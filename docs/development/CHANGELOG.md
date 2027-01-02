@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### CLI 0.4.0 (PyPI) — 2027-01-02
+
+- **Atenção em scripts:** `ci tokens create` e `api-keys create` sem prazo passam a criar credenciais de 90 dias. Para uma que não vence, `--no-expiry`.
+- **Senha do cofre:** `projects create` e `projects rekey` exigem 12 caracteres e recusam senhas comuns. Os projetos que existem continuam abrindo.
+- **2FA:** `projects delete`, `profile delete`, `profile update --email` e `2fa setup` pedem o código quando a conta tem 2FA. A 0.3.0 é recusada nesses comandos.
+- **`ci deploy`, `import` e `set`** não recifram mais o que não mudou: deploys repetidos deixam de encher o histórico de versões.
+- **`profile delete`** avisa que os projetos saem junto, e não termina mais com erro depois de excluir.
+- As recusas da API aparecem como texto. A 0.3.0 e a 0.4.0 leem os cofres uma da outra.
+
 ### Política de Privacidade 2.2 — 2027-01-02
 
 - **Exclusão da conta (8.1 e 8.2):** o texto passa a dizer o que acontece com projetos que têm outros membros, a transferência de titularidade e o código do 2FA. Novos cadastros registram a versão `2.2`. Os Termos de Uso não mudam.
@@ -83,7 +92,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Some junto:** excluir o segredo, o projeto ou um ambiente filho apaga o histórico. Um ambiente raiz é arquivado, com tudo dentro. Abrir ao time um ambiente restrito também apaga o histórico dele. Trocar a senha do cofre apaga o do projeto inteiro, porque a senha nova não abriria os valores antigos.
 - **Só entra o que mudou.** Ao salvar, o dashboard devolve os valores intactos como estavam. Por isso a auditoria também passa a apontar só os segredos realmente alterados.
 - **API:** `GET .../secrets/{chave}/versions` lista quando e por quem; `GET .../versions/{id}` entrega um valor cifrado e registra `secret.version_read`.
-- **CLI:** `ci deploy`, `import` e `set` também devolvem intacto o que não mudou, a partir da próxima versão. Até a 0.3.0, dez deploys do mesmo arquivo enchem o histórico com o mesmo valor.
+- **CLI:** `ci deploy`, `import` e `set` também devolvem intacto o que não mudou, a partir da 0.4.0. Até a 0.3.0, dez deploys do mesmo arquivo enchem o histórico com o mesmo valor.
 - **Corrigido no dashboard:** a resposta atrasada de um ambiente não cai mais na tela de outro, e não dá para salvar um ambiente cujos segredos não carregaram, o que apagaria os demais.
 - **Checksum calculado pela API** em todo envio. A primeira CLI mandava ali o hash do próprio valor, o que ajudaria quem tivesse o banco a adivinhar valores curtos.
 - **Nomes de segredos ocultos nos logs da API**, no caminho das rotas e nos erros de banco.
