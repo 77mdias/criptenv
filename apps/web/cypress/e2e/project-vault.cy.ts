@@ -108,6 +108,17 @@ describe("project vault and secrets", () => {
 
   it("sets an expiration from the secret detail panel without unlocking the vault", () => {
     cy.createProject("detail-e2e", vaultPassword).then((projectId) => {
+      cy.visit(`/projects/${projectId}/secrets`)
+      cy.contains("Desbloquear cofre", { timeout: 15000 }).should("be.visible")
+      inputByLabel("Senha do cofre").type(vaultPassword)
+      cy.contains("button", "Desbloquear").click()
+      cy.contains("Criar Secret", { timeout: 15000 }).click()
+      inputByLabel("Chave").type("API_KEY")
+      inputByLabel("Valor").type("fake-value")
+      cy.contains("button", "Salvar").click()
+      cy.get('[aria-label="Ver detalhes de API_KEY"]', { timeout: 15000 }).should("be.visible")
+
+      // Loading the page again locks the vault.
       // An old link: it still opens the secret, and the name leaves the part of the address the server gets.
       cy.visit(`/projects/${projectId}/secrets?key=API_KEY`)
       cy.location("search", { timeout: 15000 }).should("eq", "")
