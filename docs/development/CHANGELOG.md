@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### API: nomes digitados por usuários não viram link nos e-mails — 2027-01-02
+
+- **Corrigido:** o nome do projeto e o de quem convida entravam como HTML no e-mail de convite. Dava para mandar um link falso, com a cara do CriptEnv, para qualquer endereço. O mesmo valia para o nome nos e-mails de boas-vindas e de agradecimento por contribuição.
+- Nesses três e no de transferência de projeto, o nome sai como texto, numa linha só, com até 60 caracteres, e um endereço digitado nele não vira link.
+
 ### API e web: avisos de validade de segredos voltam a chegar — 2027-01-02
 
 - **Corrigido:** desde 2026-09-20, nenhum aviso de validade chegava, nem no painel, nem por e-mail, nem por webhook. A busca de quem avisar falhava com o banco de verdade, e os testes usavam um simulado.
