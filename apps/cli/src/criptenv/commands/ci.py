@@ -4,11 +4,14 @@ Implements M3.3 CI Tokens Enhancement specification:
 - ci-login: Login with CI token, save session locally
 - ci-secrets: List available secrets for CI context
 - ci-deploy: Import an env file into the remote vault
+- ci-rotate: Rotate the secrets whose auto-rotation is due
 - ci-tokens: Manage CI tokens (list, create, revoke)
 """
 
 import asyncio
 import os
+import re
+import secrets as secret_module
 import time
 from dataclasses import replace
 from typing import Optional
@@ -16,14 +19,20 @@ from typing import Optional
 import click
 
 from criptenv.api.client import CriptEnvClient
+from criptenv.auto_sync import auto_sync
 from criptenv.commands._expiry import DEFAULT_DAYS, days_or_never, expiry_line
 from criptenv.commands.import_export import _parse_env_file
 from criptenv.commands.integrations import pick_integration
+from criptenv.commands.secrets import _generate_secret_value
 from criptenv.context import cli_context, resolve_project_id
 from criptenv.remote_vault import RemoteVault
 from criptenv.session import get_or_create_auth_key
 from criptenv.vault.models import CISession
 from criptenv.vault import queries
+
+
+# The dashboard shows this one in the person's language.
+AUTO_ROTATION_REASON = "Automatic rotation"
 
 
 # =============================================================================
@@ -240,6 +249,38 @@ def ci_secrets(environment: str):
             click.echo(f"Error fetching secrets: {e}", err=True)
 
 
+def _writing_session(manager: CISessionManager, environment: str, action: str) -> CISession:
+    """The active CI session, when it may write to this environment without anybody at the keyboard."""
+    session = asyncio.run(manager.get_active_session())
+
+    if not session:
+        click.echo("Error: No active CI session. Run 'criptenv ci login --token <token>' first.", err=True)
+        raise SystemExit(1)
+
+    if session.environment_scope and session.environment_scope != environment:
+        click.echo(
+            f"Error: Token is restricted to environment '{session.environment_scope}'",
+            err=True,
+        )
+        raise SystemExit(1)
+
+    if not _has_scope(session, "write:secrets"):
+        click.echo(f"Error: CI session requires write:secrets scope for {action}.", err=True)
+        raise SystemExit(1)
+
+    if "CRIPTENV_VAULT_PASSWORD" not in os.environ:
+        click.echo(
+            f"Error: ci {action} is non-interactive. Set CRIPTENV_VAULT_PASSWORD to encrypt secrets.",
+            err=True,
+        )
+        raise SystemExit(1)
+    return session
+
+
+def _has_scope(session: CISession, scope: str) -> bool:
+    return scope in session.scopes or "admin:project" in session.scopes
+
+
 @ci.command("deploy")
 @click.option("--env", "environment", required=True, help="Environment name")
 @click.option("--file", "-f", "file_path", type=click.Path(exists=True), help="Env file to import into the remote vault")
@@ -276,29 +317,7 @@ def ci_deploy(
 
     with cli_context(require_master_key=False) as (db, _master_key, _):
         manager = _ci_manager(db)
-        session = asyncio.run(manager.get_active_session())
-
-        if not session:
-            click.echo("Error: No active CI session. Run 'criptenv ci login --token <token>' first.", err=True)
-            raise SystemExit(1)
-
-        if session.environment_scope and session.environment_scope != environment:
-            click.echo(
-                f"Error: Token is restricted to environment '{session.environment_scope}'",
-                err=True,
-            )
-            raise SystemExit(1)
-
-        if "write:secrets" not in session.scopes and "admin:project" not in session.scopes:
-            click.echo("Error: CI session requires write:secrets scope for deploy.", err=True)
-            raise SystemExit(1)
-
-        if "CRIPTENV_VAULT_PASSWORD" not in os.environ:
-            click.echo(
-                "Error: ci deploy is non-interactive. Set CRIPTENV_VAULT_PASSWORD to encrypt secrets.",
-                err=True,
-            )
-            raise SystemExit(1)
+        session = _writing_session(manager, environment, "deploy")
 
         if dry_run:
             click.echo(f"[DRY RUN] Would deploy {len(entries)} secret(s) from {file_path} to {environment}")
@@ -338,7 +357,7 @@ def ci_deploy(
             raise SystemExit(1)
 
         if provider:
-            if "write:integrations" not in session.scopes and "admin:project" not in session.scopes:
+            if not _has_scope(session, "write:integrations"):
                 click.echo(
                     "Error: --provider sync requires write:integrations scope.",
                     err=True,
@@ -368,6 +387,81 @@ def ci_deploy(
                 click.echo(f"Error syncing to {provider}: {sync.get('message') or 'unknown error'}", err=True)
                 raise SystemExit(1)
             click.echo(f"✓ Sync to {provider} complete ({sync.get('synced_count', 0)} secret(s))")
+
+
+def _next_value(current: str) -> str:
+    """A random value to take the place of this one. Hex stays hex, with the same length: apps often check it."""
+    if "://" in current or re.search(r"\s", current):
+        raise click.ClickException("it holds a URL or a text, not a random value. Rotate it by hand, or change its policy.")
+    if re.fullmatch(r"(?:[0-9a-f]{2}){16,}", current):
+        return secret_module.token_hex(len(current) // 2)
+    return _generate_secret_value()
+
+
+@ci.command("rotate")
+@click.option("--env", "environment", required=True, help="Environment name")
+@click.option("--dry-run", is_flag=True, help="Show what would be rotated, without changing anything")
+def ci_rotate(environment: str, dry_run: bool):
+    """Rotate the secrets whose auto-rotation is due. Run it on a schedule, once a day.
+
+    Takes the secrets of this environment with the "auto" policy and a deadline in the past, replaces each
+    value with a random one, and sends the result to the hosting connections with auto-sync. The deadline
+    starts over. The previous values stay in the version history.
+
+    The server cannot do this by itself: it never holds the vault password.
+
+    The CI token needs read:secrets and write:secrets, plus write:integrations to reach the hosting.
+
+    \b
+    Example:
+        criptenv ci login --token "$CRIPTENV_TOKEN"
+        criptenv ci rotate --env production
+    """
+    with cli_context(require_master_key=False) as (db, _master_key, _):
+        manager = _ci_manager(db)
+        session = _writing_session(manager, environment, "rotate")
+        client = asyncio.run(manager.get_authenticated_client())
+        vault = RemoteVault(client, session.project_id)
+
+        def load():
+            return vault.load_ci_state(asyncio.run(client.get_ci_secrets(session.project_id, environment)), environment)
+
+        state = load()
+        # An inherited value is rotated in the environment that holds it.
+        own = {blob["key_id"]: blob for blob in state.blobs if blob.get("origin", "local") == "local"}
+        listed = asyncio.run(client.list_expiring(session.project_id, days=1, include_expired=True))
+        due = sorted(
+            item["secret_key"] for item in listed.get("items", [])
+            if item["environment_id"] == state.environment.id and item["secret_key"] in own
+            and item["rotation_policy"] == "auto" and item["is_expired"] and not item["rotated_at"]
+        )
+        if not due:
+            click.echo(f"Nothing to rotate in {environment}.")
+            return
+        if dry_run:
+            click.echo(f"[DRY RUN] Would rotate {len(due)} secret(s) in {environment}: {', '.join(due)}")
+            return
+
+        asyncio.run(vault.unlock())
+        rotated, ok = 0, True
+        for key in due:
+            try:
+                current = asyncio.run(vault.decrypt_blob(own[key], state.environment.id)).decode("utf-8")
+                version = asyncio.run(vault.rotate(state, key, _next_value(current), AUTO_ROTATION_REASON))
+            except Exception as e:  # noqa: BLE001 - one that fails must not hold the others
+                ok = False
+                click.echo(f"✗ {key}: {getattr(e, 'message', None) or e or type(e).__name__}", err=True)
+            else:
+                rotated += 1
+                click.echo(f"✓ Rotated {key} (v{version})")
+
+        if rotated and _has_scope(session, "write:integrations"):
+            ok = asyncio.run(auto_sync(client, vault, session.project_id, environment, state=load())) and ok
+        elif rotated:
+            click.echo("Not sent to any hosting connection: the token has no write:integrations scope.")
+
+    if not ok:
+        raise SystemExit(1)
 
 
 # =============================================================================

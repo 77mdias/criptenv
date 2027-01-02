@@ -47,6 +47,7 @@ export default function RotationPage() {
             { name: 'auth_tag', type: 'string', required: true, description: t('rotate.params.authTag') },
             { name: 'reason', type: 'string', required: false, description: t('rotate.params.reason') },
             { name: 'expected_version', type: 'integer', required: false, description: t('rotate.params.expectedVersion') },
+            { name: 'vault_proof', type: 'string', required: false, description: t('rotate.params.vaultProof') },
           ]}
         />
         <CodeBlock
@@ -102,6 +103,7 @@ export default function RotationPage() {
   "expires_at": "2026-05-01T00:00:00Z",
   "rotation_policy": "notify",
   "notify_days_before": 14,
+  "rotation_days": null,
   "last_notified_at": null,
   "is_expired": false,
   "days_until_expiration": 89,

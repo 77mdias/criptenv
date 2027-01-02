@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Clock } from "lucide-react";
+import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -13,10 +14,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ConfirmActionDialog } from "@/components/shared/confirm-action-dialog";
+import type { SecretExpiration } from "@/lib/api/client";
 
 interface ExpirationModalProps {
   secretKey: string;
-  hasExpiration: boolean;
+  /** What is already saved, if anything. */
+  expiration?: Pick<SecretExpiration, "rotation_policy" | "notify_days_before" | "rotation_days">;
   onClose: () => void;
   /** May reject: the dialog stays open and says so. */
   onSave: (days: number, policy: string, notifyDays: number) => void | Promise<void>;
@@ -25,15 +28,15 @@ interface ExpirationModalProps {
 
 export function ExpirationModal({
   secretKey,
-  hasExpiration,
+  expiration,
   onClose,
   onSave,
   onDelete,
 }: ExpirationModalProps) {
   const t = useTranslations("secrets.expiration");
-  const [days, setDays] = useState("30");
-  const [policy, setPolicy] = useState("notify");
-  const [notifyDays, setNotifyDays] = useState("7");
+  const [days, setDays] = useState(String(expiration?.rotation_days ?? 30));
+  const [policy, setPolicy] = useState(expiration?.rotation_policy ?? "notify");
+  const [notifyDays, setNotifyDays] = useState(String(expiration?.notify_days_before ?? 7));
   const [loading, setLoading] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -109,21 +112,34 @@ export function ExpirationModal({
               <option value="notify">{t("policies.notify")}</option>
               <option value="auto">{t("policies.auto")}</option>
             </select>
+            {policy === "auto" && (
+              <p role="status" className="mt-2 text-sm text-[var(--text-secondary)]">
+                {t.rich("autoNote", {
+                  strong: (chunks) => <strong>{chunks}</strong>,
+                  code: (chunks) => <code className="font-mono">{chunks}</code>,
+                  guide: (chunks) => (
+                    <Link href="/docs/guides/secret-rotation" target="_blank" className="underline">{chunks}</Link>
+                  ),
+                })}
+              </p>
+            )}
           </div>
 
-          <div>
-            <label className="block text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider font-mono mb-1">
-              {t("notifyBefore")}
-            </label>
-            <input
-              type="number"
-              min={1}
-              max={30}
-              value={notifyDays}
-              onChange={(e) => setNotifyDays(e.target.value)}
-              className="w-full px-3 py-2 rounded-md border border-[var(--border)] bg-[var(--background)] text-sm font-mono"
-            />
-          </div>
+          {policy === "notify" && (
+            <div>
+              <label className="block text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider font-mono mb-1">
+                {t("notifyBefore")}
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={30}
+                value={notifyDays}
+                onChange={(e) => setNotifyDays(e.target.value)}
+                className="w-full px-3 py-2 rounded-md border border-[var(--border)] bg-[var(--background)] text-sm font-mono"
+              />
+            </div>
+          )}
         </div>
 
         {failed && (
@@ -133,7 +149,7 @@ export function ExpirationModal({
           <Button onClick={handleSave} loading={loading}>
             {t("save")}
           </Button>
-          {hasExpiration && (
+          {expiration && (
             <Button variant="danger" onClick={() => setConfirmDeleteOpen(true)} loading={loading}>
               {t("remove")}
             </Button>

@@ -795,8 +795,15 @@
       },
       "automated": {
         "title": "Rotação Automatizada",
-        "body": "Configure a rotação automática usando o GitHub Actions:",
-        "codeTitle": "Rotação automática com GitHub Actions"
+        "body": "Para os valores que você mesmo cria, como a chave do JWT ou da sessão. O servidor do CriptEnv nunca tem a senha do cofre, então quem gera e cifra o valor novo é uma tarefa agendada sua:",
+        "codeTitle": "Rotação automática com GitHub Actions",
+        "policyStep": "Escolha <strong>Auto-rotacionar ao expirar</strong> na validade do segredo, no painel ou pela CLI:",
+        "policyCode": "Definir a política auto",
+        "tokenStep": "Crie um token de CI limitado ao ambiente. O escopo <code>write:integrations</code> só é necessário para enviar o valor novo à hospedagem com auto-sync:",
+        "tokenCode": "Criar o token",
+        "scheduleStep": "Guarde <code>CRIPTENV_TOKEN</code> e <code>CRIPTENV_VAULT_PASSWORD</code> nos secrets do repositório e rode <code>criptenv ci rotate</code> uma vez por dia (CLI 0.5.0 ou mais nova). Os dois últimos comandos também servem num cron seu:",
+        "how": "O comando troca só o que venceu e tem a política auto, e o prazo recomeça com os mesmos dias. Um valor hexadecimal continua hexadecimal, com o mesmo tamanho. As 10 versões anteriores ficam no histórico. Se a troca não acontecer em 2 dias, o dono e os administradores recebem o aviso de segredo vencido.",
+        "warning": "Não use auto em chave emitida por outro serviço (Stripe, AWS), senha de banco ou chave que cifra dados guardados: um valor aleatório no lugar delas derruba a aplicação ou torna os dados ilegíveis. Para essas, use notify. Uma aplicação que já está rodando só lê o valor novo no próximo start ou deploy."
       },
       "policies": {
         "title": "Políticas de Rotação",
@@ -1426,6 +1433,14 @@
             "4": "Ambiente no provedor para --provider (padrão: --env)"
           }
         },
+        "ciRotate": {
+          "description": "Troca por um valor aleatório os segredos do ambiente que venceram e têm a política auto. Feito para rodar uma vez por dia, agendado.",
+          "note": "Requer CLI 0.5.0+, um token de CI com os escopos <code>read:secrets</code> e <code>write:secrets</code> (e <code>write:integrations</code> para enviar à hospedagem) e <code>CRIPTENV_VAULT_PASSWORD</code>. Termina com erro se algum segredo não pôde ser trocado ou enviado.",
+          "params": {
+            "0": "Ambiente a rotacionar",
+            "1": "Mostra o que seria trocado, sem mudar nada"
+          }
+        },
         "ciTokensList": {
           "description": "Lista os tokens de CI/CD do projeto.",
           "params": {
@@ -1827,7 +1842,7 @@
       "breadcrumb": "Rotação",
       "title": "Rotação e expiração",
       "description": "Rotacione segredos, defina datas e políticas de expiração e configure alertas de expiração do projeto.",
-      "callout": "Os endpoints por segredo ficam sob <code>/projects/'{pid}'/environments/'{eid}'/secrets/'{secret_key}'</code>. Rotacionar e definir ou remover expiração exigem o papel <code>admin</code>; consultar status e histórico exige apenas ser membro.",
+      "callout": "Os endpoints por segredo ficam sob <code>/projects/'{pid}'/environments/'{eid}'/secrets/'{secret_key}'</code>. Rotacionar e definir ou remover expiração exigem o papel <code>admin</code>; consultar status e histórico exige apenas ser membro. Rotacionar e listar os que vencem também aceitam uma sessão de CI, com os escopos <code>write:secrets</code> e <code>read:secrets</code>.",
       "rotate": {
         "title": "Rotacionar segredo",
         "body": "Grava uma nova versão do segredo. O novo valor é cifrado no cliente como qualquer valor do vault; o servidor recebe apenas <code>new_value</code> (ciphertext), <code>iv</code> e <code>auth_tag</code>. Na prática, use <code>criptenv rotate</code>, que gera, cifra e envia o valor.",
@@ -1836,7 +1851,8 @@
           "iv": "IV do AES-GCM (base64)",
           "authTag": "Auth tag do AES-GCM (base64)",
           "reason": "Motivo da rotação (máx. 500 caracteres)",
-          "expectedVersion": "Versão do ambiente para controle de concorrência otimista"
+          "expectedVersion": "Versão do ambiente para controle de concorrência otimista",
+          "vaultProof": "Prova da senha do cofre. Obrigatório para sessões de CI"
         }
       },
       "expiration": {
@@ -1845,7 +1861,7 @@
         "params": {
           "secretKey": "Nome do segredo",
           "expiresAt": "Data e hora de expiração (ISO 8601)",
-          "policy": "manual, notify (padrão) ou auto",
+          "policy": "manual, notify (padrão) ou auto (o criptenv ci rotate troca o valor ao vencer)",
           "notifyDays": "Dias antes da expiração para enviar o alerta"
         }
       },

@@ -34,6 +34,16 @@ from app.schemas.secret_expiration import (
 )
 
 
+# An auto-rotated secret is only announced when it stays expired this long: the scheduled job did not run.
+AUTO_ROTATION_GRACE = timedelta(days=2)
+
+
+def _rotation_days(policy: str, expires_at: datetime) -> Optional[int]:
+    """Policy auto: how long each new value lasts. A deadline already in the past rotates once and does not repeat."""
+    left = expires_at - datetime.now(timezone.utc)
+    return max(1, round(left / timedelta(days=1))) if policy == "auto" and left > timedelta(0) else None
+
+
 class RotationService:
     """Service for managing secret rotation and expiration.
     
@@ -74,6 +84,7 @@ class RotationService:
             expires_at=payload.expires_at,
             rotation_policy=payload.rotation_policy,
             notify_days_before=notify_days_before,
+            rotation_days=_rotation_days(payload.rotation_policy, payload.expires_at),
         )
         
         # Transaction boundary belongs to the caller (get_db commits at the
@@ -131,6 +142,8 @@ class RotationService:
             expiration.expires_at = payload.expires_at
         if payload.rotation_policy is not None:
             expiration.rotation_policy = payload.rotation_policy
+        if payload.expires_at is not None:
+            expiration.rotation_days = _rotation_days(expiration.rotation_policy, payload.expires_at)
         if payload.notify_days_before is not None:
             expiration.notify_days_before = payload.notify_days_before
         
@@ -206,7 +219,10 @@ class RotationService:
                 lead_time = expiration.notify_days_before or 0
                 if expiration.expires_at <= now + timedelta(days=lead_time):
                     pending.append(expiration)
-            elif expiration.rotation_policy in {"auto", "manual"}:
+            elif expiration.rotation_policy == "auto":
+                if expiration.expires_at + AUTO_ROTATION_GRACE <= now:
+                    pending.append(expiration)
+            elif expiration.rotation_policy == "manual":
                 if expiration.expires_at <= now:
                     pending.append(expiration)
         return pending
@@ -321,7 +337,10 @@ class RotationService:
         
         # Update expiration record if exists
         expiration = await self.get_expiration(project_id, environment_id, secret_key)
-        if expiration:
+        if expiration and expiration.rotation_policy == "auto" and expiration.rotation_days:
+            restarted = datetime.now(timezone.utc) + timedelta(days=expiration.rotation_days)
+            await self.update_expiration(project_id, environment_id, secret_key, ExpirationUpdate(expires_at=restarted))
+        elif expiration:
             expiration.rotated_at = datetime.now(timezone.utc)
         
         await self.db.flush()

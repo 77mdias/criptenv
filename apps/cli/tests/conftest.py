@@ -6,6 +6,7 @@ from pathlib import Path
 from contextlib import contextmanager
 
 from criptenv.crypto import build_project_vault_config
+from criptenv.remote_vault import compute_remote_blob_checksum
 
 
 @pytest.fixture
@@ -99,6 +100,18 @@ class RemoteVaultFakeClient:
             for index, blob in enumerate(blobs)
         ]
         return {"blobs": list(self.blobs), "version": self.version}
+
+    async def rotate_secret(
+        self, project_id, env_id, key, new_value, iv, auth_tag, reason=None, expected_version=None, vault_proof=None
+    ) -> dict:
+        assert vault_proof and expected_version == self.version
+        blob = next(blob for blob in self.blobs if blob["key_id"] == key)
+        self.version += 1
+        blob.update(
+            ciphertext=new_value, iv=iv, auth_tag=auth_tag, version=blob["version"] + 1,
+            checksum=compute_remote_blob_checksum(key, iv, new_value, auth_tag),
+        )
+        return {"secret_key": key, "new_version": blob["version"], "previous_version": blob["version"] - 1}
 
 
 @pytest.fixture

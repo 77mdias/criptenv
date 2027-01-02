@@ -29,10 +29,14 @@ from app.schemas.secret_expiration import (
     SecretVersionBlob, SecretVersionItem, SecretVersionListResponse,
 )
 from app.middleware.auth import get_current_user
+from app.middleware.ci_auth import (
+    CI_SESSION_PREFIX, require_ci_session_environment, require_ci_session_scope, validate_ci_session,
+)
 from app.middleware.rate_limit import get_client_ip
 from app.models.user import User
 from app.models.environment import Environment
-from app.services.environment_access import hidden_ids, sees_restricted
+from app.routers.vault import _extract_bearer_token, _get_environment_or_404, _resolve_current_user
+from app.services.environment_access import credential_reaches, hidden_ids, sees_restricted
 
 
 router = APIRouter(
@@ -93,6 +97,16 @@ async def _check_access(
         )
 
 
+async def _ci_session(request: Request, project_id: UUID, scope: str) -> dict | None:
+    """The CI session behind the request, with the scope it needs; None when a person is calling."""
+    token = _extract_bearer_token(request)
+    if not token or not token.startswith(CI_SESSION_PREFIX):
+        return None
+    session = await validate_ci_session(token, project_id)
+    require_ci_session_scope(session, scope)
+    return session
+
+
 @router.post("/{secret_key}/rotate", response_model=RotationResponse)
 async def rotate_secret(
     project_id: UUID,
@@ -100,19 +114,31 @@ async def rotate_secret(
     secret_key: str,
     request: Request,
     payload: RotationRequest,
-    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
     """Rotate a secret with a new encrypted value.
     
     Creates a new version of the secret, marks old as rotated,
-    and logs the rotation to audit.
+    and logs the rotation to audit. An admin, or a CI session with write:secrets.
     """
     project_service = ProjectService(db)
     rotation_service = RotationService(db)
     audit_service = AuditService(db)
 
-    await _check_access(current_user, project_id, environment_id, project_service, db, "admin")
+    ci_session = await _ci_session(request, project_id, "write:secrets")
+    if ci_session:
+        current_user = None
+        environment = await _get_environment_or_404(db, project_id, environment_id)
+        require_ci_session_environment(ci_session, environment.name, restricted=environment.restricted)
+        # Same as a push: the token alone, without the vault password, must not be able to replace a value.
+        project = await project_service.get_project(project_id)
+        if not project:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+        if project_service.has_vault_config(project) and not project_service.verify_vault_proof(project, payload.vault_proof):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid vault password")
+    else:
+        current_user = await _resolve_current_user(request, db)
+        await _check_access(current_user, project_id, environment_id, project_service, db, "admin")
 
     try:
         rotation, new_version = await rotation_service.rotate_secret(
@@ -120,7 +146,7 @@ async def rotate_secret(
             environment_id=environment_id,
             secret_key=secret_key,
             payload=payload,
-            user_id=current_user.id
+            user_id=current_user.id if current_user else None
         )
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
@@ -139,12 +165,15 @@ async def rotate_secret(
         action="secret.rotated",
         resource_type="vault",
         resource_id=environment_id,
-        user_id=current_user.id,
+        user_id=current_user.id if current_user else None,
         project_id=project_id,
         metadata={
             "secret_key": secret_key, 
             "new_version": new_version,
-            "previous_version": rotation.previous_version
+            "previous_version": rotation.previous_version,
+            "auth_type": "ci_session" if ci_session else "session",
+            "ci_session_id": ci_session.get("session_id") if ci_session else None,
+            "ci_token_id": ci_session.get("ci_token_id") if ci_session else None,
         },
         ip_address=request.client.host if request.client else None,
         user_agent=request.headers.get("User-Agent")
@@ -239,6 +268,7 @@ async def set_expiration(
         expires_at=expiration.expires_at,
         rotation_policy=expiration.rotation_policy,
         notify_days_before=expiration.notify_days_before,
+        rotation_days=expiration.rotation_days,
         last_notified_at=expiration.last_notified_at,
         rotated_at=expiration.rotated_at,
         created_at=expiration.created_at,
@@ -283,25 +313,33 @@ async def get_rotation_status(
 @expiring_router.get("/expiring", response_model=ExpirationListResponse)
 async def list_expiring_secrets(
     project_id: UUID,
+    request: Request,
     days: int = Query(default=30, ge=1, le=365, description="Days to look ahead"),
     include_expired: bool = Query(default=False, description="Include already expired secrets"),
-    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
     """List secrets expiring within N days.
     
     Returns all secrets in the project that will expire within
-    the specified number of days, ordered by expiration date.
+    the specified number of days, ordered by expiration date. A CI session
+    with read:secrets gets those of the environments it reaches.
     """
     project_service = ProjectService(db)
     rotation_service = RotationService(db)
 
-    member = await project_service.check_user_access(current_user.id, project_id)
-    if not member:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Project not found"
-        )
+    ci_session = await _ci_session(request, project_id, "read:secrets")
+    if ci_session:
+        environments = await db.scalars(select(Environment).where(Environment.project_id == project_id))
+        hidden = {e.id for e in environments if not credential_reaches(e, ci_session.get("environment_scope"))}
+    else:
+        current_user = await _resolve_current_user(request, db)
+        member = await project_service.check_user_access(current_user.id, project_id)
+        if not member:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Project not found"
+            )
+        hidden = await hidden_ids(db, project_id, member.role)
 
     # Get all expirations for project
     expirations, total = await rotation_service.list_expirations(
@@ -312,7 +350,6 @@ async def list_expiring_secrets(
     # Filter by days
     cutoff = datetime.now(timezone.utc) + timedelta(days=days)
     now = datetime.now(timezone.utc)
-    hidden = await hidden_ids(db, project_id, member.role)
     filtered = [
         e for e in expirations
         if e.environment_id not in hidden and e.expires_at <= cutoff and (include_expired or e.expires_at >= now)
@@ -329,6 +366,7 @@ async def list_expiring_secrets(
             expires_at=e.expires_at,
             rotation_policy=e.rotation_policy,
             notify_days_before=e.notify_days_before,
+            rotation_days=e.rotation_days,
             last_notified_at=e.last_notified_at,
             rotated_at=e.rotated_at,
             created_at=e.created_at,

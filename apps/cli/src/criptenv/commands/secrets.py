@@ -278,21 +278,10 @@ def rotate_command(key: str, env_name: str | None, project: str | None,
             resolved_project_id = resolve_project_id(db, project, client)
             vault = RemoteVault(client, resolved_project_id)
             state = run_async(vault.load_state(env_name))
-            current_blob = next((blob for blob in state.blobs if blob["key_id"] == key), None)
-            if not current_blob:
+            if not any(blob["key_id"] == key for blob in state.blobs):
                 raise click.ClickException(f"Secret '{key}' not found")
-            old_version = int(current_blob.get("version", state.version))
-            new_blob = run_async(vault.encrypt_blob(
-                key,
-                new_value.encode("utf-8"),
-                state.environment.id,
-                old_version + 1,
-            ))
-            blobs = [blob for blob in state.blobs if blob["key_id"] != key]
-            blobs.append(new_blob)
-            run_async(vault.push_state(state, blobs))
+            version = run_async(vault.rotate(state, key, new_value, "Manual rotation via CLI"))
             run_async(auto_sync(client, vault, resolved_project_id, env_name))
-            version = old_version + 1
     except click.ClickException as e:
         click.echo(f"Error: {e.message}", err=True)
         raise SystemExit(1)
@@ -312,6 +301,9 @@ def rotate_command(key: str, env_name: str | None, project: str | None,
 @click.option("--project", "-p", default=None, help="Project name or ID")
 def expire_command(key: str, days: int, policy: str, env_name: str | None, project: str | None):
     """Set expiration on a secret.
+
+    Policy auto: a scheduled `criptenv ci rotate` replaces the value with a random one when it expires,
+    and the days start over. Only for values you make up yourself (a session or JWT key).
     
     \b
     Examples:
@@ -343,6 +335,8 @@ def expire_command(key: str, days: int, policy: str, env_name: str | None, proje
             click.echo(f"✓ Set expiration for '{key}'")
             click.echo(f"  Expires: {expires_at_str} ({days} days)")
             click.echo(f"  Policy: {policy}")
+            if policy == "auto":
+                click.echo(f"  Replaced by a scheduled 'criptenv ci rotate --env {env.name}': nothing rotates without it.")
 
     asyncio.run(_do_expire())
 

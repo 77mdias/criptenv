@@ -88,11 +88,11 @@ Planned and future features organized by priority.
 
 ### Phase 3 Features
 
-- [ ] **Auto-Rotation Policy**
-  - Automatically rotate secrets on schedule
+- [x] **Auto-Rotation Policy**
+  - Automatically rotate secrets on schedule (`criptenv ci rotate`)
   - Configurable rotation interval per secret
   - Preserve rotation history
-  - Status: Not started
+  - Status: Done
 
 - [ ] **Secret Versioning History**
   - Store previous secret values

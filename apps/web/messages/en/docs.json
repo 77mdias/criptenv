@@ -795,8 +795,15 @@
       },
       "automated": {
         "title": "Automated rotation",
-        "body": "Set up automatic rotation with GitHub Actions:",
-        "codeTitle": "Automatic rotation with GitHub Actions"
+        "body": "For values you make up yourself, like a JWT or session key. The CriptEnv server never has the vault password, so a scheduled job of yours generates and encrypts the new value:",
+        "codeTitle": "Automatic rotation with GitHub Actions",
+        "policyStep": "Choose <strong>Auto-rotate on expiration</strong> in the secret's expiration, in the dashboard or with the CLI:",
+        "policyCode": "Set the auto policy",
+        "tokenStep": "Create a CI token limited to the environment. The <code>write:integrations</code> scope is only needed to send the new value to your hosting with auto-sync:",
+        "tokenCode": "Create the token",
+        "scheduleStep": "Store <code>CRIPTENV_TOKEN</code> and <code>CRIPTENV_VAULT_PASSWORD</code> in the repository secrets and run <code>criptenv ci rotate</code> once a day (CLI 0.5.0 or newer). The last two commands work in a cron of your own too:",
+        "how": "The command only replaces what expired and has the auto policy, and the deadline starts over with the same days. A hexadecimal value stays hexadecimal, with the same length. The 10 previous versions stay in the history. If it does not happen within 2 days, the owner and admins get the expired secret alert.",
+        "warning": "Do not use auto for a key issued by another service (Stripe, AWS), a database password or a key that encrypts stored data: a random value in its place takes the application down or makes the data unreadable. Use notify for those. An application already running only reads the new value on its next start or deploy."
       },
       "policies": {
         "title": "Rotation policies",
@@ -1426,6 +1433,14 @@
             "4": "Provider environment for --provider (default: --env)"
           }
         },
+        "ciRotate": {
+          "description": "Replaces the environment's expired secrets that have the auto policy with a random value. Made to run once a day, on a schedule.",
+          "note": "Requires CLI 0.5.0+, a CI token with the <code>read:secrets</code> and <code>write:secrets</code> scopes (and <code>write:integrations</code> to reach the hosting) and <code>CRIPTENV_VAULT_PASSWORD</code>. Exits with an error when a secret could not be replaced or sent.",
+          "params": {
+            "0": "Environment to rotate",
+            "1": "Show what would be replaced, without changing anything"
+          }
+        },
         "ciTokensList": {
           "description": "Lists the project's CI/CD tokens.",
           "params": {
@@ -1827,7 +1842,7 @@
       "breadcrumb": "Rotation",
       "title": "Rotation and expiration",
       "description": "Rotate secrets, set expiration dates and policies, and configure expiration alerts for the project.",
-      "callout": "Per-secret endpoints live under <code>/projects/'{pid}'/environments/'{eid}'/secrets/'{secret_key}'</code>. Rotating and setting or removing an expiration require the <code>admin</code> role; reading status and history only requires membership.",
+      "callout": "Per-secret endpoints live under <code>/projects/'{pid}'/environments/'{eid}'/secrets/'{secret_key}'</code>. Rotating and setting or removing an expiration require the <code>admin</code> role; reading status and history only requires membership. Rotating and listing the ones about to expire also accept a CI session, with the <code>write:secrets</code> and <code>read:secrets</code> scopes.",
       "rotate": {
         "title": "Rotate secret",
         "body": "Stores a new version of the secret. The new value is encrypted on the client like any vault value; the server only receives <code>new_value</code> (ciphertext), <code>iv</code> and <code>auth_tag</code>. In practice, use <code>criptenv rotate</code>, which generates, encrypts and pushes the value.",
@@ -1836,7 +1851,8 @@
           "iv": "AES-GCM IV (base64)",
           "authTag": "AES-GCM auth tag (base64)",
           "reason": "Reason for the rotation (max 500 characters)",
-          "expectedVersion": "Environment version for optimistic concurrency control"
+          "expectedVersion": "Environment version for optimistic concurrency control",
+          "vaultProof": "Proof of the vault password. Required from CI sessions"
         }
       },
       "expiration": {
@@ -1845,7 +1861,7 @@
         "params": {
           "secretKey": "Secret name",
           "expiresAt": "Expiration date and time (ISO 8601)",
-          "policy": "manual, notify (default) or auto",
+          "policy": "manual, notify (default) or auto (criptenv ci rotate replaces the value when it expires)",
           "notifyDays": "Days before expiration to send the alert"
         }
       },

@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### API, web e CLI: auto-rotação ao expirar — 2027-01-02
+
+- **"Auto-rotacionar ao expirar" agora rotaciona.** A opção existia e só avisava. Quem troca é o comando novo `criptenv ci rotate --env <ambiente>`, agendado uma vez por dia no GitHub Actions ou num cron: o servidor nunca tem a senha do cofre, então não pode gerar o valor.
+- **O que ele faz:** troca por um valor aleatório os segredos vencidos com a política auto, recomeça o prazo com os mesmos dias, guarda a versão anterior no histórico e envia à hospedagem com auto-sync. Valor hexadecimal continua hexadecimal. URL e texto de várias linhas são recusados.
+- **Só para valores que você mesmo cria.** Chave emitida por outro serviço, senha de banco e chave que cifra dados guardados parariam de funcionar. A tela e o guia avisam.
+- **Permissão:** usa um token de CI com `read:secrets` e `write:secrets`, limitado ao ambiente, mais a senha do cofre. O token sozinho não troca nada. A auditoria registra qual token rotacionou.
+- **Avisos:** com a política auto, o de vencido só chega se a troca não acontecer em 2 dias.
+- **Quem já tinha escolhido auto** não perde nada: sem a tarefa agendada, o valor não muda.
+- **`criptenv rotate`** passa a registrar no histórico e a encerrar o prazo do segredo. Antes, o aviso de vencido continuava.
+- **A tela de validade** abre com o que está salvo. Antes voltava sempre para "Notificar" e 30 dias, e salvar trocava a política sem avisar.
+- **Banco:** coluna nova `secret_expirations.rotation_days` (migração `20270102_0025`), opcional.
+
 ### API: nomes digitados por usuários não viram link nos e-mails — 2027-01-02
 
 - **Corrigido:** o nome do projeto e o de quem convida entravam como HTML no e-mail de convite. Dava para mandar um link falso, com a cara do CriptEnv, para qualquer endereço. O mesmo valia para o nome nos e-mails de boas-vindas e de agradecimento por contribuição.

@@ -19,7 +19,7 @@ class ExpirationCreate(BaseModel):
     expires_at: datetime = Field(..., description="Expiration date and time")
     rotation_policy: Literal["manual", "notify", "auto"] = Field(
         default="notify",
-        description="Rotation policy: manual (user triggers), notify (alert before expiration), auto (rotate on expiration)"
+        description="manual (alert when it expires), notify (alert before), auto (`criptenv ci rotate` replaces the value when it expires)"
     )
     notify_days_before: Optional[int] = Field(
         default=None,
@@ -54,6 +54,7 @@ class ExpirationResponse(BaseModel):
     expires_at: datetime
     rotation_policy: str
     notify_days_before: int
+    rotation_days: Optional[int] = Field(None, description="Policy auto: days each new value lasts")
     last_notified_at: Optional[datetime] = None
     rotated_at: Optional[datetime] = None
     created_at: datetime
@@ -92,6 +93,7 @@ class RotationRequest(BaseModel):
             "concurrency). A 409 is returned when the vault changed since."
         ),
     )
+    vault_proof: Optional[str] = Field(None, description="Proof of the vault password. Required from a CI session.")
 
 
 class RotationResponse(BaseModel):

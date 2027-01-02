@@ -154,6 +154,7 @@ Needs the `age` program. The file opens with `age -d` alone, never expires and i
 | `ci logout` | Clear CI session |
 | `ci secrets` | List secrets in CI context |
 | `ci deploy --file <file>` | Import a file into the remote vault in CI context |
+| `ci rotate --env <env>` | Rotate the secrets whose auto-rotation is due; run it daily |
 | `ci tokens list` | List CI tokens |
 | `ci tokens create` | Create CI token |
 | `ci tokens revoke` | Revoke CI token |

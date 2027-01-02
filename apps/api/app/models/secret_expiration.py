@@ -35,6 +35,8 @@ class SecretExpiration(Base):
     expires_at = Column(DateTime(timezone=True), nullable=False)
     rotation_policy = Column(String(20), default="notify")  # manual, notify, auto
     notify_days_before = Column(Integer, default=7)
+    # Policy auto only: after a rotation, the deadline restarts this many days ahead.
+    rotation_days = Column(Integer, nullable=True)
     
     last_notified_at = Column(DateTime(timezone=True), nullable=True)
     rotated_at = Column(DateTime(timezone=True), nullable=True)

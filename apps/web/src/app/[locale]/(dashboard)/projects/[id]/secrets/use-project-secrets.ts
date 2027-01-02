@@ -613,6 +613,8 @@ export function useProjectSecrets(projectId: string): UseProjectSecretsResult {
         })
         // The rotation already saved the value and moved the version on: read it back, do not push again.
         await loadVault(activeEnv)
+        // An auto-rotated one got a new deadline.
+        void refreshExpirations().catch(() => undefined)
         const rotate = (item: DecryptedSecret) => (item.key === secret.key ? { ...item, value: newValue } : item)
         // Hosting gets what the environment resolves to, like after a save.
         reportAutoSync(autoSync(activeEnv.id, (activeEnv.parent_id ? resolved : secrets).map(rotate), []))
@@ -622,7 +624,7 @@ export function useProjectSecrets(projectId: string): UseProjectSecretsResult {
         setSaving(false)
       }
     },
-    [activeEnv, autoSync, keyMaterial, loadVault, projectId, reportAutoSync, resolved, secrets, t, vaultProof, vaultVersion]
+    [activeEnv, autoSync, keyMaterial, loadVault, projectId, refreshExpirations, reportAutoSync, resolved, secrets, t, vaultProof, vaultVersion]
   )
 
   const readVersion = useCallback(

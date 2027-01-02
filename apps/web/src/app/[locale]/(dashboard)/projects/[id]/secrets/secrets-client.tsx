@@ -364,7 +364,9 @@ export function SecretsClient({ projectId }: SecretsClientProps) {
       {state.expirationModalOpen && state.expirationSecret && (
         <ExpirationModal
           secretKey={state.expirationSecret.key}
-          hasExpiration={Boolean(state.expirationSecret.expiresAt)}
+          expiration={state.expirations.find(
+            (item) => item.environment_id === state.activeEnv?.id && item.secret_key === state.expirationSecret?.key
+          )}
           onClose={actions.closeExpirationModal}
           onSave={actions.saveExpiration}
           onDelete={actions.deleteExpiration}
