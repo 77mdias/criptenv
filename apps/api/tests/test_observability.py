@@ -115,13 +115,20 @@ from app.observability import (  # noqa: E402
     IconAccessLogFilter,
     _drop_icon_transactions,
     install_icon_log_redaction,
-    redact_icon_path,
+    redact_path,
 )
 
 
-def test_redact_icon_path():
-    assert redact_icon_path("/api/v1/icons/github.com/icon.png") == "/api/v1/icons/[oculto]/icon.png"
-    assert redact_icon_path("/api/v1/personal-vault/items") == "/api/v1/personal-vault/items"
+def test_redact_path():
+    assert redact_path("/api/v1/icons/github.com/icon.png") == "/api/v1/icons/[oculto]/icon.png"
+    assert redact_path("/api/v1/personal-vault/items") == "/api/v1/personal-vault/items"
+
+
+def test_redact_path_hides_the_name_of_a_secret():
+    base = "/api/v1/projects/p1/environments/e1"
+    assert redact_path(f"{base}/secrets/STRIPE_KEY/versions/v1") == f"{base}/secrets/[oculto]/versions/v1"
+    assert redact_path(f"{base}/secrets/STRIPE_KEY/rotate?x=1") == f"{base}/secrets/[oculto]/rotate?x=1"
+    assert redact_path("/api/v1/projects/p1/secrets/expiring") == "/api/v1/projects/p1/secrets/expiring"
 
 
 def test_access_log_filter_hides_hostname():

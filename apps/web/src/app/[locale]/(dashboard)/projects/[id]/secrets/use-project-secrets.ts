@@ -135,6 +135,10 @@ export function useProjectSecrets(projectId: string): UseProjectSecretsResult {
     syncSecretCountState(cachedEnvironments?.environments ?? [])
   )
   const [vaultVersion, setVaultVersion] = useState(0)
+  // Whose values are on hand, or null. A save writes the whole environment, so it only starts from that
+  // environment's own values, loaded: otherwise it would drop, or mix up, everything else in there.
+  const [loadedFor, setLoadedFor] = useState<string | null>(null)
+  const activeEnvIdRef = useRef(activeEnv?.id)
   const [loading, setLoading] = useState(true)
   const [vaultLoading, setVaultLoading] = useState(
     Boolean(cachedEnvironments && cachedEnvironments.environments.length > 0)
@@ -158,6 +162,12 @@ export function useProjectSecrets(projectId: string): UseProjectSecretsResult {
     setExpirations(data.items)
   }, [projectId])
 
+  const forgetValues = useCallback(() => {
+    setSecrets([])
+    setResolved([])
+    setLoadedFor(null)
+  }, [])
+
   const applyVaultPull = useCallback(
     async (
       environment: Environment,
@@ -166,31 +176,30 @@ export function useProjectSecrets(projectId: string): UseProjectSecretsResult {
       // Child environments: the hidden keys and the resolved view (own + inherited blobs).
       inheritance?: { unsetKeys: string[]; resolvedBlobs: VaultResolvedBlob[] },
     ) => {
-      setVaultVersion(version)
-      setUnsetKeys(inheritance?.unsetKeys ?? [])
       setSecretCountState((currentState) =>
         setEnvironmentSecretMetadata(currentState, environment.id, blobs.length, version)
       )
 
-      if (!keyMaterial) {
-        setSecrets([])
-        setResolved([])
-        return
+      let own: DecryptedSecret[] = []
+      let all: DecryptedSecret[] = []
+      if (keyMaterial) {
+        // Inherited values are encrypted with the key of the environment holding them.
+        const keys = new Map<string, Promise<CryptoKey>>()
+        const keyFor = (environmentId: string) => {
+          if (!keys.has(environmentId)) keys.set(environmentId, deriveProjectEnvironmentKey(keyMaterial, environmentId))
+          return keys.get(environmentId)!
+        }
+        own = await decryptVault(blobs, await keyFor(environment.id))
+        if (inheritance) all = await decryptResolved(inheritance.resolvedBlobs, keyFor)
       }
 
-      const envKey = await deriveProjectEnvironmentKey(keyMaterial, environment.id)
-      setSecrets(await decryptVault(blobs, envKey))
-      if (!inheritance) {
-        setResolved([])
-        return
-      }
-      // Inherited values are encrypted with the key of the environment holding them.
-      const keys = new Map<string, Promise<CryptoKey>>()
-      const keyFor = (environmentId: string) => {
-        if (!keys.has(environmentId)) keys.set(environmentId, deriveProjectEnvironmentKey(keyMaterial, environmentId))
-        return keys.get(environmentId)!
-      }
-      setResolved(await decryptResolved(inheritance.resolvedBlobs, keyFor))
+      // Meanwhile the person may have gone to another environment, or locked the vault.
+      if (activeEnvIdRef.current !== environment.id || useCryptoStore.getState().keyMaterial !== keyMaterial) return
+      setVaultVersion(version)
+      setUnsetKeys(inheritance?.unsetKeys ?? [])
+      setSecrets(own)
+      setResolved(all)
+      setLoadedFor(keyMaterial ? environment.id : null)
     },
     [keyMaterial]
   )
@@ -205,7 +214,9 @@ export function useProjectSecrets(projectId: string): UseProjectSecretsResult {
   )
 
   const loadVault = useCallback(
-    async (environment: Environment, shouldApply: () => boolean = () => true) => {
+    async (environment: Environment, wanted: () => boolean = () => true) => {
+      const shouldApply = () => wanted() && activeEnvIdRef.current === environment.id
+      if (!shouldApply()) return
       setVaultLoading(true)
       setError(null)
       try {
@@ -217,8 +228,7 @@ export function useProjectSecrets(projectId: string): UseProjectSecretsResult {
         await applyVaultPull(environment, data.blobs, data.version, inheritance)
       } catch (err) {
         if (!shouldApply()) return
-        setSecrets([])
-        setResolved([])
+        forgetValues()
         setError(getErrorMessage(err, t("loadSecrets")))
       } finally {
         if (shouldApply()) {
@@ -226,7 +236,7 @@ export function useProjectSecrets(projectId: string): UseProjectSecretsResult {
         }
       }
     },
-    [applyVaultPull, fetchInheritance, projectId, t]
+    [applyVaultPull, fetchInheritance, forgetValues, projectId, t]
   )
 
   useEffect(() => {
@@ -324,6 +334,7 @@ export function useProjectSecrets(projectId: string): UseProjectSecretsResult {
   }, [clearSession, projectId, unlockedProjectId])
 
   useEffect(() => {
+    activeEnvIdRef.current = activeEnv?.id
     if (!activeEnv) return
 
     let cancelled = false
@@ -394,12 +405,16 @@ export function useProjectSecrets(projectId: string): UseProjectSecretsResult {
       options?: { autoSync?: boolean; twoFactor?: { code?: string }; unsetKeys?: string[] },
     ): Promise<boolean> => {
       if (!activeEnv || !keyMaterial || !vaultProof) return false
+      if (loadedFor !== activeEnv.id) {
+        setError(t("loadSecrets"))
+        return false
+      }
 
       setSaving(true)
       setError(null)
       try {
         const envKey = await deriveProjectEnvironmentKey(keyMaterial, activeEnv.id)
-        const blobs = await encryptVault(nextSecrets, envKey, vaultVersion + 1)
+        const blobs = await encryptVault(nextSecrets, envKey, vaultVersion + 1, secrets)
         const nextUnset = options?.unsetKeys ?? unsetKeys
         const data = await vaultApi.push(
           projectId,
@@ -430,8 +445,8 @@ export function useProjectSecrets(projectId: string): UseProjectSecretsResult {
       }
     },
     [
-      activeEnv, applyVaultPull, autoSync, fetchInheritance, keyMaterial, projectId, reportAutoSync, resolved,
-      secrets, t, unsetKeys, vaultProof, vaultVersion,
+      activeEnv, applyVaultPull, autoSync, fetchInheritance, keyMaterial, loadedFor, projectId, reportAutoSync,
+      resolved, secrets, t, unsetKeys, vaultProof, vaultVersion,
     ]
   )
 
@@ -640,11 +655,11 @@ export function useProjectSecrets(projectId: string): UseProjectSecretsResult {
     setVaultLoading(true)
     // The values on hand belong to the environment being left: exported or sent now, they would be
     // recorded (and named) as the new one's.
-    setSecrets([])
-    setResolved([])
+    activeEnvIdRef.current = environment.id
+    forgetValues()
     setActiveEnvState(environment)
     dismissAutoSync()
-  }, [dismissAutoSync])
+  }, [dismissAutoSync, forgetValues])
 
   const unlockVault = useCallback(
     (material: { keyMaterial: CryptoKey; vaultProof: string }) => {
@@ -655,12 +670,11 @@ export function useProjectSecrets(projectId: string): UseProjectSecretsResult {
   )
 
   const lockVault = useCallback(() => {
-    setSecrets([])
-    setResolved([])
+    forgetValues()
     dismissAutoSync()
     clearSession()
     reportAccess("vault.locked")
-  }, [clearSession, dismissAutoSync, reportAccess])
+  }, [clearSession, dismissAutoSync, forgetValues, reportAccess])
 
   return {
     state: {

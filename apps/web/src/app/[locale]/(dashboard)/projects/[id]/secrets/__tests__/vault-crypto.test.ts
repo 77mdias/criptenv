@@ -51,7 +51,7 @@ describe("vault crypto helpers", () => {
       key
     )
 
-    expect(secrets).toEqual([
+    expect(secrets).toMatchObject([
       {
         key: "API_KEY",
         value: "plain:a",
@@ -66,6 +66,36 @@ describe("vault crypto helpers", () => {
       },
     ])
     expect(mockedDecrypt).toHaveBeenCalledWith("z", key, "iv", "auth-tag")
+    expect(secrets[0].sealed).toEqual({ iv: "iv", ciphertext: "a", auth_tag: "auth-tag", checksum: "checksum" })
+  })
+
+  it("sends an unchanged value back exactly as it was stored, and encrypts only what changed", async () => {
+    const key = {} as CryptoKey
+    const current = await decryptVault(
+      [vaultBlob({ key_id: "API_KEY", ciphertext: "a", iv: "iv-a" }), vaultBlob({ key_id: "PORT", ciphertext: "b" })],
+      key
+    )
+    mockedEncrypt.mockClear()
+
+    const blobs = await encryptVault(
+      [{ key: "API_KEY", value: "plain:a", kind: "secret" }, { key: "PORT", value: "changed" }, { key: "NEW", value: "n" }],
+      key, 7, current
+    )
+    const byKey = Object.fromEntries(blobs.map((blob) => [blob.key_id, blob]))
+    // Same envelope, even though the type changed: the server sees that the value did not.
+    expect(byKey.API_KEY).toEqual({
+      key_id: "API_KEY", iv: "iv-a", ciphertext: "a", auth_tag: "auth-tag", checksum: "checksum", version: 7, kind: "secret",
+    })
+    expect(byKey.PORT.ciphertext).toBe("cipher:changed")
+    expect(mockedEncrypt).toHaveBeenCalledTimes(2)
+  })
+
+  it("never reuses an inherited envelope, which only the parent's key opens", async () => {
+    const [inherited] = await decryptResolved(
+      [{ ...vaultBlob({ ciphertext: "p" }), origin: "inherited", source_environment_name: "development" } as VaultResolvedBlob],
+      async () => ({}) as CryptoKey
+    )
+    expect(inherited.sealed).toBeUndefined()
   })
 
   it("encrypts secrets in stable key order with the supplied vault version", async () => {

@@ -6,13 +6,15 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { useReveal } from "@/hooks/use-reveal"
 import { cn, formatRelativeTime } from "@/lib/utils"
-import type { SecretKind } from "@/lib/api"
+import type { SecretKind, VaultBlob } from "@/lib/api"
 import { ExpirationBadge } from "./expiration-badge"
 
 export interface DecryptedSecret {
   key: string
   value: string
   kind?: SecretKind
+  /** How the environment stores this value now; absent on inherited and on new ones. */
+  sealed?: Pick<VaultBlob, "iv" | "ciphertext" | "auth_tag" | "checksum">
   updatedAt?: string | null
   expiresAt?: string | null
   daysUntilExpiration?: number | null

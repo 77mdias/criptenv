@@ -225,6 +225,7 @@ async def push_vault(
             blobs=blobs_data,
             expected_version=payload.expected_version,
             unset_keys=payload.unset_keys,
+            replaced_by=current_user.id if current_user else None,
         )
     except UnsetOnRootEnvironment as e:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(e))

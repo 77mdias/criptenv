@@ -237,7 +237,7 @@
     "save": "Salvar",
     "renameLabel": "Nome de exibição de {name}",
     "openTitle": "Abrir {name} ao time?",
-    "openBody": "Todo o time do projeto passa a ver e ler este ambiente, e tokens de CI e chaves de API sem ambiente definido passam a alcançá-lo.",
+    "openBody": "Todo o time do projeto passa a ver e ler este ambiente, e tokens de CI e chaves de API sem ambiente definido passam a alcançá-lo. O histórico de versões dos segredos dele é apagado.",
     "parent": "Herda de",
     "parentNone": "Nenhum (ambiente independente)",
     "parentHint": "O filho guarda só o que muda; o resto vem do pai e acompanha as mudanças dele.",

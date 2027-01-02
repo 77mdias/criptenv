@@ -110,6 +110,7 @@ class RemoteVault:
         self._project: dict[str, Any] | None = None
         self._vault_config: dict[str, Any] | None = None
         self._vault_password: str | None = None
+        self._env_keys: dict[str, bytes] = {}
 
     async def get_project(self) -> dict[str, Any]:
         if self._project is None:
@@ -145,8 +146,10 @@ class RemoteVault:
         )
 
     async def environment_key(self, environment_id: str) -> bytes:
-        vault_config, password = await self.unlock()
-        return derive_project_env_key(password, vault_config, environment_id)
+        if environment_id not in self._env_keys:
+            vault_config, password = await self.unlock()
+            self._env_keys[environment_id] = derive_project_env_key(password, vault_config, environment_id)
+        return self._env_keys[environment_id]
 
     async def resolve_environment(
         self, env_name_or_id: str | None
@@ -288,6 +291,21 @@ class RemoteVault:
                 auth_tag_b64,
             ),
         }
+
+    async def seal(
+        self, key_id: str, value: str, state: RemoteVaultState, existing: dict[str, Any] | None
+    ) -> dict[str, Any]:
+        """The blob to push for this value. One that did not change goes back as it came: encrypted again it
+        would look new, and repeated deploys would push the real previous values out of the server's history."""
+        plaintext = value.encode("utf-8")
+        if existing:
+            try:
+                if await self.decrypt_blob(existing, state.environment.id) == plaintext:
+                    return dict(existing)
+            except ValueError:
+                pass  # Corrupted: the new value replaces it.
+        version = int((existing or {}).get("version", state.version)) + 1
+        return await self.encrypt_blob(key_id, plaintext, state.environment.id, version)
 
     def push_shape(self, blob: dict[str, Any]) -> dict[str, Any]:
         return {

@@ -39,7 +39,7 @@ from app.middleware.api_version import APIVersionMiddleware  # M3.4: API Version
 from app.middleware.rate_limit import RateLimitConfig, RateLimitMiddleware  # M3.4: Rate limiting
 from app.middleware.request_context import RequestContextMiddleware
 from app.strategies.exceptions import PlanFeatureRequired, PlanLimitReached
-from app.observability import configure_logging, init_error_tracking, install_icon_log_redaction, redact_icon_path
+from app.observability import configure_logging, init_error_tracking, install_icon_log_redaction, redact_path
 
 configure_logging()
 install_icon_log_redaction()
@@ -237,7 +237,7 @@ async def request_logging_middleware(request: Request, call_next):
 
     process_time = time.time() - start_time
     logger.info(
-        f"{request.method} {redact_icon_path(request.url.path)} "
+        f"{request.method} {redact_path(request.url.path)} "
         f"status={response.status_code} "
         f"duration={process_time:.4f}s "
         f"client={request.client.host if request.client else 'unknown'}"

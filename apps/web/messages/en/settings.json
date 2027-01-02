@@ -237,7 +237,7 @@
     "save": "Save",
     "renameLabel": "Display name of {name}",
     "openTitle": "Open {name} to the team?",
-    "openBody": "The whole project team will see and read this environment, and CI tokens and API keys with no environment set will reach it.",
+    "openBody": "The whole project team will see and read this environment, and CI tokens and API keys with no environment set will reach it. The version history of its secrets is deleted.",
     "parent": "Inherits from",
     "parentNone": "None (standalone environment)",
     "parentHint": "A child stores only what changes; everything else comes from the parent and follows its changes.",

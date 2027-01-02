@@ -12,6 +12,8 @@ connect_args = {
 engine = create_async_engine(
     settings.async_database_url,
     echo=False,
+    # A database error would otherwise log the parameters: secret names and ciphertext.
+    hide_parameters=True,
     pool_pre_ping=True,
     pool_size=settings.DB_POOL_SIZE,
     max_overflow=settings.DB_MAX_OVERFLOW,

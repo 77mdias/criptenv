@@ -21,6 +21,7 @@ from app.models.project import Project
 from app.models.environment import Environment
 from app.models.user import User
 from app.strategies.exceptions import VaultConflict
+from app.services import secret_versions
 from app.services.alert_settings_service import AlertSettingsService
 from app.services.vault_service import compute_blob_checksum
 from app.schemas.secret_expiration import (
@@ -223,6 +224,15 @@ class RotationService:
         Returns:
             Tuple of (rotation record, new version number)
         """
+        # The environment first: a rotation that lands between this read and the claim below makes the claim
+        # fail. Read after the blob, it would pass, and that rotation's value would be lost from the history.
+        env_result = await self.db.execute(
+            select(Environment).where(Environment.id == environment_id)
+        )
+        environment = env_result.scalar_one_or_none()
+        if not environment:
+            raise ValueError("Environment not found")
+
         # Get current vault blob
         result = await self.db.execute(
             select(VaultBlob).where(
@@ -244,13 +254,6 @@ class RotationService:
         # 2026-10). With `expected_version` this is full optimistic
         # concurrency; without it, it still bumps under the version guard of
         # the currently observed value.
-        env_result = await self.db.execute(
-            select(Environment).where(Environment.id == environment_id)
-        )
-        environment = env_result.scalar_one_or_none()
-        if not environment:
-            raise ValueError("Environment not found")
-
         observed_version = environment.secrets_version
         guard = payload.expected_version if payload.expected_version is not None else observed_version
         claim = await self.db.execute(
@@ -270,7 +273,8 @@ class RotationService:
             )
 
         previous_version = vault_blob.version
-        
+        await secret_versions.keep(self.db, [vault_blob], user_id)
+
         # Update vault blob with the new encrypted value. `ciphertext` is the
         # column that actually persists the secret; assigning a non-column (as
         # `encrypted_value` did) silently leaves the old ciphertext in place while

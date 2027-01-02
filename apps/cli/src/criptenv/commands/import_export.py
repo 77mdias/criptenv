@@ -72,15 +72,7 @@ def import_entries_into_vault(
             skipped += 1
             continue
 
-        version = int(existing.get("version", state.version)) + 1 if existing else state.version + 1
-        by_key[key] = run_async(
-            vault.encrypt_blob(
-                key,
-                value.encode("utf-8"),
-                state.environment.id,
-                version,
-            )
-        )
+        by_key[key] = run_async(vault.seal(key, value, state, existing))
         imported += 1
 
     if imported:

@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.vault import VaultBlob
 from app.models.environment import Environment
+from app.services import secret_versions
 from app.services.environment_inheritance import is_gone
 from app.strategies.exceptions import VaultConflict
 from app.strategies.vault_push import ReplaceAllVaultBlobsStrategy, VaultPushStrategy
@@ -89,9 +90,19 @@ class VaultService:
         blobs: list[dict],
         expected_version: Optional[int] = None,
         unset_keys: Optional[list[str]] = None,
+        replaced_by: Optional[UUID] = None,
+        keep_history: bool = True,
     ) -> tuple[list[VaultBlob], bool]:
         """Replace the environment's own blobs. `unset_keys` (children only) replaces the inherited keys it
-        hides; None keeps the current ones. A key pushed with a value is never unset at the same time."""
+        hides; None keeps the current ones. A key pushed with a value is never unset at the same time.
+        Values that change go to the history, under `replaced_by`; a re-encryption (rekey) passes
+        `keep_history=False`, since the old envelopes cannot be opened with the new password."""
+        # Ours, never the client's: the first CLI sent the hash of the value itself as the checksum, and a value
+        # that did not change is sent back as it came.
+        blobs = [
+            {**blob, "checksum": compute_blob_checksum(blob["key_id"], blob["iv"], blob["ciphertext"], blob["auth_tag"])}
+            for blob in blobs
+        ]
         environment = await self._get_active_environment(project_id, environment_id)
         if unset_keys and getattr(environment, "parent_id", None) is None:
             raise UnsetOnRootEnvironment()
@@ -106,6 +117,8 @@ class VaultService:
         # cannot both proceed (see _claim_next_version).
         new_version = await self._claim_next_version(environment, expected_version)
 
+        if keep_history:
+            await secret_versions.before_push(self.db, environment_id, blobs, replaced_by)
         created_blobs = await self.push_strategy.push(
             db=self.db,
             project_id=project_id,
@@ -137,10 +150,12 @@ class VaultService:
         log: names only, never a value."""
         environment = await self._get_active_environment(project_id, environment_id)
         rows = await self.db.execute(
-            select(VaultBlob.key_id, VaultBlob.checksum).where(VaultBlob.environment_id == environment_id)
+            select(VaultBlob.key_id, VaultBlob.iv, VaultBlob.ciphertext, VaultBlob.auth_tag)
+            .where(VaultBlob.environment_id == environment_id)
         )
-        before = dict(rows.all())
-        after = {blob["key_id"]: blob["checksum"] for blob in blobs}
+        # The envelope, not the checksum: that one is whatever the client says it is.
+        before = {key: secret_versions.envelope(*sealed) for key, *sealed in rows.all()}
+        after = {b["key_id"]: secret_versions.envelope(b["iv"], b["ciphertext"], b["auth_tag"]) for b in blobs}
         old_unset = set(environment.unset_keys or [])
         new_unset = (old_unset if unset_keys is None else set(unset_keys)) - set(after)
         changes = {

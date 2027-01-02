@@ -142,5 +142,31 @@ class RotationHistoryResponse(BaseModel):
     total: int
 
 
+class SecretVersionItem(BaseModel):
+    """A previous value, without the value: what happened to it and when."""
+
+    id: UUID
+    version: int
+    replaced_at: datetime
+    # None when a CI token replaced it or the account is gone.
+    replaced_by_name: Optional[str] = None
+
+
+class SecretVersionListResponse(BaseModel):
+    """Newest first."""
+
+    items: list[SecretVersionItem]
+    # How many the server keeps per secret; older ones are dropped.
+    keep: int
+
+
+class SecretVersionBlob(SecretVersionItem):
+    """One previous value, encrypted with its environment's key like the current one."""
+
+    iv: str
+    ciphertext: str
+    auth_tag: str
+
+
 # Keep the established import path while maintaining one payload contract.
 ExpirationAlert = AlertPayload

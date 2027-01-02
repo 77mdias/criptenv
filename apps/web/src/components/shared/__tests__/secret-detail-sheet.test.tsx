@@ -52,7 +52,7 @@ describe("SecretDetailSheet", () => {
     expect(await screen.findByText("v2 → v3")).toBeInTheDocument()
     expect(screen.getByText("Rotação manual pelo dashboard")).toBeInTheDocument()
     expect(screen.getByText("por Ana")).toBeInTheDocument()
-    expect(screen.getByText(/não guarda os valores antigos/)).toBeInTheDocument()
+    expect(screen.getByText(/quando, por quem e por que o valor foi rotacionado/)).toBeInTheDocument()
     expect(api.getRotationHistory).toHaveBeenCalledWith("project-1", "env-1", "API_KEY")
     expect(screen.getByText(/Destrave o cofre/)).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Copiar valor" })).not.toBeInTheDocument()
