@@ -85,7 +85,7 @@ export default function PrivacyPage() {
             </LegalP>
           </>
         }
-        version="Versão 2.1 · Em vigor desde 12 de novembro de 2026 · Encarregado (DPO): support@criptenv.dev"
+        version="Versão 2.2 · Em vigor desde 2 de janeiro de 2027 · Encarregado (DPO): support@criptenv.dev"
       >
         <LegalSection id="1-dados" title="1. Dados tratados, finalidades e bases legais">
           <LegalP>
@@ -134,7 +134,7 @@ export default function PrivacyPage() {
             E-mail, nome, <strong>hash</strong> da senha (nunca o texto claro),
             salt de derivação, indicadores de verificação de e-mail e
             configuração de 2FA. E-mails transacionais (verificação, redefinição
-            de senha, convites, alertas de expiração, confirmação de doação,
+            de senha, convites, transferência de projeto, alertas de expiração, confirmação de doação,
             assinatura confirmada ou cancelada e cobrança recusada) são
             enviados quando o evento correspondente ocorre.
           </LegalP>
@@ -409,8 +409,9 @@ export default function PrivacyPage() {
             <strong>
               Configurações da conta → Excluir conta
             </strong>{" "}
-            (com confirmação por digitação de segurança), ou por solicitação ao
-            Encarregado a partir do e-mail registrado.
+            (com confirmação por digitação de segurança e, se a verificação em
+            duas etapas estiver ativa, pelo código do autenticador), ou por
+            solicitação ao Encarregado a partir do e-mail registrado.
           </LegalP>
           <LegalP>
             <strong>8.2. O que é removido.</strong> A exclusão produz{" "}
@@ -425,11 +426,20 @@ export default function PrivacyPage() {
           </LegalP>
           <LegalAlert variant="warning" title="Antes de excluir — efeitos sobre equipes">
             <LegalP>
-              Projetos <strong>de sua titularidade</strong> são excluídos em
-              cascata e{" "}
-              <strong>membros convidados perdem o acesso</strong>. Para apenas
-              sair de uma equipe sem destruir o projeto, transfira a titularidade
-              ou peça a remoção da sua participação.{" "}
+              Projetos de sua titularidade <strong>sem outros membros</strong>{" "}
+              são excluídos junto com a conta. Se algum tiver{" "}
+              <strong>outros membros</strong>, o Dashboard indica qual e só
+              conclui a exclusão depois que você transferir a titularidade a um
+              deles, remover os membros ou excluir o projeto, para que ninguém
+              da equipe perca o acesso sem aviso. Um projeto transferido, com os
+              seus blocos cifrados, passa ao novo titular e não é apagado com a
+              sua conta. Isso não limita o seu direito à eliminação: o pedido ao
+              Encarregado (8.1) continua disponível.
+            </LegalP>
+            <LegalP>
+              Para apenas sair de uma equipe, peça a remoção da sua
+              participação; se o projeto for seu, transfira a titularidade
+              antes.{" "}
               <strong>
                 Exporte previamente os .env que desejar conservar
               </strong>
