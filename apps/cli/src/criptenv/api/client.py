@@ -184,14 +184,16 @@ class CriptEnvClient:
         )
         return resp.json()
 
-    async def update_profile(self, name: str | None = None, email: str | None = None) -> dict[str, Any]:
+    async def update_profile(
+        self, name: str | None = None, email: str | None = None, two_factor_code: str | None = None
+    ) -> dict[str, Any]:
         """PATCH /api/auth/me"""
         payload: dict[str, Any] = {}
         if name is not None:
             payload["name"] = name
         if email is not None:
             payload["email"] = email
-        resp = await self._request("PATCH", "/api/auth/me", json=payload)
+        resp = await self._request("PATCH", "/api/auth/me", json=payload, two_factor_code=two_factor_code)
         return resp.json()
 
     async def delete_account(self, two_factor_code: str | None = None) -> dict[str, Any]:
@@ -199,9 +201,9 @@ class CriptEnvClient:
         resp = await self._request("DELETE", "/api/auth/me", two_factor_code=two_factor_code)
         return resp.json()
 
-    async def setup_2fa(self) -> dict[str, Any]:
+    async def setup_2fa(self, two_factor_code: str | None = None) -> dict[str, Any]:
         """POST /api/auth/2fa/setup"""
-        resp = await self._request("POST", "/api/auth/2fa/setup")
+        resp = await self._request("POST", "/api/auth/2fa/setup", two_factor_code=two_factor_code)
         return resp.json()
 
     async def verify_2fa(self, code: str) -> dict[str, Any]:

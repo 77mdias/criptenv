@@ -86,7 +86,7 @@ def profile_update(name: str | None, email: str | None):
 
     with cli_context(require_auth=True) as (_db, _mk, client):
         try:
-            result = run_async(client.update_profile(name=name, email=email))
+            result = run_with_second_factor(lambda code: client.update_profile(name=name, email=email, two_factor_code=code))
         except Exception as e:
             click.echo(f"Error: {e}", err=True)
             raise SystemExit(1)
@@ -108,8 +108,7 @@ def profile_delete(force: bool):
             result = run_with_second_factor(client.delete_account)
             # Clear local session data
             from criptenv.vault.queries import delete_all_sessions
-            import asyncio
-            asyncio.get_event_loop().run_until_complete(delete_all_sessions(db))
+            run_async(delete_all_sessions(db))
         except Exception as e:
             click.echo(f"Error: {e}", err=True)
             raise SystemExit(1)
@@ -128,7 +127,7 @@ def two_fa_setup():
     """Set up two-factor authentication."""
     with cli_context(require_auth=True) as (_db, _mk, client):
         try:
-            result = run_async(client.setup_2fa())
+            result = run_with_second_factor(client.setup_2fa)
         except Exception as e:
             click.echo(f"Error: {e}", err=True)
             raise SystemExit(1)

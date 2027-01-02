@@ -48,8 +48,9 @@ export const authApi = {
     return request('POST', '/api/auth/change-password', body);
   },
 
-  updateProfile(body: { name?: string; email?: string }): Promise<User> {
-    return request('PATCH', '/api/auth/me', body);
+  /** Changing the e-mail needs the 2FA code when the account has it. */
+  updateProfile(body: { name?: string; email?: string }, twoFactorCode?: string): Promise<User> {
+    return request('PATCH', '/api/auth/me', body, undefined, twoFactorHeaders(twoFactorCode));
   },
 
   deleteAccount(twoFactorCode?: string): Promise<MessageResponse> {
