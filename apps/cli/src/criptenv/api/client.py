@@ -201,9 +201,11 @@ class CriptEnvClient:
         resp = await self._request("DELETE", "/api/auth/me", two_factor_code=two_factor_code)
         return resp.json()
 
-    async def setup_2fa(self, two_factor_code: str | None = None) -> dict[str, Any]:
+    async def setup_2fa(self, password: str | None, two_factor_code: str | None = None) -> dict[str, Any]:
         """POST /api/auth/2fa/setup"""
-        resp = await self._request("POST", "/api/auth/2fa/setup", two_factor_code=two_factor_code)
+        resp = await self._request(
+            "POST", "/api/auth/2fa/setup", json={"password": password}, two_factor_code=two_factor_code
+        )
         return resp.json()
 
     async def verify_2fa(self, code: str) -> dict[str, Any]:
@@ -211,9 +213,11 @@ class CriptEnvClient:
         resp = await self._request("POST", "/api/auth/2fa/verify", json={"code": code})
         return resp.json()
 
-    async def disable_2fa(self, password: str) -> dict[str, Any]:
+    async def disable_2fa(self, password: str | None, two_factor_code: str | None = None) -> dict[str, Any]:
         """POST /api/auth/2fa/disable"""
-        resp = await self._request("POST", "/api/auth/2fa/disable", json={"password": password})
+        resp = await self._request(
+            "POST", "/api/auth/2fa/disable", json={"password": password}, two_factor_code=two_factor_code
+        )
         return resp.json()
 
     # ─── CLI Auth ───────────────────────────────────────────────────────────────

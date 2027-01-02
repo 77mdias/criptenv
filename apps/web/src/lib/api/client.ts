@@ -62,6 +62,12 @@ export function twoFactorRefusal(error: unknown): TwoFactorRefusal | null {
   return TWO_FACTOR_REFUSALS[code as keyof typeof TWO_FACTOR_REFUSALS] ?? null;
 }
 
+/** The account password sent with a request was missing or wrong. */
+export function passwordRefused(error: unknown): boolean {
+  return error instanceof ApiError
+    && (error.body as { detail?: { code?: string } } | null)?.detail?.code === "PASSWORD_INCORRECT";
+}
+
 /** The projects with other members that stop an account from being deleted, or [] for any other error. */
 export function projectsBlockingDeletion(error: unknown): { id: string; name: string }[] {
   if (!(error instanceof ApiError)) return [];
@@ -82,6 +88,8 @@ export interface User {
   created_at: string;
   email_verified?: boolean;
   two_factor_enabled?: boolean;
+  /** False for an account that only signs in with Google, GitHub or Discord. */
+  has_password?: boolean;
 }
 
 export interface AuthResponse {

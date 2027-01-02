@@ -25,6 +25,7 @@ import { DeleteAccountCard } from "./_components/delete-account-card"
 import { LinkedAccountsCard, type ProviderKey } from "./_components/linked-accounts-card"
 import { SessionsCard } from "./_components/sessions-card"
 import { PlanCard } from "./_components/plan-card"
+import { TwoFactorDialog, type TwoFactorSetup } from "./_components/two-factor-dialog"
 
 // ─── Local helpers ────────────────────────────────────────────────────────────
 
@@ -165,6 +166,7 @@ export default function AccountPage() {
 
   // 2FA
   const [show2FASetup, setShow2FASetup] = useState(false)
+  const [twoFactorDialog, setTwoFactorDialog] = useState<"on" | "off" | null>(null)
   const [twoFASecretUri, setTwoFASecretUri] = useState("")
   const [twoFABackupCodes, setTwoFABackupCodes] = useState<string[]>([])
   const [twoFACode, setTwoFACode] = useState("")
@@ -376,15 +378,11 @@ export default function AccountPage() {
     }
   }
 
-  const handleSetup2FA = async () => {
-    try {
-      const data = await authApi.setup2FA()
-      setTwoFASecretUri(data.secret_uri)
-      setTwoFABackupCodes(data.backup_codes)
-      setShow2FASetup(true)
-    } catch (err) {
-      showMessage(err instanceof Error ? err.message : t("messages.twoFASetupError"), true)
-    }
+  const handle2FAStarted = (data: TwoFactorSetup) => {
+    setTwoFactorDialog(null)
+    setTwoFASecretUri(data.secret_uri)
+    setTwoFABackupCodes(data.backup_codes)
+    setShow2FASetup(true)
   }
 
   const handleVerify2FA = async () => {
@@ -405,19 +403,13 @@ export default function AccountPage() {
     }
   }
 
-  const handleDisable2FA = async () => {
-    const pwd = window.prompt(t("messages.disable2FAPrompt"))
-    if (!pwd) return
-    try {
-      await authApi.disable2FA({ password: pwd })
-      showMessage(t("messages.twoFADisabled"))
-      const updated = await authApi.session()
-      setUser(updated)
-      // The menu counter and the security card read the 2FA state from the store.
-      useAuthStore.getState().setUser(updated)
-    } catch (err) {
-      showMessage(err instanceof Error ? err.message : t("messages.twoFADisableError"), true)
-    }
+  const handle2FADisabled = async () => {
+    setTwoFactorDialog(null)
+    showMessage(t("messages.twoFADisabled"))
+    const updated = await authApi.session()
+    setUser(updated)
+    // The menu counter and the security card read the 2FA state from the store.
+    useAuthStore.getState().setUser(updated)
   }
 
   const handleUnlinkOAuth = async () => {
@@ -753,11 +745,11 @@ export default function AccountPage() {
                   </div>
                 </div>
                 {currentUser?.two_factor_enabled ? (
-                  <Button size="sm" variant="secondary" className="shrink-0 text-red-600 hover:bg-red-500/10" onClick={handleDisable2FA}>
+                  <Button size="sm" variant="secondary" className="shrink-0 text-red-600 hover:bg-red-500/10" onClick={() => setTwoFactorDialog("off")}>
                     {t("security.deactivate")}
                   </Button>
                 ) : (
-                  <Button size="sm" variant="secondary" className="shrink-0" onClick={handleSetup2FA}>
+                  <Button size="sm" variant="secondary" className="shrink-0" onClick={() => setTwoFactorDialog("on")}>
                     {t("security.activate")}
                   </Button>
                 )}
@@ -766,6 +758,16 @@ export default function AccountPage() {
           </div>
         </div>
       </Card>
+
+      {twoFactorDialog && (
+        <TwoFactorDialog
+          turnOn={twoFactorDialog === "on"}
+          hasPassword={currentUser?.has_password !== false}
+          onClose={() => setTwoFactorDialog(null)}
+          onStarted={handle2FAStarted}
+          onDisabled={() => void handle2FADisabled()}
+        />
+      )}
 
       <LinkedAccountsCard
         accounts={oauthAccounts}
@@ -805,7 +807,7 @@ export default function AccountPage() {
           <SecuritySummaryCard
             emailVerified={!!currentUser?.email_verified}
             twoFactorEnabled={!!currentUser?.two_factor_enabled}
-            onEnable2FA={handleSetup2FA}
+            onEnable2FA={() => setTwoFactorDialog("on")}
           />
         </aside>
       </div>

@@ -10,7 +10,7 @@ from app.config import settings
 from app.schemas.auth import (
     UserSignup, UserSignin, AuthResponse, UserResponse, SessionResponse, MessageResponse,
     ForgotPasswordRequest, ForgotPasswordResponse, ResetPasswordRequest, ChangePasswordRequest,
-    UpdateProfileRequest, TwoFactorSetupResponse, TwoFactorVerifyRequest, TwoFactorDisableRequest,
+    UpdateProfileRequest, TwoFactorSetupResponse, TwoFactorVerifyRequest, TwoFactorPasswordRequest,
     TwoFactorRequiredResponse, TwoFactorChallengeVerifyRequest,
     VerifyEmailRequest, SendVerificationResponse, VerifyEmailResponse,
     SessionsRevokedResponse,
@@ -99,6 +99,7 @@ def _user_to_response(user: User) -> UserResponse:
         avatar_url=user.avatar_url,
         email_verified=user.email_verified,
         two_factor_enabled=user.two_factor_enabled,
+        has_password=bool(user.password_hash),
         terms_accepted_at=getattr(user, "terms_accepted_at", None),
         terms_version=getattr(user, "terms_version", None),
         created_at=user.created_at,
@@ -632,17 +633,30 @@ async def delete_account(
 
 # ─── Two-Factor Authentication ──────────────────────────────────────────────
 
+def _require_password(auth_service: AuthService, user: User, password: str | None) -> None:
+    """The password, when the account has one. One created with Google, GitHub or Discord has none to ask for."""
+    if user.password_hash and not auth_service.verify_password(password or "", user.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "PASSWORD_INCORRECT", "message": "The account password is missing or incorrect."},
+        )
+
+
 @router.post("/2fa/setup", response_model=TwoFactorSetupResponse)
 async def setup_2fa(
     request: Request,
+    data: TwoFactorPasswordRequest | None = None,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
+    # Turning 2FA off asks for a code: whoever only holds the session could turn it on with an authenticator of
+    # their own, and the owner would be locked out of it.
+    auth_service = AuthService(db)
+    _require_password(auth_service, current_user, data.password if data else None)
     # With 2FA already on, this replaces the authenticator and the backup codes: whoever only holds the
     # session would get codes of their own, and pass every other check that asks for one.
     await require_second_factor(request, current_user, db)
 
-    auth_service = AuthService(db)
     secret_uri, backup_codes = await auth_service.setup_2fa(current_user)
 
     return TwoFactorSetupResponse(secret_uri=secret_uri, backup_codes=backup_codes)
@@ -775,15 +789,15 @@ async def accept_invite_by_token(
 
 @router.post("/2fa/disable", response_model=MessageResponse)
 async def disable_2fa(
-    data: TwoFactorDisableRequest,
+    request: Request,
+    data: TwoFactorPasswordRequest,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
+    """Turn 2FA off: the password, when the account has one, and a code. The password comes first, so that a typo
+    in it does not spend a backup code."""
     auth_service = AuthService(db)
-    success = await auth_service.disable_2fa(current_user, data.password)
-    if not success:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Password is incorrect"
-        )
+    _require_password(auth_service, current_user, data.password)
+    await require_second_factor(request, current_user, db)
+    await auth_service.disable_2fa(current_user)
     return MessageResponse(message="Two-factor authentication disabled successfully.")

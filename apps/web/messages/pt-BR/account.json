@@ -19,7 +19,6 @@
     "twoFASetupError": "Erro ao configurar 2FA",
     "twoFAEnabled": "2FA ativado com sucesso.",
     "invalidCode": "Código inválido",
-    "disable2FAPrompt": "Digite sua senha para desativar o 2FA:",
     "twoFADisabled": "2FA desativado com sucesso.",
     "twoFADisableError": "Erro ao desativar 2FA",
     "oauthUnlinked": "Conta {provider} desvinculada.",
@@ -141,6 +140,14 @@
     "twoFactorRequired": "Digite o código do app autenticador para confirmar.",
     "twoFactorInvalid": "Código inválido. Confira e tente de novo.",
     "twoFactorLocked": "Muitas tentativas. Aguarde alguns minutos e tente de novo."
+  },
+  "twoFactorDialog": {
+    "onTitle": "Ativar o 2FA",
+    "onDescription": "Depois daqui, você configura o app autenticador e guarda os códigos de recuperação.",
+    "offTitle": "Desativar o 2FA",
+    "offDescription": "Sua conta passa a entrar sem o código, e excluir segredos, projetos ou a conta deixa de pedi-lo.",
+    "password": "Sua senha",
+    "wrongPassword": "Senha incorreta. Confira e tente de novo."
   },
   "header": {
     "signOut": "Sair da conta"
