@@ -93,6 +93,8 @@ async def world():
                              secret_key="API_KEY", expires_at=NOW - timedelta(days=1)),
             SecretExpiration(id=uuid4(), project_id=api.id, environment_id=api_prod.id,
                              secret_key="DATABASE_URL", expires_at=NOW + timedelta(days=3)),
+            SecretExpiration(id=uuid4(), project_id=api.id, environment_id=api_prod.id,  # the secret was deleted
+                             secret_key="DELETED", expires_at=NOW - timedelta(days=1)),
             SecretExpiration(id=uuid4(), project_id=api.id, environment_id=api_dev.id,
                              secret_key="DATABASE_URL", expires_at=NOW + timedelta(days=60)),
             ProjectInvite(id=uuid4(), project_id=api.id, email="new@x.com", role="developer",

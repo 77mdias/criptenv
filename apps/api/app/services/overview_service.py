@@ -156,7 +156,10 @@ class OverviewService:
     async def _expirations(self, project_ids: list[UUID], env_names: dict[UUID, str], now: datetime) -> dict:
         rows = (await self.db.execute(
             select(SecretExpiration)
-            .where(SecretExpiration.project_id.in_(project_ids), SecretExpiration.rotated_at.is_(None))
+            .where(
+                SecretExpiration.project_id.in_(project_ids), SecretExpiration.rotated_at.is_(None),
+                SecretExpiration.of_existing_secret(),
+            )
             .order_by(SecretExpiration.expires_at)
         )).scalars().all()
         expired, expiring = [], []

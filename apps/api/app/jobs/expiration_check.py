@@ -2,6 +2,7 @@
 
 import logging
 from typing import List, Optional
+from urllib.parse import quote
 from uuid import UUID
 
 from sqlalchemy import select
@@ -40,12 +41,16 @@ class ExpirationChecker:
     async def check_expirations(self) -> List[DeliveryResult]:
         results: list[DeliveryResult] = []
         try:
-            for expiration in await self.rotation_service.list_pending_rotations():
+            pending = await self.rotation_service.list_pending_rotations()
+            for expiration in pending:
+                # Out of the session: the rollback of one that fails would expire the ones after it.
+                self.db.expunge(expiration)
+            for expiration in pending:
                 try:
                     result = await self._process_expiration(expiration)
                 except Exception as exc:
                     await self.db.rollback()
-                    logger.error("Expiration unit failed: %s", sanitize_delivery_error(exc))
+                    logger.error("Expiration unit failed: %s (%s)", sanitize_delivery_error(exc), type(exc).__name__)
                     result = DeliveryResult(False, 0, sanitize_delivery_error(exc))
                 else:
                     try:
@@ -102,9 +107,10 @@ class ExpirationChecker:
             expires_at=expiration.expires_at,
             notify_days_before=expiration.notify_days_before,
             days_until_expiration=expiration.days_until_expiration,
+            # After the #, like every link to a secret: the browser does not send its name with the page.
             action_url=(
-                f"{app_settings.FRONTEND_URL.rstrip('/')}/projects/"
-                f"{expiration.project_id}/secrets/{expiration.secret_key}"
+                f"{app_settings.FRONTEND_URL.rstrip('/')}/projects/{expiration.project_id}/secrets"
+                f"?env={expiration.environment_id}#key={quote(expiration.secret_key, safe='')}"
             ),
         )
 

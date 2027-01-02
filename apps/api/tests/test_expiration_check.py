@@ -559,6 +559,7 @@ def mock_db():
     session.execute = AsyncMock(return_value=EmptyResult())
     session.commit = AsyncMock()
     session.refresh = AsyncMock()
+    session.expunge = MagicMock()
     return session
 
 

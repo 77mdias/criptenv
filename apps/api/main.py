@@ -4,6 +4,7 @@ from fastapi.responses import JSONResponse
 from fastapi.security import HTTPBearer, APIKeyHeader
 from fastapi.openapi.utils import get_openapi
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 import time
 import logging
 
@@ -85,6 +86,8 @@ async def lifespan(app: FastAPI):
             scheduler_manager.scheduler.add_job(
                 expiration_job,
                 trigger=IntervalTrigger(hours=getattr(settings, 'SCHEDULER_INTERVAL_HOURS', 1)),
+                # Now, not one interval from now: every deploy restarts the count. Alerts are sent only once.
+                next_run_time=datetime.now(timezone.utc),
                 id="expiration_check",
                 name="Secret Expiration Check",
                 replace_existing=True,

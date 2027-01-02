@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### API e web: avisos de validade de segredos voltam a chegar — 2027-01-02
+
+- **Corrigido:** desde 2026-09-20, nenhum aviso de validade chegava, nem no painel, nem por e-mail, nem por webhook. A busca de quem avisar falhava com o banco de verdade, e os testes usavam um simulado.
+- **Quem recebe:** o dono do projeto e os administradores que aceitaram um convite. Uma vez quando o prazo se aproxima e outra quando vence.
+- **Data nova depois de rotacionar** volta a avisar. Antes, um segredo só podia ser avisado uma vez na vida.
+- **Segredo excluído ou ambiente arquivado** não gera aviso, nem aparece no cartão de atenção do painel.
+- **O link** abre o segredo certo. Antes levava a uma página que não existe.
+- **No painel**, o texto sai no idioma da pessoa.
+- **O verificador roda ao ligar** e depois a cada 24 horas. Antes esperava 24 horas para a primeira vez, e cada atualização da API recomeçava a contagem.
+- Uma falha num segredo não impede mais os avisos dos outros.
+
 ### Política de Privacidade 2.2 — 2027-01-02
 
 - **Exclusão da conta (8.1 e 8.2):** o texto passa a dizer o que acontece com projetos que têm outros membros, a transferência de titularidade e o código do 2FA. Novos cadastros registram a versão `2.2`. Os Termos de Uso não mudam.

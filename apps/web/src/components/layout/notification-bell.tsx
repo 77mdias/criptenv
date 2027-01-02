@@ -12,6 +12,7 @@ import type { Notification } from "@/lib/api/client";
 const typeIcons: Record<string, React.ReactNode> = {
   invite: <UserPlus className="h-4 w-4 text-(--accent)" />,
   alert: <AlertTriangle className="h-4 w-4 text-amber-500" />,
+  secret_expiration: <AlertTriangle className="h-4 w-4 text-amber-500" />,
   system: <Info className="h-4 w-4 text-blue-500" />,
   email: <Mail className="h-4 w-4 text-emerald-500" />,
 };
@@ -60,6 +61,16 @@ export function NotificationBell() {
           actor: (typeof meta.invited_by_name === "string" && meta.invited_by_name) || t("invite.someone"),
           project,
           role: String(meta.role ?? ""),
+        }),
+      };
+    }
+    if (notification.type === "secret_expiration" && typeof meta.secret_key === "string" && typeof meta.expires_at === "string") {
+      const values = { key: meta.secret_key, date: new Date(meta.expires_at).toLocaleDateString(locale) };
+      return {
+        title: meta.event === "secret.expired" ? t("expiration.expired", values) : t("expiration.expiring", values),
+        message: t("expiration.message", {
+          project: String(meta.project_name ?? ""),
+          environment: String(meta.environment_name ?? ""),
         }),
       };
     }

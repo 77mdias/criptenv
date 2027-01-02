@@ -78,6 +78,11 @@
     "loading": "Carregando...",
     "empty": "Nenhuma notificação ainda",
     "justNow": "agora",
+    "expiration": {
+      "expiring": "{key} vence em {date}",
+      "expired": "{key} venceu em {date}",
+      "message": "{project}, ambiente {environment}. Rotacione o segredo e defina uma nova data."
+    },
     "invite": {
       "title": "Convite para {project}",
       "message": "{actor} convidou você para participar do projeto ''{project}'' como {role}.",

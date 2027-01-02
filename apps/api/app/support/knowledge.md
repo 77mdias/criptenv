@@ -199,6 +199,9 @@ Em Conta → Excluir conta. Seus projetos são apagados junto. Se algum tiver ou
 **Como passo um projeto para outra pessoa?**
 Em Equipe, no projeto, clique na coroa ao lado da pessoa. Só o dono pode, e a pessoa precisa já ser membro por um convite aceito. Ela vira dona e você continua como administrador. O projeto passa a seguir o plano dela e ocupa um dos projetos dela; se o plano estiver cheio, a transferência é recusada. A senha do cofre não muda: combine-a fora do CriptEnv. Com 2FA ativo, a tela pede o código.
 
+**Como sou avisado quando um segredo vai vencer?**
+Defina a validade no painel do segredo ou com `criptenv secrets expire NOME --days 90`. O dono e os administradores do projeto recebem um aviso no sino do painel quando faltam os dias escolhidos (7 por padrão) e outro quando vence. Em Configurações do projeto → Alertas dá para ligar também e-mail e webhook. O segredo não deixa de funcionar: a validade só avisa.
+
 **Como exporto meus segredos?**
 No painel, com o cofre destravado, use Exportar; pela CLI, `criptenv export`. O arquivo exportado fica em texto, na sua máquina, sob sua responsabilidade.
 
