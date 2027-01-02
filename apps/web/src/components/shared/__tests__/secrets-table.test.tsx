@@ -17,7 +17,7 @@ const secrets: DecryptedSecret[] = [
 const baseProps = {
   secrets,
   environmentName: "Production",
-  onCopy: jest.fn(),
+  onReveal: jest.fn(), onCopy: jest.fn(),
   onEdit: jest.fn(),
   onDelete: jest.fn(),
   onCreate: jest.fn(),

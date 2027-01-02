@@ -1125,7 +1125,7 @@
   "id": "api.audit.callout",
   "path": "/docs/api/audit",
   "title": "audit",
-  "text": "Leituras (pull, get, export) não são registradas; apenas alterações. Os audit logs são removidos junto com o projeto ou a conta."
+  "text": "Entregas de texto cifrado (vault.pulled) e, no dashboard, revelar, copiar, exportar e desbloquear também são registrados, sempre sem o valor. Os eventos do dashboard são relatados pelo navegador: a ausência deles não prova que um valor não foi lido. Os audit logs são removidos junto com o projeto ou a conta."
  },
  {
   "id": "api.audit.list",

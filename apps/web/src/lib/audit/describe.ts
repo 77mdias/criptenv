@@ -1,13 +1,19 @@
 import {
   Bell,
+  Clipboard,
+  Download,
+  Eye,
   FolderPlus,
   FolderX,
   Image as ImageIcon,
   KeyRound,
   Link2,
   Link2Off,
+  Lock,
+  LockOpen,
   Pencil,
   RefreshCw,
+  ShieldAlert,
   ShieldCheck,
   Timer,
   TimerOff,
@@ -38,8 +44,8 @@ export const AUDIT_MESSAGE_KEYS = [
   "integration_deleted", "integration_synced", "invite_accepted", "invite_created",
   "invite_deleted", "invite_revoked", "member_added", "member_removed", "member_role_changed",
   "project_alert_settings_updated", "project_created", "project_deleted", "project_updated",
-  "project_vault_rekeyed", "secret_rotated", "token_created", "token_deleted", "token_revoked",
-  "vault_pushed", "unknown",
+  "project_vault_rekeyed", "secret_copied", "secret_revealed", "secret_rotated", "token_created", "token_deleted", "token_revoked",
+  "vault_exported", "vault_locked", "vault_pushed", "vault_unlock_failed", "vault_unlocked", "unknown",
 ] as const
 type AuditMessageKey = (typeof AUDIT_MESSAGE_KEYS)[number]
 
@@ -71,11 +77,17 @@ export const AUDIT_ACTIONS: Record<Exclude<AuditMessageKey, "unknown">, { icon: 
   project_deleted: { icon: Trash2, tone: "danger" },
   project_updated: { icon: Pencil, tone: "info" },
   project_vault_rekeyed: { icon: ShieldCheck, tone: "warning" },
+  secret_copied: { icon: Clipboard, tone: "outline" },
+  secret_revealed: { icon: Eye, tone: "outline" },
   secret_rotated: { icon: RefreshCw, tone: "warning" },
   token_created: { icon: KeyRound, tone: "success" },
   token_deleted: { icon: KeyRound, tone: "danger" },
   token_revoked: { icon: KeyRound, tone: "danger" },
+  vault_exported: { icon: Download, tone: "warning" },
+  vault_locked: { icon: Lock, tone: "outline" },
   vault_pushed: { icon: Upload, tone: "info" },
+  vault_unlock_failed: { icon: ShieldAlert, tone: "danger" },
+  vault_unlocked: { icon: LockOpen, tone: "outline" },
 }
 
 const FALLBACK = { icon: RefreshCw, tone: "outline" as AuditTone }
@@ -105,6 +117,7 @@ export function auditMessageValues(log: AuditLog): Record<string, string | numbe
   return {
     count: typeof meta.blob_count === "number" ? meta.blob_count : 0,
     key: str(meta.secret_key),
+    environment: str(meta.environment_name),
     email: str(meta.email),
     role: str(meta.role) || str(meta.new_role),
     name: str(meta.name),

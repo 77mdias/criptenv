@@ -1125,7 +1125,7 @@
   "id": "api.audit.callout",
   "path": "/docs/api/audit",
   "title": "audit",
-  "text": "Reads (pull, get, export) are not logged; only changes are. Audit logs are removed together with the project or account."
+  "text": "Ciphertext deliveries (vault.pulled) and, in the dashboard, revealing, copying, exporting and unlocking are logged too, always without the value. Dashboard events are reported by the browser: their absence does not prove that a value was not read. Audit logs are removed together with the project or account."
  },
  {
   "id": "api.audit.list",

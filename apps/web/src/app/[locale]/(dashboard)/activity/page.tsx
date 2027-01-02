@@ -25,6 +25,12 @@ import { toAuditCsv } from "@/lib/audit/csv"
 // API action identifiers: shown as-is, like the project audit page.
 const ACTIONS = [
   "vault.pushed",
+  "vault.unlocked",
+  "vault.unlock_failed",
+  "vault.locked",
+  "vault.exported",
+  "secret.revealed",
+  "secret.copied",
   "secret.rotated",
   "environment.created",
   "environment.updated",

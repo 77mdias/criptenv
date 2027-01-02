@@ -17,18 +17,21 @@ interface ExportModalProps {
   open: boolean
   secrets: DecryptedSecret[]
   onOpenChange: (open: boolean) => void
+  /** Records the export; the file is only created if it resolves true. */
+  authorize: () => Promise<boolean>
 }
 
 function formatEnv(secrets: DecryptedSecret[]): string {
   return secrets.map((secret) => `${secret.key}=${secret.value}`).join("\n")
 }
 
-export function ExportModal({ open, secrets, onOpenChange }: ExportModalProps) {
+export function ExportModal({ open, secrets, onOpenChange, authorize }: ExportModalProps) {
   const t = useTranslations("secrets.export")
 
   // Security (audit P0-2): the plaintext .env is only materialized in memory
   // at download time — it is never rendered on screen. No textarea preview.
-  const download = () => {
+  const download = async () => {
+    if (!(await authorize())) return
     const blob = new Blob([formatEnv(secrets)], { type: "text/plain" })
     const url = URL.createObjectURL(blob)
     const link = document.createElement("a")

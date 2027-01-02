@@ -1601,7 +1601,7 @@
     },
     "audit": {
       "description": "Review the record of actions taken in the project. Audit logs track changes to the vault, secrets, environments, members, invitations, tokens, API keys and settings.",
-      "callout": "Reads (pull, get, export) are not logged; only changes are. Audit logs are removed together with the project or account.",
+      "callout": "Ciphertext deliveries (vault.pulled) and, in the dashboard, revealing, copying, exporting and unlocking are logged too, always without the value. Dashboard events are reported by the browser: their absence does not prove that a value was not read. Audit logs are removed together with the project or account.",
       "list": {
         "title": "List audit logs",
         "body": "Returns the project's audit logs, paginated and filterable. Each entry has the actor, action, affected resource, origin (auth_type) and timestamp.",

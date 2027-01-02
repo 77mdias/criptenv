@@ -60,6 +60,12 @@
     "token_deleted": "{actor} deleted a CI token",
     "token_revoked": "{actor} revoked a CI token",
     "vault_pushed": "{actor} updated the vault ({count, plural, =0 {no secrets} one {# secret} other {# secrets}})",
-    "unknown": "{actor} performed {action}"
+    "unknown": "{actor} performed {action}",
+    "secret_revealed": "{actor} revealed {key} in {environment}",
+    "secret_copied": "{actor} copied {key} from {environment}",
+    "vault_exported": "{actor} exported the .env of {environment}",
+    "vault_unlocked": "{actor} unlocked the vault in {environment}",
+    "vault_locked": "{actor} locked the vault in {environment}",
+    "vault_unlock_failed": "{actor} entered a wrong vault password in {environment}"
   }
 }

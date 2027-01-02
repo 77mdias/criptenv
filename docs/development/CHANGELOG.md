@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Web e API: trilha de quem revelou, copiou e desbloqueou — 2027-01-02
+
+- **Auditoria registra** revelar, copiar e exportar segredos, desbloquear e bloquear o cofre e senha do cofre errada, com autor, ambiente, nome da chave, IP e navegador. Nunca o valor nem a senha: a API recusa qualquer outro campo.
+- **Sem registro, sem valor:** revelar, copiar e exportar só acontecem depois que o evento foi gravado.
+- **O valor revelado se oculta em 30 segundos**, e também ao trocar de ambiente ou de projeto e ao bloquear o cofre.
+- **Limites da trilha** em `docs/security/access-audit.md`. A doc da API de auditoria dizia que leituras não eram registradas; eram (`vault.pulled`).
+
 ### Web: ambiente, tipo e produção seguros por padrão — 2027-01-02
 
 - **Segredos abre em Development** num projeto novo. Um ambiente padrão definido pelo projeto é respeitado, desde que não seja produção. Vale também para o comando pronto da Visão geral e da busca rápida.
