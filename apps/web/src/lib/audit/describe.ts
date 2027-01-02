@@ -39,13 +39,13 @@ export type AuditActorKind = (typeof AUDIT_ACTOR_KINDS)[number]
 
 export const AUDIT_MESSAGE_KEYS = [
   "alert_settings_test_webhook", "api_key_created", "api_key_revoked", "api_key_updated",
-  "avatar_deleted", "avatar_updated", "environment_archived", "environment_created",
+  "avatar_deleted", "avatar_updated", "environment_archived", "environment_created", "environment_deleted", "environment_expired",
   "environment_updated", "expiration_deleted", "expiration_set", "integration_created",
-  "integration_deleted", "integration_synced", "invite_accepted", "invite_created",
+  "integration_deleted", "integration_deploy_triggered", "integration_synced", "integration_updated", "invite_accepted", "invite_created",
   "invite_deleted", "invite_revoked", "member_added", "member_removed", "member_role_changed",
   "project_alert_settings_updated", "project_created", "project_deleted", "project_updated",
   "project_vault_rekeyed", "secret_copied", "secret_revealed", "secret_rotated", "token_created", "token_deleted", "token_revoked",
-  "vault_exported", "vault_locked", "vault_pushed", "vault_unlock_failed", "vault_unlocked", "unknown",
+  "vault_exported", "vault_locked", "vault_pulled", "vault_pushed", "vault_resolved_read", "vault_unlock_failed", "vault_unlocked", "unknown",
 ] as const
 type AuditMessageKey = (typeof AUDIT_MESSAGE_KEYS)[number]
 
@@ -59,12 +59,16 @@ export const AUDIT_ACTIONS: Record<Exclude<AuditMessageKey, "unknown">, { icon: 
   avatar_updated: { icon: ImageIcon, tone: "outline" },
   environment_archived: { icon: FolderX, tone: "warning" },
   environment_created: { icon: FolderPlus, tone: "success" },
+  environment_deleted: { icon: FolderX, tone: "danger" },
+  environment_expired: { icon: TimerOff, tone: "outline" },
   environment_updated: { icon: Pencil, tone: "info" },
   expiration_deleted: { icon: TimerOff, tone: "outline" },
   expiration_set: { icon: Timer, tone: "info" },
   integration_created: { icon: Link2, tone: "success" },
   integration_deleted: { icon: Link2Off, tone: "danger" },
+  integration_deploy_triggered: { icon: Upload, tone: "info" },
   integration_synced: { icon: RefreshCw, tone: "info" },
+  integration_updated: { icon: Pencil, tone: "info" },
   invite_accepted: { icon: UserCheck, tone: "success" },
   invite_created: { icon: UserPlus, tone: "success" },
   invite_deleted: { icon: UserMinus, tone: "danger" },
@@ -85,10 +89,14 @@ export const AUDIT_ACTIONS: Record<Exclude<AuditMessageKey, "unknown">, { icon: 
   token_revoked: { icon: KeyRound, tone: "danger" },
   vault_exported: { icon: Download, tone: "warning" },
   vault_locked: { icon: Lock, tone: "outline" },
+  vault_pulled: { icon: Download, tone: "outline" },
   vault_pushed: { icon: Upload, tone: "info" },
+  vault_resolved_read: { icon: Download, tone: "outline" },
   vault_unlock_failed: { icon: ShieldAlert, tone: "danger" },
   vault_unlocked: { icon: LockOpen, tone: "outline" },
 }
+
+const ROLE_KEYS = ["owner", "admin", "developer", "viewer"] as const
 
 const FALLBACK = { icon: RefreshCw, tone: "outline" as AuditTone }
 
@@ -129,6 +137,7 @@ export function auditMessageValues(log: AuditLog): Record<string, string | numbe
 /** Turns an audit log into a translated sentence, its icon/tone and a relative time. */
 export function useAuditDescriber() {
   const t = useTranslations("audit")
+  const tRoles = useTranslations("members.roles")
   const locale = useLocale()
   const currentUserId = useAuthStore((state) => state.user?.id)
 
@@ -136,13 +145,15 @@ export function useAuditDescriber() {
     (log: AuditLog) => {
       const kind = auditActorKind(log, currentUserId)
       const actor = t(`actors.${kind}`, { name: log.actor?.name ?? log.actor?.email ?? "" })
+      const values = auditMessageValues(log)
+      const role = ROLE_KEYS.find((item) => item === values.role)
       return {
         ...auditActionStyle(log.action),
         actorKind: kind,
-        title: t(`actions.${auditMessageKey(log.action)}`, { ...auditMessageValues(log), actor }),
+        title: t(`actions.${auditMessageKey(log.action)}`, { ...values, ...(role ? { role: tRoles(role) } : {}), actor }),
         time: formatRelativeTime(log.created_at, locale),
       }
     },
-    [t, locale, currentUserId],
+    [t, tRoles, locale, currentUserId],
   )
 }

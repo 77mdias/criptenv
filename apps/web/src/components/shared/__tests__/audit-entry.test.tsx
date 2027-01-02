@@ -51,4 +51,13 @@ describe("AuditEntry", () => {
     expect(screen.getByText("Você rotacionou API_KEY")).toBeInTheDocument()
     expect(screen.getByText("CI atualizou o cofre (2 secrets)")).toBeInTheDocument()
   })
+
+  it("names the event, the resource and the role in the reader's language", () => {
+    renderWithIntl(
+      <AuditEntry log={log({ action: "member.role_changed", resource_type: "member", meta: { new_role: "viewer" } })} />,
+    )
+    expect(screen.getByText("Ana mudou o papel de um membro para Visualizador")).toBeInTheDocument()
+    expect(screen.getByText("Papel de membro alterado")).toHaveAttribute("title", "member.role_changed")
+    expect(screen.getByText("membro")).toBeInTheDocument()
+  })
 })

@@ -5,14 +5,22 @@
     "exportCsv": "Export CSV",
     "exportJson": "Export JSON",
     "loadMore": "Load more",
-    "retention": "Showing the last {days} days, according to the project owner's plan."
+    "retention": "Showing the last {days} days, according to the project owner's plan.",
+    "exportNote": "The export has the events loaded on screen, with the filters applied."
   },
   "filters": {
     "title": "Filters",
-    "action": "Action",
+    "action": "Event type",
     "resource": "Resource",
-    "allActions": "All",
-    "allResources": "All"
+    "allActions": "All events",
+    "allResources": "All",
+    "actor": "Actor",
+    "allActors": "Everyone",
+    "ci": "CI (token)",
+    "apiKey": "API key",
+    "period": "Period",
+    "allTime": "Whole history",
+    "lastDays": "Last {days} days"
   },
   "errors": {
     "load": "Failed to load logs"
@@ -66,6 +74,69 @@
     "vault_exported": "{actor} exported the .env of {environment}",
     "vault_unlocked": "{actor} unlocked the vault in {environment}",
     "vault_locked": "{actor} locked the vault in {environment}",
-    "vault_unlock_failed": "{actor} entered a wrong vault password in {environment}"
+    "vault_unlock_failed": "{actor} entered a wrong vault password in {environment}",
+    "environment_deleted": "{actor} deleted the environment {environment}",
+    "environment_expired": "The temporary environment {environment} expired and was deleted",
+    "integration_updated": "{actor} changed an integration",
+    "integration_deploy_triggered": "CriptEnv triggered a deploy at the hosting provider",
+    "vault_pulled": "{actor} downloaded the encrypted secrets of {environment}",
+    "vault_resolved_read": "{actor} read the encrypted secrets of {environment}"
+  },
+  "types": {
+    "alert_settings_test_webhook": "Alert webhook tested",
+    "api_key_created": "API key created",
+    "api_key_revoked": "API key revoked",
+    "api_key_updated": "API key updated",
+    "environment_archived": "Environment archived",
+    "environment_created": "Environment created",
+    "environment_deleted": "Environment deleted",
+    "environment_expired": "Temporary environment expired",
+    "environment_updated": "Environment updated",
+    "expiration_deleted": "Expiration removed",
+    "expiration_set": "Expiration set",
+    "integration_created": "Integration connected",
+    "integration_deleted": "Integration disconnected",
+    "integration_deploy_triggered": "Deploy triggered",
+    "integration_synced_pull": "Imported from provider",
+    "integration_synced_push": "Sent to provider",
+    "integration_updated": "Integration updated",
+    "invite_accepted": "Invite accepted",
+    "invite_created": "Invite sent",
+    "invite_deleted": "Invite deleted",
+    "invite_revoked": "Invite revoked",
+    "member_added": "Member added",
+    "member_removed": "Member removed",
+    "member_role_changed": "Member role changed",
+    "project_alert_settings_updated": "Project alerts changed",
+    "project_created": "Project created",
+    "project_updated": "Project updated",
+    "project_vault_rekeyed": "Vault password changed",
+    "secret_copied": "Secret copied",
+    "secret_revealed": "Secret revealed",
+    "secret_rotated": "Secret rotated",
+    "token_created": "CI token created",
+    "token_deleted": "CI token deleted",
+    "token_revoked": "CI token revoked",
+    "vault_exported": ".env exported",
+    "vault_locked": "Vault locked",
+    "vault_pulled": "Encrypted secrets downloaded",
+    "vault_pushed": "Secrets saved",
+    "vault_resolved_read": "Encrypted secrets read with inheritance",
+    "vault_unlock_failed": "Wrong vault password",
+    "vault_unlocked": "Vault unlocked"
+  },
+  "entry": {
+    "details": "Technical details"
+  },
+  "resources": {
+    "project": "project",
+    "vault": "vault",
+    "secret": "secret",
+    "invite": "invite",
+    "member": "member",
+    "environment": "environment",
+    "integration": "integration",
+    "ci_token": "CI token",
+    "api_key": "API key"
   }
 }

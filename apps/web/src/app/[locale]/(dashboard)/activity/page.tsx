@@ -21,31 +21,7 @@ import {
   type ActivityFilters,
 } from "@/lib/audit/activity"
 import { toAuditCsv } from "@/lib/audit/csv"
-
-// API action identifiers: shown as-is, like the project audit page.
-const ACTIONS = [
-  "vault.pushed",
-  "vault.unlocked",
-  "vault.unlock_failed",
-  "vault.locked",
-  "vault.exported",
-  "secret.revealed",
-  "secret.copied",
-  "secret.rotated",
-  "environment.created",
-  "environment.updated",
-  "member.added",
-  "member.removed",
-  "member.role_changed",
-  "invite.created",
-  "token.created",
-  "token.revoked",
-  "api_key.created",
-  "api_key.revoked",
-  "integration.created",
-  "project.created",
-  "project.updated",
-]
+import { useAuditLabels } from "@/lib/audit/types"
 
 const selectClass =
   "h-10 w-full rounded-lg border border-(--border) bg-(--surface) px-3 text-sm text-(--text-primary)"
@@ -53,6 +29,7 @@ const selectClass =
 export default function ActivityPage() {
   const t = useTranslations("dashboard.activityPage")
   const locale = useLocale()
+  const { actionOptions } = useAuditLabels()
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -193,9 +170,9 @@ export default function ActivityPage() {
             <span className="block font-mono text-xs text-(--text-muted)">{t("filters.action")}</span>
             <select className={selectClass} value={filters.action} onChange={(e) => setFilter("action", e.target.value)}>
               <option value="">{t("filters.allActions")}</option>
-              {ACTIONS.map((action) => (
-                <option key={action} value={action}>
-                  {action}
+              {actionOptions.map(({ value, label }) => (
+                <option key={value} value={value}>
+                  {label}
                 </option>
               ))}
             </select>

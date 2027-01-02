@@ -1131,7 +1131,7 @@
   "id": "api.audit.list",
   "path": "/docs/api/audit",
   "title": "audit",
-  "text": "Listar audit logs Retorna os logs de auditoria do projeto de forma paginada e filtrável. Cada entrada contém o autor, a ação, o recurso afetado, a origem (auth_type) e o timestamp. Página (padrão: 1) Itens por página (padrão: 50, máx: 100) Filtrar por ação, ex.: vault.pushed, secret.rotated, member.added, member.role_changed, invite.created, token.created, api_key.created Filtrar por tipo de recurso, ex.: vault, environment, member, invite, integration, ci_token, api_key, project"
+  "text": "Listar audit logs Retorna os logs de auditoria do projeto de forma paginada e filtrável. Cada entrada contém o autor, a ação, o recurso afetado, a origem (auth_type) e o timestamp. Página (padrão: 1) Itens por página (padrão: 50, máx: 100) Filtrar por ação, ex.: vault.pushed, secret.rotated, member.added, member.role_changed, invite.created, token.created, api_key.created Filtrar por tipo de recurso, ex.: vault, environment, member, invite, integration, ci_token, api_key, project Filtrar por origem: session, api_key ou ci_session Filtrar pelo id da pessoa que agiu Só eventos a partir desta data (ISO 8601) Só eventos até esta data (ISO 8601)"
  },
  {
   "id": "api.audit.auth",

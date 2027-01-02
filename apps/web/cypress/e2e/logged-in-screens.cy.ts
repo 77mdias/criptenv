@@ -14,7 +14,7 @@ describe("activity, security and access screens", () => {
       // Activity: the project's events, filterable by origin through the URL.
       cy.visitHydrated("/activity")
       cy.contains("screens-e2e", { timeout: 15000 }).should("be.visible")
-      cy.contains("project.created").should("be.visible")
+      cy.contains("Projeto criado").should("be.visible")
       cy.get("select").eq(1).select("ci_session")
       cy.location("search").should("contain", "origin=ci_session")
       cy.contains("Nada com esses filtros", { timeout: 15000 }).should("be.visible")

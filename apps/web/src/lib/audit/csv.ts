@@ -1,6 +1,6 @@
 import type { AuditLog } from "@/lib/api"
 
-const COLUMNS = ["timestamp", "project", "action", "origin", "actor", "resource_type", "resource_id"]
+const COLUMNS = ["timestamp", "project", "action", "origin", "actor", "resource_type", "resource_id", "details"]
 
 /** Quoted CSV cell. A leading =, +, -, @, tab or CR is prefixed with ' so a spreadsheet shows it as text. */
 function cell(value: string | null | undefined): string {
@@ -20,6 +20,7 @@ export function toAuditCsv(logs: AuditLog[], projectNames: Map<string, string>):
       log.actor?.name ?? log.actor?.email ?? "",
       log.resource_type,
       log.resource_id,
+      JSON.stringify(log.meta ?? log.metadata ?? {}),
     ]
       .map(cell)
       .join(","),

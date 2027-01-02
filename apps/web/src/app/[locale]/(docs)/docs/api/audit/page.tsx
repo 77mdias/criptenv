@@ -71,6 +71,30 @@ export default function AuditPage() {
               required: false,
               description: t('list.params.resourceType'),
             },
+            {
+              name: 'auth_type',
+              type: 'string',
+              required: false,
+              description: t('list.params.authType'),
+            },
+            {
+              name: 'actor_id',
+              type: 'uuid',
+              required: false,
+              description: t('list.params.actorId'),
+            },
+            {
+              name: 'from',
+              type: 'datetime',
+              required: false,
+              description: t('list.params.from'),
+            },
+            {
+              name: 'to',
+              type: 'datetime',
+              required: false,
+              description: t('list.params.to'),
+            },
           ]}
         />
 
