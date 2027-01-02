@@ -321,6 +321,10 @@ class IntegrationService:
             return False, await self._record_failure(integration, e), []
 
         integration.last_sync_at = datetime.now(timezone.utc)
+        if direction == "push":
+            integration.target_synced_at = {
+                **(integration.target_synced_at or {}), environment: integration.last_sync_at.isoformat()
+            }
         integration.last_error = None
         integration.status = "active"
         await self.db.flush()

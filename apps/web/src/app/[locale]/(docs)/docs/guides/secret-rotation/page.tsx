@@ -105,7 +105,7 @@ criptenv integrations sync --provider render --project <project-id>`}
 
       <p className="text-muted-foreground mt-6 mb-2">{t.rich('automated.tokenStep', rich)}</p>
       <CodeBlock language="bash" title={t('automated.tokenCode')}>
-{`criptenv ci tokens create --name rotation --environment production \\
+{`criptenv ci tokens create --name rotation --environment production --expires-in 365 \\
   --scopes read:secrets,write:secrets,write:integrations -p <project-id>`}
       </CodeBlock>
 

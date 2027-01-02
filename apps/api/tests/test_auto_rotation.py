@@ -2,6 +2,7 @@
 
 Postgres only, in CI's e2e job (CRIPTENV_RUN_DB_INTEGRATION=1): deadlines are compared with time zones.
 """
+import asyncio
 import os
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
@@ -135,6 +136,45 @@ async def test_what_a_ci_session_cannot_rotate(client, world, factory):
     assert await sees(dev_only) == {str(world.dev.id)}
     assert await sees(writer) == {str(world.prod.id), str(world.dev.id)}
     assert (await client.get(world.expiring, headers=await world.login(["write:integrations"]))).status_code == 403
+
+
+@pytest.mark.parametrize("policy, expired_for", [("auto", timedelta(days=-3)), ("notify", timedelta(hours=1)), ("manual", timedelta(hours=1)), (None, None)])
+async def test_ci_only_rotates_what_is_due(client, world, factory, policy, expired_for):
+    if policy:
+        await world.deadline(world.prod, policy, expired_for)
+    ci = await world.login(["read:secrets", "write:secrets"])
+    refused = await client.post(f"{world.url(world.prod)}/rotate", json=NEW, headers=ci)
+    assert (refused.status_code, refused.json()["detail"]["code"]) == (409, "ROTATION_NOT_DUE")
+    async with factory() as db:
+        assert set(await db.scalars(select(VaultBlob.ciphertext))) == {"enc"}
+        assert set(await db.scalars(select(Environment.secrets_version))) == {0}
+
+
+async def test_a_policy_changed_after_the_job_listed_it_wins(client, world, factory):
+    """The person's change is not committed yet when the job asks: the job waits for it, and then refuses."""
+    await world.deadline(world.prod)
+    ci = await world.login(["read:secrets", "write:secrets"])
+    async with factory() as db:
+        deadline = await db.scalar(select(SecretExpiration).with_for_update())
+        deadline.rotation_policy, deadline.expires_at, deadline.rotation_days = "notify", world.now + timedelta(days=90), None
+        await db.flush()
+        job = asyncio.create_task(client.post(f"{world.url(world.prod)}/rotate", json=NEW, headers=ci))
+        done, _ = await asyncio.wait({job}, timeout=1)
+        assert not done
+        await db.commit()
+    assert (await job).status_code == 409
+    async with factory() as db:
+        deadline = await db.scalar(select(SecretExpiration))
+        assert (deadline.rotation_policy, deadline.expires_at) == ("notify", world.now + timedelta(days=90))
+
+
+async def test_a_name_with_a_slash_can_be_rotated(client, world, factory):
+    app.dependency_overrides[get_current_user] = lambda: world.ana
+    async with factory() as db:
+        (await db.scalar(select(VaultBlob).where(VaultBlob.environment_id == world.prod.id))).key_id = "db/PASS"
+        await db.commit()
+    url = f"/api/v1/projects/{world.project.id}/environments/{world.prod.id}/secrets/db%2FPASS/rotate"
+    assert (await client.post(url, json=NEW)).json()["secret_key"] == "db/PASS"
 
 
 async def test_the_days_come_from_the_deadline_and_only_for_auto(client, world, factory):

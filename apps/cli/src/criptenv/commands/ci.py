@@ -14,18 +14,19 @@ import re
 import secrets as secret_module
 import time
 from dataclasses import replace
+from datetime import datetime
 from typing import Optional
 
 import click
 
-from criptenv.api.client import CriptEnvClient
+from criptenv.api.client import CriptEnvAPIError, CriptEnvClient
 from criptenv.auto_sync import auto_sync
 from criptenv.commands._expiry import DEFAULT_DAYS, days_or_never, expiry_line
 from criptenv.commands.import_export import _parse_env_file
 from criptenv.commands.integrations import pick_integration
 from criptenv.commands.secrets import _generate_secret_value
 from criptenv.context import cli_context, resolve_project_id
-from criptenv.remote_vault import RemoteVault
+from criptenv.remote_vault import RemoteVault, RemoteVaultState
 from criptenv.session import get_or_create_auth_key
 from criptenv.vault.models import CISession
 from criptenv.vault import queries
@@ -390,12 +391,29 @@ def ci_deploy(
 
 
 def _next_value(current: str) -> str:
-    """A random value to take the place of this one. Hex stays hex, with the same length: apps often check it."""
+    """A random value to take the place of this one. Hex of 32 characters or more stays hex, with the same length:
+    apps often check it."""
     if "://" in current or re.search(r"\s", current):
         raise click.ClickException("it holds a URL or a text, not a random value. Rotate it by hand, or change its policy.")
-    if re.fullmatch(r"(?:[0-9a-f]{2}){16,}", current):
-        return secret_module.token_hex(len(current) // 2)
+    if re.fullmatch(r"[0-9a-f]{32,}|[0-9A-F]{32,}", current):
+        value = secret_module.token_hex(len(current))[:len(current)]
+        return value.upper() if current.isupper() else value
     return _generate_secret_value()
+
+
+def _left_behind(envelope: dict, state: RemoteVaultState, keys: set[str]) -> bool:
+    """A connection of this environment last got its values before one of these changed: the send failed on an
+    earlier day, or that run ended before it."""
+    def when(text: str) -> datetime:
+        return datetime.fromisoformat(text.replace("Z", "+00:00"))
+
+    changed = [when(blob["updated_at"]) for blob in state.blobs if blob["key_id"] in keys and blob.get("updated_at")]
+    for item in envelope.get("integrations", []):
+        target = (item.get("auto_sync_targets") or {}).get(state.environment.id)
+        sent = target and ((item.get("target_synced_at") or {}).get(target) or item.get("last_sync_at"))
+        if sent and changed and when(sent) < max(changed):
+            return True
+    return False
 
 
 @ci.command("rotate")
@@ -406,7 +424,8 @@ def ci_rotate(environment: str, dry_run: bool):
 
     Takes the secrets of this environment with the "auto" policy and a deadline in the past, replaces each
     value with a random one, and sends the result to the hosting connections with auto-sync. The deadline
-    starts over. The previous values stay in the version history.
+    starts over. The previous values stay in the version history. What a hosting connection did not get on an
+    earlier day is sent again.
 
     The server cannot do this by itself: it never holds the vault password.
 
@@ -429,17 +448,19 @@ def ci_rotate(environment: str, dry_run: bool):
         state = load()
         # An inherited value is rotated in the environment that holds it.
         own = {blob["key_id"]: blob for blob in state.blobs if blob.get("origin", "local") == "local"}
-        listed = asyncio.run(client.list_expiring(session.project_id, days=1, include_expired=True))
-        due = sorted(
-            item["secret_key"] for item in listed.get("items", [])
+        # shortcut: 365 days is the most the API lists, so a longer cycle is rotated but not sent again.
+        listed = asyncio.run(client.list_expiring(session.project_id, days=365, include_expired=True))
+        auto = [
+            item for item in listed.get("items", [])
             if item["environment_id"] == state.environment.id and item["secret_key"] in own
-            and item["rotation_policy"] == "auto" and item["is_expired"] and not item["rotated_at"]
-        )
+            and item["rotation_policy"] == "auto"
+        ]
+        due = sorted(item["secret_key"] for item in auto if item["is_expired"] and not item["rotated_at"])
         if not due:
             click.echo(f"Nothing to rotate in {environment}.")
-            return
-        if dry_run:
+        if dry_run and due:
             click.echo(f"[DRY RUN] Would rotate {len(due)} secret(s) in {environment}: {', '.join(due)}")
+        if dry_run:
             return
 
         asyncio.run(vault.unlock())
@@ -451,12 +472,19 @@ def ci_rotate(environment: str, dry_run: bool):
             except Exception as e:  # noqa: BLE001 - one that fails must not hold the others
                 ok = False
                 click.echo(f"✗ {key}: {getattr(e, 'message', None) or e or type(e).__name__}", err=True)
+                if isinstance(e, CriptEnvAPIError) and e.unavailable:
+                    # The answer was lost, maybe after the server saved it: the hosting has to get what is there now.
+                    rotated += 1
+                    click.echo(f"  {key} may have been replaced already. Check its version history.", err=True)
             else:
                 rotated += 1
                 click.echo(f"✓ Rotated {key} (v{version})")
 
-        if rotated and _has_scope(session, "write:integrations"):
-            ok = asyncio.run(auto_sync(client, vault, session.project_id, environment, state=load())) and ok
+        if _has_scope(session, "write:integrations"):
+            state = load()
+            envelope = asyncio.run(client.integrations_envelope(session.project_id))
+            if rotated or _left_behind(envelope, state, {item["secret_key"] for item in auto}):
+                ok = asyncio.run(auto_sync(client, vault, session.project_id, environment, state=state)) and ok
         elif rotated:
             click.echo("Not sent to any hosting connection: the token has no write:integrations scope.")
 

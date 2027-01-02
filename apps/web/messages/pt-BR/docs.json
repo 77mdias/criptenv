@@ -799,10 +799,10 @@
         "codeTitle": "Rotação automática com GitHub Actions",
         "policyStep": "Escolha <strong>Auto-rotacionar ao expirar</strong> na validade do segredo, no painel ou pela CLI:",
         "policyCode": "Definir a política auto",
-        "tokenStep": "Crie um token de CI limitado ao ambiente. O escopo <code>write:integrations</code> só é necessário para enviar o valor novo à hospedagem com auto-sync:",
+        "tokenStep": "Crie um token de CI limitado ao ambiente. O escopo <code>write:integrations</code> só é necessário para enviar o valor novo à hospedagem com auto-sync. O token vence: crie outro antes disso, ou a tarefa para de rodar.",
         "tokenCode": "Criar o token",
         "scheduleStep": "Guarde <code>CRIPTENV_TOKEN</code> e <code>CRIPTENV_VAULT_PASSWORD</code> nos secrets do repositório e rode <code>criptenv ci rotate</code> uma vez por dia (CLI 0.5.0 ou mais nova). Os dois últimos comandos também servem num cron seu:",
-        "how": "O comando troca só o que venceu e tem a política auto, e o prazo recomeça com os mesmos dias. Um valor hexadecimal continua hexadecimal, com o mesmo tamanho. As 10 versões anteriores ficam no histórico. Se a troca não acontecer em 2 dias, o dono e os administradores recebem o aviso de segredo vencido.",
+        "how": "O comando troca só o que venceu e tem a política auto, e o prazo recomeça com os mesmos dias. Um valor hexadecimal de 32 caracteres ou mais continua hexadecimal, com o mesmo tamanho. Se a hospedagem não receber o valor, a execução do dia seguinte envia de novo. As 10 versões anteriores ficam no histórico. Se a troca não acontecer em 2 dias, o dono e os administradores recebem o aviso de segredo vencido.",
         "warning": "Não use auto em chave emitida por outro serviço (Stripe, AWS), senha de banco ou chave que cifra dados guardados: um valor aleatório no lugar delas derruba a aplicação ou torna os dados ilegíveis. Para essas, use notify. Uma aplicação que já está rodando só lê o valor novo no próximo start ou deploy."
       },
       "policies": {

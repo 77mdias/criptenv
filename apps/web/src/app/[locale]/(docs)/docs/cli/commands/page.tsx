@@ -318,7 +318,7 @@ criptenv emergency run -i key.txt production.env.age -- node server.js`,
         name: 'criptenv secrets expire',
         params: [['KEY', 'string', true], ['--days, -d', 'int', true], ['--policy', 'string', false], ['--env, -e', 'string', false], ['--project, -p', 'string', false]],
         code: `criptenv secrets expire API_KEY --days 90
-criptenv secrets expire DB_PASS --days 30 --policy auto -e production`,
+criptenv secrets expire JWT_SECRET --days 30 --policy auto -e production`,
       },
       {
         key: 'secretsAlert',

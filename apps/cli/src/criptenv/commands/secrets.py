@@ -308,7 +308,7 @@ def expire_command(key: str, days: int, policy: str, env_name: str | None, proje
     \b
     Examples:
         criptenv secrets expire API_KEY --days 90
-        criptenv secrets expire DB_PASSWORD --days 30 --policy auto
+        criptenv secrets expire JWT_SECRET --days 30 --policy auto
         criptenv secrets expire API_KEY --days 90 -e staging
     """
     from criptenv.context import async_cli_context

@@ -19,11 +19,21 @@ import type { SecretExpiration } from "@/lib/api/client";
 interface ExpirationModalProps {
   secretKey: string;
   /** What is already saved, if anything. */
-  expiration?: Pick<SecretExpiration, "rotation_policy" | "notify_days_before" | "rotation_days">;
+  expiration?: Pick<SecretExpiration, "rotation_policy" | "notify_days_before" | "rotation_days" | "expires_at">;
   onClose: () => void;
   /** May reject: the dialog stays open and says so. */
   onSave: (days: number, policy: string, notifyDays: number) => void | Promise<void>;
   onDelete: () => void;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** The cycle of an auto-rotated secret, or what is left of the deadline: saving without touching it keeps the date. */
+function savedDays(expiration: ExpirationModalProps["expiration"]): number {
+  if (!expiration) return 30;
+  if (expiration.rotation_days) return expiration.rotation_days;
+  const left = Math.round((new Date(expiration.expires_at).getTime() - Date.now()) / DAY_MS);
+  return left > 0 ? left : 30;
 }
 
 export function ExpirationModal({
@@ -34,7 +44,7 @@ export function ExpirationModal({
   onDelete,
 }: ExpirationModalProps) {
   const t = useTranslations("secrets.expiration");
-  const [days, setDays] = useState(String(expiration?.rotation_days ?? 30));
+  const [days, setDays] = useState(() => String(savedDays(expiration)));
   const [policy, setPolicy] = useState(expiration?.rotation_policy ?? "notify");
   const [notifyDays, setNotifyDays] = useState(String(expiration?.notify_days_before ?? 7));
   const [loading, setLoading] = useState(false);

@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import pytest
 from click.testing import CliRunner
 
+from criptenv.api.client import CriptEnvAPIError
 from criptenv.cli import main
 from criptenv.commands import ci as ci_module
 from criptenv.remote_vault import RemoteVault
@@ -22,7 +23,21 @@ class PipelineClient(RemoteVaultFakeClient):
 
     def __init__(self):
         super().__init__()
-        self.deadlines, self.sent, self.sync_ok = [], [], True
+        self.deadlines, self.sent, self.sync_ok, self.lose_answer, self.synced = [], [], True, False, {}
+        self.clock = 0
+
+    def _now(self):
+        self.clock += 1
+        return f"2027-01-02T03:00:{self.clock:02d}Z"
+
+    async def rotate_secret(self, project_id, env_id, key, **kwargs):
+        """Like the server: the deadline starts over along with the value."""
+        answer = await super().rotate_secret(project_id, env_id, key, **kwargs)
+        next(blob for blob in self.blobs if blob["key_id"] == key)["updated_at"] = self._now()
+        next(item for item in self.deadlines if item["secret_key"] == key)["is_expired"] = False
+        if self.lose_answer:
+            raise CriptEnvAPIError(0, "No answer from the server")
+        return answer
 
     async def _forbidden(self, *_a, **_k):
         raise AssertionError("a CI session cannot call this route")
@@ -39,10 +54,13 @@ class PipelineClient(RemoteVaultFakeClient):
 
     async def integrations_envelope(self, project_id):
         return {"features": ["auto_sync"], "integrations": [
-            {"id": "int_1", "provider": "vercel", "name": "Site", "auto_sync_targets": {self.environment_id: "preview"}}]}
+            {"id": "int_1", "provider": "vercel", "name": "Site", "auto_sync_targets": {self.environment_id: "preview"},
+             "target_synced_at": dict(self.synced), "last_sync_at": "2027-01-02T23:00:00Z"}]}
 
     async def sync_integration(self, project_id, integration_id, **kwargs):
         self.sent.append({item["key"]: item["value"] for item in kwargs["secrets"]})
+        if self.sync_ok:
+            self.synced[kwargs["environment"]] = self._now()
         return {"success": self.sync_ok, "message": "refused"}
 
     def vault(self):
@@ -119,11 +137,31 @@ def test_a_url_or_a_text_is_left_alone_and_the_job_fails(client, rotate, value):
     assert client.values()["A_URL"] == value and client.values()["JWT_SECRET"] != HEX
 
 
-def test_the_job_fails_when_the_hosting_does_not_get_it(client, rotate):
+@pytest.mark.parametrize("fault, said", [("sync_ok", "Could not send to Site"), ("lose_answer", "may have been replaced already")])
+def test_what_the_hosting_did_not_get_is_sent_the_next_day_and_only_once(client, rotate, fault, said):
     client.store("JWT_SECRET", HEX)
+    client.synced = {"preview": "2027-01-01T00:00:00Z"}
+    setattr(client, fault, fault == "lose_answer")
     client.sync_ok = False
-    result = rotate()
-    assert result.exit_code == 1 and "✓ Rotated JWT_SECRET" in result.output and "Could not send to Site" in result.output
+    first = rotate()
+    assert first.exit_code == 1 and said in first.output
+    after = client.values()
+    assert after["JWT_SECRET"] != HEX
+
+    client.sync_ok, client.lose_answer, client.sent = True, False, []
+    second = rotate()
+    assert second.exit_code == 0, second.output
+    assert "Nothing to rotate" in second.output and client.sent == [after] and client.values() == after
+    assert rotate().exit_code == 0 and len(client.sent) == 1
+
+
+def test_upper_case_and_odd_hex_keep_their_shape(client, rotate):
+    client.store("UPPER", HEX.upper())
+    client.store("ODD", HEX[:33])
+    assert rotate().exit_code == 0
+    values = client.values()
+    assert values["UPPER"] != HEX.upper() and values["UPPER"].isupper() and len(values["UPPER"]) == 64
+    assert values["ODD"] != HEX[:33] and len(values["ODD"]) == 33 and int(values["ODD"], 16)
 
 
 def test_without_the_hosting_scope_it_rotates_and_says_so(client, rotate):

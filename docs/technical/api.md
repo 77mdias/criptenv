@@ -323,8 +323,10 @@ A project starts with `development`, `staging` and `production`. The owner's pla
 **Auto-rotation.** The server never holds the vault password, so it cannot make a new value: `criptenv ci rotate`,
 on a schedule of the customer's, does. It lists the expired secrets with policy `auto`, encrypts a random value for
 each and calls `rotate`. A CI session must send `vault_proof`, as in a push, and only reaches the environments of its
-scope. `rotation_days` is filled when a future date is saved with policy `auto`; any rotation of that secret, by CI or
+scope and a secret that is due (`409 ROTATION_NOT_DUE` otherwise). `rotation_days` is filled when a future date is saved with policy `auto`; any rotation of that secret, by CI or
 by a person, restarts the deadline that many days ahead. With any other policy the rotation only sets `rotated_at`.
+An integration's `target_synced_at` says when each provider target last got a push: the job sends again when a value
+it rotated is newer.
 
 ### Me Router (`/api/v1/me`)
 

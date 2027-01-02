@@ -21,7 +21,7 @@ from app.services.environment_inheritance import is_gone
 from app.services.rotation_service import RotationService
 from app.services.project_service import ProjectService
 from app.services.audit_service import AuditService
-from app.strategies.exceptions import VaultConflict
+from app.strategies.exceptions import RotationNotDue, VaultConflict
 from app.schemas.secret_expiration import (
     ExpirationCreate, ExpirationUpdate, ExpirationResponse,
     ExpirationListResponse, RotationRequest, RotationResponse,
@@ -107,7 +107,7 @@ async def _ci_session(request: Request, project_id: UUID, scope: str) -> dict | 
     return session
 
 
-@router.post("/{secret_key}/rotate", response_model=RotationResponse)
+@router.post("/{secret_key:path}/rotate", response_model=RotationResponse)
 async def rotate_secret(
     project_id: UUID,
     environment_id: UUID,
@@ -119,7 +119,8 @@ async def rotate_secret(
     """Rotate a secret with a new encrypted value.
     
     Creates a new version of the secret, marks old as rotated,
-    and logs the rotation to audit. An admin, or a CI session with write:secrets.
+    and logs the rotation to audit. An admin; or a CI session with
+    write:secrets, and then only a secret whose auto-rotation is due.
     """
     project_service = ProjectService(db)
     rotation_service = RotationService(db)
@@ -146,10 +147,13 @@ async def rotate_secret(
             environment_id=environment_id,
             secret_key=secret_key,
             payload=payload,
-            user_id=current_user.id if current_user else None
+            user_id=current_user.id if current_user else None,
+            only_if_due=ci_session is not None,
         )
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+    except RotationNotDue as e:
+        raise HTTPException(status_code=e.status_code, detail={"code": "ROTATION_NOT_DUE", "message": e.detail})
     except VaultConflict as e:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,

@@ -799,10 +799,10 @@
         "codeTitle": "Rotación automática con GitHub Actions",
         "policyStep": "Elige <strong>Auto-rotar al expirar</strong> en la expiración del secret, en el panel o con la CLI:",
         "policyCode": "Definir la política auto",
-        "tokenStep": "Crea un token de CI limitado al entorno. El scope <code>write:integrations</code> solo hace falta para enviar el valor nuevo al hosting con auto-sync:",
+        "tokenStep": "Crea un token de CI limitado al entorno. El scope <code>write:integrations</code> solo hace falta para enviar el valor nuevo al hosting con auto-sync. El token caduca: crea otro antes, o la tarea deja de funcionar.",
         "tokenCode": "Crear el token",
         "scheduleStep": "Guarda <code>CRIPTENV_TOKEN</code> y <code>CRIPTENV_VAULT_PASSWORD</code> en los secrets del repositorio y ejecuta <code>criptenv ci rotate</code> una vez al día (CLI 0.5.0 o posterior). Los dos últimos comandos también sirven en un cron tuyo:",
-        "how": "El comando solo cambia lo que venció y tiene la política auto, y el plazo vuelve a empezar con los mismos días. Un valor hexadecimal sigue siendo hexadecimal, con la misma longitud. Las 10 versiones anteriores quedan en el historial. Si no ocurre en 2 días, el dueño y los administradores reciben el aviso de secret vencido.",
+        "how": "El comando solo cambia lo que venció y tiene la política auto, y el plazo vuelve a empezar con los mismos días. Un valor hexadecimal de 32 caracteres o más sigue siendo hexadecimal, con la misma longitud. Si el hosting no recibe el valor, la ejecución del día siguiente lo envía de nuevo. Las 10 versiones anteriores quedan en el historial. Si no ocurre en 2 días, el dueño y los administradores reciben el aviso de secret vencido.",
         "warning": "No uses auto en una clave emitida por otro servicio (Stripe, AWS), una contraseña de base de datos o una clave que cifra datos guardados: un valor aleatorio en su lugar tumba la aplicación o deja los datos ilegibles. Para esas, usa notify. Una aplicación que ya está en marcha solo lee el valor nuevo en el próximo arranque o deploy."
       },
       "policies": {

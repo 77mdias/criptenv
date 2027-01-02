@@ -25,7 +25,7 @@ it("says what auto-rotation does, and opens with what was saved", async () => {
   renderWithIntl(
     <ExpirationModal
       secretKey="JWT_SECRET"
-      expiration={{ rotation_policy: "auto", notify_days_before: 7, rotation_days: 90 }}
+      expiration={{ rotation_policy: "auto", notify_days_before: 7, rotation_days: 90, expires_at: "2027-01-10T00:00:00Z" }}
       onClose={jest.fn()} onSave={onSave} onDelete={jest.fn()}
     />
   )
@@ -42,4 +42,16 @@ it("says what auto-rotation does, and opens with what was saved", async () => {
   await userEvent.selectOptions(policy, "notify")
   expect(screen.queryByRole("status")).not.toBeInTheDocument()
   expect(screen.getAllByRole("spinbutton")).toHaveLength(2)
+})
+
+it.each([[83, "83"], [-3, "30"]])("opens with what is left of the deadline (%s days)", (left, shown) => {
+  const expires_at = new Date(Date.now() + left * 24 * 60 * 60 * 1000).toISOString()
+  renderWithIntl(
+    <ExpirationModal
+      secretKey="API_KEY"
+      expiration={{ rotation_policy: "notify", notify_days_before: 14, rotation_days: null, expires_at }}
+      onClose={jest.fn()} onSave={jest.fn()} onDelete={jest.fn()}
+    />
+  )
+  expect(screen.getAllByRole("spinbutton").map((input) => (input as HTMLInputElement).value)).toEqual([shown, "14"])
 })

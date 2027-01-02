@@ -799,10 +799,10 @@
         "codeTitle": "Automatic rotation with GitHub Actions",
         "policyStep": "Choose <strong>Auto-rotate on expiration</strong> in the secret's expiration, in the dashboard or with the CLI:",
         "policyCode": "Set the auto policy",
-        "tokenStep": "Create a CI token limited to the environment. The <code>write:integrations</code> scope is only needed to send the new value to your hosting with auto-sync:",
+        "tokenStep": "Create a CI token limited to the environment. The <code>write:integrations</code> scope is only needed to send the new value to your hosting with auto-sync. The token expires: create another one before that, or the job stops working.",
         "tokenCode": "Create the token",
         "scheduleStep": "Store <code>CRIPTENV_TOKEN</code> and <code>CRIPTENV_VAULT_PASSWORD</code> in the repository secrets and run <code>criptenv ci rotate</code> once a day (CLI 0.5.0 or newer). The last two commands work in a cron of your own too:",
-        "how": "The command only replaces what expired and has the auto policy, and the deadline starts over with the same days. A hexadecimal value stays hexadecimal, with the same length. The 10 previous versions stay in the history. If it does not happen within 2 days, the owner and admins get the expired secret alert.",
+        "how": "The command only replaces what expired and has the auto policy, and the deadline starts over with the same days. A hexadecimal value of 32 characters or more stays hexadecimal, with the same length. If the hosting does not get the value, the next day's run sends it again. The 10 previous versions stay in the history. If it does not happen within 2 days, the owner and admins get the expired secret alert.",
         "warning": "Do not use auto for a key issued by another service (Stripe, AWS), a database password or a key that encrypts stored data: a random value in its place takes the application down or makes the data unreadable. Use notify for those. An application already running only reads the new value on its next start or deploy."
       },
       "policies": {

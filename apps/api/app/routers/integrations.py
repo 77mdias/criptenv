@@ -63,6 +63,7 @@ class IntegrationResponse(BaseModel):
     name: str
     status: str
     last_sync_at: Optional[datetime] = None
+    target_synced_at: dict[str, datetime] = {}
     last_error: Optional[str] = None
     created_at: datetime
     # Auto-sync binding: {CriptEnv environment id: provider target}. Stored on any plan; it only
@@ -140,6 +141,8 @@ def _integration_response(integration, hidden: set[UUID]) -> "IntegrationRespons
     response.auto_sync_targets = {
         env_id: target for env_id, target in response.auto_sync_targets.items() if UUID(env_id) not in hidden
     }
+    reached = set(response.auto_sync_targets.values())
+    response.target_synced_at = {target: when for target, when in response.target_synced_at.items() if target in reached}
     return response
 
 
@@ -153,6 +156,7 @@ def _force_load_integration(i):
     _ = i.status
     _ = i.last_sync_at
     _ = i.last_error
+    _ = i.target_synced_at
     _ = i.created_at
     _ = i.auto_sync_targets
     _ = i.redeploy

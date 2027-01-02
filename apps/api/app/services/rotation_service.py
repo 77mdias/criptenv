@@ -21,7 +21,7 @@ from app.models.vault import VaultBlob
 from app.models.project import Project
 from app.models.environment import Environment
 from app.models.user import User
-from app.strategies.exceptions import VaultConflict
+from app.strategies.exceptions import RotationNotDue, VaultConflict
 from app.services import secret_versions
 from app.services.alert_settings_service import AlertSettingsService
 from app.services.vault_service import compute_blob_checksum
@@ -101,18 +101,18 @@ class RotationService:
         self,
         project_id: UUID,
         environment_id: UUID,
-        secret_key: str
+        secret_key: str,
+        lock: bool = False,
     ) -> Optional[SecretExpiration]:
-        """Get expiration record for a specific secret."""
-        result = await self.db.execute(
-            select(SecretExpiration).where(
-                and_(
-                    SecretExpiration.project_id == project_id,
-                    SecretExpiration.environment_id == environment_id,
-                    SecretExpiration.secret_key == secret_key
-                )
+        """Get expiration record for a specific secret. `lock`: nobody changes it until this transaction ends."""
+        query = select(SecretExpiration).where(
+            and_(
+                SecretExpiration.project_id == project_id,
+                SecretExpiration.environment_id == environment_id,
+                SecretExpiration.secret_key == secret_key
             )
         )
+        result = await self.db.execute(query.with_for_update() if lock else query)
         return result.scalar_one_or_none()
     
     async def secret_exists(self, environment_id: UUID, secret_key: str) -> bool:
@@ -244,7 +244,8 @@ class RotationService:
         environment_id: UUID,
         secret_key: str,
         payload: RotationRequest,
-        user_id: Optional[UUID] = None
+        user_id: Optional[UUID] = None,
+        only_if_due: bool = False,
     ) -> Tuple[SecretRotation, int]:
         """Rotate a secret with new encrypted value.
         
@@ -254,6 +255,7 @@ class RotationService:
             secret_key: Secret key identifier
             payload: Rotation request with new encrypted value
             user_id: User performing the rotation (for audit)
+            only_if_due: Refuse unless the policy is auto and the deadline passed
             
         Returns:
             Tuple of (rotation record, new version number)
@@ -306,6 +308,11 @@ class RotationService:
                 expected_version=payload.expected_version if payload.expected_version is not None else observed_version,
             )
 
+        expiration = await self.get_expiration(project_id, environment_id, secret_key, lock=True)
+        is_auto = expiration is not None and expiration.rotation_policy == "auto"
+        if only_if_due and not (is_auto and expiration.needs_rotation):
+            raise RotationNotDue()
+
         previous_version = vault_blob.version
         await secret_versions.keep(self.db, [vault_blob], user_id)
 
@@ -335,9 +342,7 @@ class RotationService:
         )
         self.db.add(rotation)
         
-        # Update expiration record if exists
-        expiration = await self.get_expiration(project_id, environment_id, secret_key)
-        if expiration and expiration.rotation_policy == "auto" and expiration.rotation_days:
+        if is_auto and expiration.rotation_days:
             restarted = datetime.now(timezone.utc) + timedelta(days=expiration.rotation_days)
             await self.update_expiration(project_id, environment_id, secret_key, ExpirationUpdate(expires_at=restarted))
         elif expiration:

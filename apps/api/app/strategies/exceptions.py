@@ -30,6 +30,13 @@ class VaultConflict(DomainError):
 
 
 
+class RotationNotDue(DomainError):
+    """409: a CI session only replaces a secret whose auto-rotation is due, whatever it listed a moment ago."""
+
+    def __init__(self):
+        super().__init__("This secret is not due for auto-rotation", 409)
+
+
 class PlanLimitReached(DomainError):
     """402: a create would pass a limit of the plan (app/plans.py). main.py turns it into the response."""
 
