@@ -61,15 +61,12 @@
       "scopes": "Scopes",
       "envRestriction": "Environment restriction (optional)",
       "allEnvironments": "All environments",
-      "expiresIn": "Expires in (days, optional)",
       "create": "Create",
       "cancel": "Cancel",
       "restrictedOption": "{name} (restricted)",
       "allHint": "The key reaches every environment, but it does not reach the restricted ones. For a container, prefer a single environment: if the key leaks, only that one is exposed.",
       "auditNeedsAll": "The audit history covers the whole project: only a key for every environment can read it.",
-      "expiresPlaceholder": "Empty = no expiration",
-      "storeNotice": "The key is shown only once, right after it is created. Have a place ready to store it, such as a password manager.",
-      "noExpiryWarning": "Without a deadline, the key works until someone revokes it. Prefer setting one, such as 90 days."
+      "storeNotice": "The key is shown only once, right after it is created. Have a place ready to store it, such as a password manager."
     },
     "scopes": {
       "readSecrets": {
@@ -118,8 +115,6 @@
       "scopes": "Scopes *",
       "envRestriction": "Environment restriction",
       "envHint": "Reaches every environment, but does not reach the restricted ones: for those, create a token for that environment only.",
-      "expiration": "Expiration (days)",
-      "expirationPlaceholder": "Empty = no expiration",
       "nameRequired": "Name is required",
       "scopeRequired": "Select at least one scope",
       "createError": "Failed to create token",
@@ -129,8 +124,7 @@
       "restrictedOption": "{name} (restricted)",
       "envOneHint": "The token only reaches this environment.",
       "scopesHint": "Tick only what the automation uses: if the token leaks, that is what is exposed.",
-      "storeNotice": "The token is shown only once, right after it is created. Have a place ready to store it: your CI secrets or a password manager.",
-      "noExpiryWarning": "Without a deadline, the token works until someone revokes it. Prefer setting one, such as 90 days."
+      "storeNotice": "The token is shown only once, right after it is created. Have a place ready to store it: your CI secrets or a password manager."
     },
     "scopes": {
       "readSecrets": {
@@ -256,5 +250,11 @@
     "delete": "Delete",
     "deleteTitle": "Delete {name}?",
     "deleteBody": "Deletes this environment and only its own values; the parent does not change. CI tokens and API keys created for it are revoked and the name is free again."
+  },
+  "expiry": {
+    "label": "Expires in (days)",
+    "never": "Never expires",
+    "neverWarning": "Without a deadline, it works until someone revokes it. If it leaks, it keeps working.",
+    "invalid": "Use 1 to {max} days, or tick Never expires."
   }
 }

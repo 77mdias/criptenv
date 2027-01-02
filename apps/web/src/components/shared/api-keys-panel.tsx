@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmActionDialog } from "@/components/shared/confirm-action-dialog";
+import { DEFAULT_EXPIRY_DAYS, ExpiryField, expiryDays, type Expiry } from "@/components/shared/expiry-field";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -42,7 +43,7 @@ export function ApiKeysPanel({ projectId }: ApiKeysPanelProps) {
   const [newKeyScopes, setNewKeyScopes] = useState<string[]>(["read:secrets"]);
   const [newKeyEnv, setNewKeyEnv] = useState("");
   const [environments, setEnvironments] = useState<{ name: string; restricted: boolean }[]>([]);
-  const [newKeyExpiresDays, setNewKeyExpiresDays] = useState("");
+  const [newKeyExpiry, setNewKeyExpiry] = useState<Expiry>(DEFAULT_EXPIRY_DAYS);
   const [createdKey, setCreatedKey] = useState<APIKeyCreateResponse | null>(null);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -95,7 +96,8 @@ export function ApiKeysPanel({ projectId }: ApiKeysPanelProps) {
   };
 
   const handleCreate = async () => {
-    if (!newKeyName.trim()) return;
+    const days = expiryDays(newKeyExpiry);
+    if (!newKeyName.trim() || days === null) return;
     try {
       setCreating(true);
       setError(null);
@@ -103,14 +105,14 @@ export function ApiKeysPanel({ projectId }: ApiKeysPanelProps) {
         name: newKeyName,
         scopes: newKeyScopes,
         environment_scope: newKeyEnv || undefined,
-        expires_in_days: newKeyExpiresDays ? parseInt(newKeyExpiresDays) : undefined,
+        expires_in_days: days,
       });
       setCreatedKey(resp);
       setShowCreate(false);
       setNewKeyName("");
       setNewKeyScopes(["read:secrets"]);
       setNewKeyEnv("");
-      setNewKeyExpiresDays("");
+      setNewKeyExpiry(DEFAULT_EXPIRY_DAYS);
       void fetchKeys();
     } catch (err) {
       setError(err instanceof Error ? err.message : t("createError"));
@@ -236,19 +238,7 @@ export function ApiKeysPanel({ projectId }: ApiKeysPanelProps) {
             </select>
             {newKeyEnv === "" && <p className="mt-1 text-xs text-[var(--text-muted)]">{t("form.allHint")}</p>}
           </div>
-          <div>
-            <label className="block text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider font-mono mb-1">{t("form.expiresIn")}</label>
-            <input
-              type="number"
-              value={newKeyExpiresDays}
-              onChange={(e) => setNewKeyExpiresDays(e.target.value)}
-              placeholder={t("form.expiresPlaceholder")}
-              min={1}
-              max={365}
-              className="w-full px-3 py-2 rounded-md border border-[var(--border)] bg-[var(--background)] text-sm font-mono"
-            />
-          </div>
-          {!newKeyExpiresDays && <p className="text-xs text-[var(--text-secondary)]">{t("form.noExpiryWarning")}</p>}
+          <ExpiryField value={newKeyExpiry} onChange={setNewKeyExpiry} />
           <p className="text-xs text-[var(--text-secondary)]">{t("form.storeNotice")}</p>
           <div className="flex gap-2">
             <Button size="sm" onClick={handleCreate} loading={creating}>{t("form.create")}</Button>

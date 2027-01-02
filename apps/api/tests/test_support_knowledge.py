@@ -24,3 +24,8 @@ def test_knowledge_has_the_scope_options_of_the_create_commands():
 
 def test_knowledge_says_the_expiry_options_count_days():
     assert "--expires-in` conta em dias" in KNOWLEDGE
+
+
+def test_knowledge_says_what_happens_without_an_expiry_option():
+    # A pipeline that stops after 90 days must not be a surprise.
+    assert KNOWLEDGE.count("vence em 90 dias, e `--no-expiry`") == 2

@@ -64,5 +64,8 @@ describe("CITokensPanel environment", () => {
 
     await waitFor(() => expect(mockedTokens.create).toHaveBeenCalledTimes(1))
     expect(mockedTokens.create.mock.calls[0][1].environment_scope).toBeUndefined()
+    // No term typed: 90 days, not forever.
+    const expiresAt = new Date(mockedTokens.create.mock.calls[0][1].expires_at ?? 0).getTime()
+    expect(Math.round((expiresAt - Date.now()) / 86_400_000)).toBe(90)
   })
 })

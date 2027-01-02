@@ -68,8 +68,8 @@ No painel, abra o projeto, escolha o ambiente, destrave o cofre e adicione. Pela
 
 **Quais são os tipos de acesso?**
 - **Login** (você e a equipe): tudo o que o seu papel permite. Na CLI, `criptenv login`. A sessão dura até 30 dias e cai depois de 20 dias sem uso.
-- **Token de CI** (pipelines): lê e grava segredos e sincroniza com a hospedagem, numa sessão curta por execução. Crie nas configurações do projeto ou com `criptenv ci tokens create --name deploy --expires-in 90` (`--environment staging` limita a um ambiente; `--expires-in` conta em dias, sem ele o token não vence; `--scopes` escolhe os escopos, separados por vírgula). No pipeline, `criptenv ci login --token $CRIPTENV_TOKEN`.
-- **Chave de API** (contêineres e scripts): **só leitura** (`read:secrets` e, se quiser, `read:audit`). Crie no painel ou com `criptenv api-keys create --name worker --env production --expires-days 90` (`--env` limita a um ambiente; `--expires-days` de 1 a 365). Usada para gravar, recebe 403.
+- **Token de CI** (pipelines): lê e grava segredos e sincroniza com a hospedagem, numa sessão curta por execução. Crie nas configurações do projeto ou com `criptenv ci tokens create --name deploy --expires-in 90` (`--environment staging` limita a um ambiente; `--expires-in` conta em dias; sem ele o token vence em 90 dias, e `--no-expiry` cria um sem prazo; na CLI até a 0.3.0, sem `--expires-in` ele não vence; `--scopes` escolhe os escopos, separados por vírgula). No pipeline, `criptenv ci login --token $CRIPTENV_TOKEN`.
+- **Chave de API** (contêineres e scripts): **só leitura** (`read:secrets` e, se quiser, `read:audit`). Crie no painel ou com `criptenv api-keys create --name worker --env production --expires-days 90` (`--env` limita a um ambiente; `--expires-days` de 1 a 365; sem ele a chave vence em 90 dias, e `--no-expiry` cria uma sem prazo; na CLI até a 0.3.0, sem `--expires-days` ela não vence). Usada para gravar, recebe 403.
 - **Integração com a hospedagem** (Vercel, Render, Cloudflare Workers): envia as variáveis de um ambiente para lá. Não é credencial de leitura.
 Página: /docs/api/authentication
 

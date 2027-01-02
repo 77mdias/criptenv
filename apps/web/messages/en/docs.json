@@ -1439,8 +1439,9 @@
             "0": "Token name",
             "1": "Comma-separated scopes (default: read:secrets)",
             "2": "Restrict the token to one environment",
-            "3": "Days until expiration (default: never)",
-            "4": "Project"
+            "3": "Days until expiration (default: 90)",
+            "4": "Creates the token with no expiration",
+            "5": "Project"
           }
         },
         "ciTokensRevoke": {
@@ -1545,8 +1546,9 @@
             "0": "Key name",
             "1": "read:secrets (default) and/or read:audit",
             "2": "Limits the key to one environment; without it, the key covers every environment that is not restricted",
-            "3": "Expiration in days (1 to 365)",
-            "4": "Project it belongs to"
+            "3": "Expiration in days, 1 to 365 (default: 90)",
+            "4": "Creates the key with no expiration",
+            "5": "Project it belongs to"
           }
         },
         "cacheStatus": {
