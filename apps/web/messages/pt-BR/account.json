@@ -118,7 +118,7 @@
     "deleteAccount": "Excluir conta",
     "deleteAccountDescription": "Remove permanentemente seus projetos, segredos e sessões",
     "confirmWord": "DELETAR",
-    "sharedProjects": "Estes projetos são seus e têm outros membros. Remova os membros ou exclua o projeto e tente de novo. Nada foi apagado."
+    "sharedProjects": "Estes projetos são seus e têm outros membros. Passe o projeto para alguém da equipe, remova os membros ou exclua o projeto e tente de novo. Nada foi apagado."
   },
   "avatar": {
     "invalidType": "Apenas imagens PNG ou JPG são permitidas.",

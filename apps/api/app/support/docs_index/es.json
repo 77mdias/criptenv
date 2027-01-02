@@ -1467,7 +1467,7 @@
   "id": "api.members.roles",
   "path": "/docs/api/members",
   "title": "Miembros",
-  "text": "Roles Rol Permisos Creador del proyecto. Todo lo que puede hacer un admin; no se puede conceder por invitación. Acceso total: configuración, entornos, miembros, invitaciones, escritura en el vault, rotación, caducidad y re-key del vault. Lee y usa secrets; puede revocar las invitaciones que creó. Sin configuración, gestión de miembros ni escritura en el vault. Lectura del proyecto sin acciones administrativas."
+  "text": "Roles Rol Permisos Dueño del proyecto: quien lo creó o lo recibió de otro dueño. Todo lo que puede hacer un admin; no se puede conceder por invitación. Acceso total: configuración, entornos, miembros, invitaciones, escritura en el vault, rotación, caducidad y re-key del vault. Lee y usa secrets; puede revocar las invitaciones que creó. Sin configuración, gestión de miembros ni escritura en el vault. Lectura del proyecto sin acciones administrativas."
  },
  {
   "id": "api.members.rekeyCallout",
@@ -1564,6 +1564,12 @@
   "path": "/docs/api/projects",
   "title": "Proyectos",
   "text": "Eliminar proyecto Elimina permanentemente el proyecto. Requiere el rol owner. Esto elimina el proyecto con todos sus entornos, secrets cifrados, miembros e invitaciones. No se puede deshacer. Para ocultar un proyecto sin perder datos, archívalo. Respuesta vacía: el proyecto se eliminó. Ejemplo — eliminar proyecto"
+ },
+ {
+  "id": "api.projects.transfer",
+  "path": "/docs/api/projects",
+  "title": "Proyectos",
+  "text": "Transferir Proyecto Pasa el proyecto a uno de los miembros, que se vuelve owner; quien lo transfiere sigue como admin. Requiere el rol owner. Con 2FA activo, envía el código en la cabecera X-2FA-Code. ID de la membresía, como en /members (no el ID del usuario) El proyecto pasa a seguir el plan del nuevo dueño y ocupa uno de sus proyectos. Si ese plan está lleno, la respuesta es 402. Lo que supere los demás límites sigue ahí. Ejemplo — Transferir proyecto"
  },
  {
   "id": "api.projects.rekey",

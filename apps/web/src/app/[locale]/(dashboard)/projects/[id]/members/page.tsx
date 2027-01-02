@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
-import { Check, Clock, Plus, Trash2, UserMinus, Users, X } from "lucide-react";
+import { Check, Clock, Crown, Plus, Trash2, UserMinus, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -14,7 +14,7 @@ import { PermissionDialog } from "@/components/shared/permission-dialog";
 import { RolePicker } from "@/components/shared/role-picker";
 import { isPlanFull, PlanUsage } from "@/components/shared/plan-usage";
 import { membersApi, peekCached, projectsApi } from "@/lib/api";
-import { isPlanLimitError } from "@/lib/api/client";
+import { isPlanLimitError, twoFactorRefusal } from "@/lib/api/client";
 import type { Plan } from "@/lib/api/me";
 import {
   canInviteProjectMembers,
@@ -176,6 +176,7 @@ export default function MembersPage() {
   const [inviting, setInviting] = useState(false);
   const [permissionOpen, setPermissionOpen] = useState(false);
   const [removing, setRemoving] = useState<Member | null>(null);
+  const [transferring, setTransferring] = useState<Member | null>(null);
   // The plan of the project's owner. null = unknown: no usage shown, nothing disabled; the API still enforces.
   const [plan, setPlan] = useState<Plan | null>(null);
   const [limitHit, setLimitHit] = useState(false);
@@ -322,6 +323,29 @@ export default function MembersPage() {
       setNotice(t("notices.memberRemoved"));
     } catch (err) {
       setError(err instanceof Error ? err.message : t("errors.remove"));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const transferTo = async (member: Member, twoFactorCode?: string) => {
+    setBusyId(member.id);
+    setError(null);
+    setNotice(null);
+    const name = member.name || member.email || member.user_id;
+    try {
+      await projectsApi.transfer(projectId, member.id, twoFactorCode);
+      setTransferring(null);
+      setNotice(t("transfer.done", { name }));
+      await refreshData();
+    } catch (err) {
+      if (twoFactorRefusal(err)) throw err; // the dialog says what is wrong with the code
+      setTransferring(null);
+      setError(
+        isPlanLimitError(err)
+          ? t("transfer.planFull", { name })
+          : err instanceof Error ? err.message : t("transfer.error"),
+      );
     } finally {
       setBusyId(null);
     }
@@ -516,7 +540,7 @@ export default function MembersPage() {
                   </div>
 
                   {/* Right: role + actions */}
-                  <div className="flex items-center gap-2 sm:gap-3">
+                  <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                     {member.role === "owner" ? (
                       <Badge variant="outline">{t("roles.owner")}</Badge>
                     ) : canManageMembers ? (
@@ -532,6 +556,19 @@ export default function MembersPage() {
                           `roles.${member.role as (typeof roleKeys)[number]}`,
                         )}
                       </Badge>
+                    )}
+                    {currentRole === "owner" && member.role !== "owner" && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-9 w-9"
+                        disabled={busyId === member.id}
+                        onClick={() => setTransferring(member)}
+                        aria-label={t("transfer.action", { name: displayName })}
+                        title={t("transfer.action", { name: displayName })}
+                      >
+                        <Crown className="h-4 w-4" />
+                      </Button>
                     )}
                     {canManageMembers && (
                       <Button
@@ -616,6 +653,19 @@ export default function MembersPage() {
         </Card>
       )}
       <PermissionDialog open={permissionOpen} onOpenChange={setPermissionOpen} />
+      <ConfirmActionDialog
+        open={transferring !== null}
+        title={t("transfer.title", { name: transferring?.name || transferring?.email || "" })}
+        description={t("transfer.description", { name: transferring?.name || transferring?.email || "" })}
+        confirmLabel={t("transfer.confirm")}
+        destructive
+        secondFactor
+        loading={transferring !== null && busyId === transferring.id}
+        onOpenChange={(open) => !open && setTransferring(null)}
+        onConfirm={async (code) => {
+          if (transferring) await transferTo(transferring, code);
+        }}
+      />
       <ConfirmActionDialog
         open={removing !== null}
         title={removing ? t("confirmRemove", { name: removing.name || removing.email || removing.user_id }) : ""}

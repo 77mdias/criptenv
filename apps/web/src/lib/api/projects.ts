@@ -49,6 +49,11 @@ export const projectsApi = {
     return request('POST', `/api/v1/projects/${id}/vault/rekey`, body);
   },
 
+  /** Hands the project to a member (`memberId` is the membership's id); the caller becomes an admin of it. */
+  transfer(id: string, memberId: string, twoFactorCode?: string): Promise<Project> {
+    return request('POST', `/api/v1/projects/${id}/transfer`, { member_id: memberId }, undefined, twoFactorHeaders(twoFactorCode));
+  },
+
   delete(id: string, twoFactorCode?: string): Promise<void> {
     return request('DELETE', `/api/v1/projects/${id}`, undefined, undefined, twoFactorHeaders(twoFactorCode));
   },

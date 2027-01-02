@@ -194,7 +194,10 @@ A assinatura é cancelada no Mercado Pago, sem novas cobranças, mas a exclusão
 Até 30 dias, e cai antes se ficar 20 dias sem uso. Vale para o painel e para a CLI.
 
 **Como excluo minha conta?**
-Em Conta → Excluir conta. Seus projetos são apagados junto. Se algum tiver outros membros, a exclusão é recusada e a tela diz qual: remova os membros (Equipe, no projeto) ou exclua o projeto e tente de novo. Ainda não dá para transferir um projeto para outra pessoa. Exporte antes os segredos que quiser guardar: depois, nada pode ser recuperado.
+Em Conta → Excluir conta. Seus projetos são apagados junto. Se algum tiver outros membros, a exclusão é recusada e a tela diz qual: passe o projeto para alguém da equipe, remova os membros ou exclua o projeto, e tente de novo. Exporte antes os segredos que quiser guardar: depois, nada pode ser recuperado.
+
+**Como passo um projeto para outra pessoa?**
+Em Equipe, no projeto, clique na coroa ao lado da pessoa. Só o dono pode, e a pessoa precisa já ser membro. Ela vira dona e você continua como administrador. O projeto passa a seguir o plano dela e ocupa um dos projetos dela; se o plano estiver cheio, a transferência é recusada. A senha do cofre não muda: combine-a fora do CriptEnv. Com 2FA ativo, a tela pede o código.
 
 **Como exporto meus segredos?**
 No painel, com o cofre destravado, use Exportar; pela CLI, `criptenv export`. O arquivo exportado fica em texto, na sua máquina, sob sua responsabilidade.

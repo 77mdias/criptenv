@@ -163,6 +163,25 @@ export default function ApiProjectsPage() {
         <p className="text-sm text-muted-foreground">{t('delete.response')}</p>
       </ResponseBlock>
 
+      {/* POST transfer */}
+      <h2 className="text-2xl font-semibold mt-10 mb-4 flex items-center gap-3">
+        <EndpointBadge method="POST" /> {t('transfer.title')}
+      </h2>
+      <p className="text-muted-foreground mb-4">{t.rich('transfer.body', { code })}</p>
+      <ParamTable
+        params={[
+          projectIdParam,
+          { name: 'member_id', type: 'string', required: true, description: t('transfer.params.memberId') },
+        ]}
+      />
+      <Callout variant="warning">{t('transfer.callout')}</Callout>
+      <CodeBlock language="bash" title={t('transfer.example')}>
+        {`curl -X POST "${BASE}/{project_id}/transfer" \\
+  -H "Authorization: Bearer <YOUR_TOKEN>" \\
+  -H "Content-Type: application/json" \\
+  -d '{ "member_id": "<membership_id>" }'`}
+      </CodeBlock>
+
       {/* POST rekey */}
       <h2 className="text-2xl font-semibold mt-10 mb-4 flex items-center gap-3">
         <EndpointBadge method="POST" /> {t('rekey.title')}

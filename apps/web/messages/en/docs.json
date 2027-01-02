@@ -1890,7 +1890,7 @@
         "title": "Roles",
         "role": "Role",
         "permissions": "Permissions",
-        "owner": "Project creator. Everything an admin can do; cannot be granted through an invitation.",
+        "owner": "Project owner: who created it, or got it from another owner. Everything an admin can do; cannot be granted through an invitation.",
         "admin": "Full access: settings, environments, members, invitations, vault writes, rotation, expiration and vault re-key.",
         "developer": "Reads and uses secrets; can revoke invitations they created. No settings, member management or vault writes.",
         "viewer": "Reads the project without administrative actions."
@@ -1979,6 +1979,15 @@
         "callout": "This deletes the project with all its environments, encrypted secrets, members and invitations. It cannot be undone. To hide a project without losing data, archive it instead.",
         "response": "Empty response — the project was deleted.",
         "example": "Example — delete project"
+      },
+      "transfer": {
+        "title": "Transfer Project",
+        "body": "Hands the project to one of its members, who becomes the <code>owner</code>; whoever transfers it stays as <code>admin</code>. Requires the <code>owner</code> role. With 2FA on, send the code in the <code>X-2FA-Code</code> header.",
+        "params": {
+          "memberId": "ID of the membership, as in /members (not the user ID)"
+        },
+        "callout": "The project then follows the new owner's plan and takes one of their projects. If that plan is full, the answer is 402. What exceeds the other limits stays.",
+        "example": "Example — Transfer project"
       },
       "rekey": {
         "title": "Re-key the vault",

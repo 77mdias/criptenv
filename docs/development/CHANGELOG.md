@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### API e web: passar um projeto para outra pessoa — 2027-01-02
+
+- **Em Equipe, no projeto, o dono passa o projeto** para quem já é membro. Essa pessoa vira dona, e quem passou continua como administrador. Com 2FA ativo, pede o código.
+- **O projeto segue o plano do novo dono** e ocupa um dos projetos dele. Se o plano estiver cheio, a transferência é recusada (402). O que passar dos outros limites continua lá, como já acontece ao descer de plano.
+- **Os dois recebem um e-mail**, e a ação fica na auditoria (`project.transferred`).
+- **Excluir a conta** ganha essa saída para quem é dono de projeto com outros membros.
+- API: `POST /api/v1/projects/{id}/transfer`.
+- **Corrigido no celular:** em Equipe, os botões no fim da linha de cada membro ficavam fora do cartão.
+
 ### API, web e CLI: excluir conta e projeto pede o código do 2FA — 2027-01-02
 
 - **Quem tem 2FA ativo** confirma com o código do autenticador, ou um código de backup, para excluir a conta ou um projeto. Já era assim ao excluir um segredo no painel. Quem não tem 2FA não vê diferença.

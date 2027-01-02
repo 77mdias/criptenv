@@ -51,6 +51,15 @@
     "memberRemoved": "Miembro eliminado",
     "inviteRevoked": "Invitación revocada"
   },
+  "transfer": {
+    "action": "Pasar el proyecto a {name}",
+    "title": "¿Pasar el proyecto a {name}?",
+    "description": "{name} se queda con el proyecto y tú sigues como administrador. Los límites y funciones del proyecto siguen el plan de esa persona. La contraseña del vault no cambia. Solo {name} podrá devolver el proyecto.",
+    "confirm": "Pasar el proyecto",
+    "done": "Listo: el proyecto ahora es de {name}. Sigues como administrador.",
+    "planFull": "{name} ya usa todos los proyectos de su plan. Antes hay que liberar un proyecto o cambiar de plan.",
+    "error": "No se pudo pasar el proyecto. Nada cambió."
+  },
   "confirmRemove": "¿Eliminar a {name} del proyecto?",
   "dialog": {
     "title": "Se requiere permiso",

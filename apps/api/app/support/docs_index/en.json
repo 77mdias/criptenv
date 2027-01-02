@@ -1467,7 +1467,7 @@
   "id": "api.members.roles",
   "path": "/docs/api/members",
   "title": "Members",
-  "text": "Roles Role Permissions Project creator. Everything an admin can do; cannot be granted through an invitation. Full access: settings, environments, members, invitations, vault writes, rotation, expiration and vault re-key. Reads and uses secrets; can revoke invitations they created. No settings, member management or vault writes. Reads the project without administrative actions."
+  "text": "Roles Role Permissions Project owner: who created it, or got it from another owner. Everything an admin can do; cannot be granted through an invitation. Full access: settings, environments, members, invitations, vault writes, rotation, expiration and vault re-key. Reads and uses secrets; can revoke invitations they created. No settings, member management or vault writes. Reads the project without administrative actions."
  },
  {
   "id": "api.members.rekeyCallout",
@@ -1564,6 +1564,12 @@
   "path": "/docs/api/projects",
   "title": "Projects",
   "text": "Delete project Permanently deletes the project. Requires the owner role. This deletes the project with all its environments, encrypted secrets, members and invitations. It cannot be undone. To hide a project without losing data, archive it instead. Empty response — the project was deleted. Example — delete project"
+ },
+ {
+  "id": "api.projects.transfer",
+  "path": "/docs/api/projects",
+  "title": "Projects",
+  "text": "Transfer Project Hands the project to one of its members, who becomes the owner; whoever transfers it stays as admin. Requires the owner role. With 2FA on, send the code in the X-2FA-Code header. ID of the membership, as in /members (not the user ID) The project then follows the new owner's plan and takes one of their projects. If that plan is full, the answer is 402. What exceeds the other limits stays. Example — Transfer project"
  },
  {
   "id": "api.projects.rekey",

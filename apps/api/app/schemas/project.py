@@ -32,6 +32,11 @@ class ProjectUpdate(BaseModel):
     archived: Optional[bool] = None
 
 
+class ProjectTransfer(BaseModel):
+    """`member_id` is the id of the membership, as listed in /members, not the user's."""
+    member_id: UUID
+
+
 class ProjectResponse(BaseModel):
     id: UUID
     owner_id: UUID

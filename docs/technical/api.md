@@ -107,7 +107,8 @@ CI tokens are validated differently from session tokens and have their own permi
 | POST | `/api/v1/projects` | Create project | Session |
 | GET | `/api/v1/projects/{id}` | Get project | Session |
 | PUT | `/api/v1/projects/{id}` | Update project | Session |
-| DELETE | `/api/v1/projects/{id}` | Delete project | Session |
+| DELETE | `/api/v1/projects/{id}` | Delete project (`X-2FA-Code` with 2FA on) | Session |
+| POST | `/api/v1/projects/{id}/transfer` | Hand the project to a member: `{"member_id"}` (`X-2FA-Code` with 2FA on) | Session |
 
 **List Projects Response:**
 ```json
