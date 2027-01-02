@@ -307,8 +307,9 @@ class ProjectService:
             return None
         if member.accepted_at is None:
             raise MemberNotAccepted()
-        # Locked: two projects handed to the same person at once count one after the other.
-        new_owner = await self.db.scalar(select(User).where(User.id == member.user_id).with_for_update())
+        # Locked: two projects handed to the same person at once count one after the other. `key_share` lets
+        # their own requests go on: each writes an audit entry that points at them, and would deadlock with this.
+        new_owner = await self.db.scalar(select(User).where(User.id == member.user_id).with_for_update(key_share=True))
         if new_owner is None:
             return None  # they have just deleted their account
         await PlanLimits(self.db).check_projects(new_owner)

@@ -21,6 +21,7 @@ from app.models.project import Project
 from app.models.user import Session, User
 from app.services.email_service import EmailService
 from app.services.project_service import ProjectService
+from app.strategies.exceptions import PlanLimitReached
 from main import app
 from tests.billing_fakes import make_user
 
@@ -251,3 +252,44 @@ async def test_what_comes_during_a_transfer_waits_and_sees_the_new_owner(client,
     assert (await late[0]).status_code == (400 if meanwhile in ("role", "removal") else 404)
     assert await world.roles() == (
         world.bia.id, {world.ana.id: "admin", world.bia.id: "owner", world.caio.id: "admin"})
+
+
+@on_postgres
+async def test_two_projects_handed_to_the_same_person_at_once_respect_the_limit(client, world, factory, monkeypatch):
+    other = Project(id=uuid4(), owner_id=world.caio.id, name="other", slug="other", settings={})
+    async with factory() as db:
+        db.add_all([Project(id=uuid4(), owner_id=world.bia.id, name=f"p{n}", slug=f"p{n}", settings={}) for n in range(2)])
+        db.add(other)
+        await db.flush()
+        bia = ProjectMember(id=uuid4(), project_id=other.id, user_id=world.bia.id, role="viewer", accepted_at=NOW)
+        db.add_all([bia, ProjectMember(id=uuid4(), project_id=other.id, user_id=world.caio.id, role="owner", accepted_at=NOW)])
+        await db.commit()
+
+    async def hand_over(project_id, owner_id, member_id):
+        async with factory() as db:
+            try:
+                done = await ProjectService(db).transfer(project_id, owner_id, member_id)
+                await asyncio.sleep(0.3)  # the other one is waiting, or has already counted
+                await db.commit()
+                return bool(done)
+            except PlanLimitReached:
+                return False
+
+    results = await asyncio.gather(
+        hand_over(world.project.id, world.ana.id, world.members[world.bia.id].id),
+        hand_over(other.id, world.caio.id, bia.id))
+    assert sorted(results) == [False, True]
+
+
+@on_postgres
+async def test_the_new_owner_can_keep_working_during_the_transfer(client, world, factory):
+    """Every request writes an audit entry pointing at the user and the project, in one order or the other."""
+    async with factory() as reading, factory() as handing:
+        reading.add(AuditLog(id=uuid4(), user_id=world.bia.id, action="vault.pulled", resource_type="vault"))
+        await reading.flush()
+        transfer = asyncio.create_task(
+            ProjectService(handing).transfer(world.project.id, world.ana.id, world.members[world.bia.id].id))
+        await asyncio.wait_for(transfer, timeout=3)
+        await handing.commit()
+        await reading.commit()
+    assert (await world.roles())[0] == world.bia.id
