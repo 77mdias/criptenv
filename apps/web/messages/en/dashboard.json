@@ -293,8 +293,11 @@
       "nameLength": "Name must be 3-50 characters",
       "nameCharset": "Letters, numbers and hyphens only",
       "vaultPasswordLength": "Vault password must be at least 8 characters",
-      "vaultPasswordMismatch": "Vault passwords do not match"
-    }
+      "vaultPasswordMismatch": "Vault passwords do not match",
+      "acknowledgeLoss": "Confirm that you saved the vault password to create the project."
+    },
+    "requiredNote": "Fields marked with * are required.",
+    "acknowledgeLoss": "I have saved the vault password and know that, without it, this project's secrets cannot be opened."
   },
   "projectNav": {
     "ariaLabel": "Project navigation",

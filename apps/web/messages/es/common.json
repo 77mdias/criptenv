@@ -64,7 +64,7 @@
     "description": "Ocurrió un error inesperado, pero tranquilo: tus secrets están protegidos.",
     "errorId": "ID del error",
     "retry": "Intentar de nuevo",
-    "safe": "Arquitectura zero-knowledge — el vault guarda tus secrets solo en forma cifrada (AES-256-GCM)."
+    "safe": "Arquitectura zero-knowledge — la bóveda guarda tus secrets solo en forma cifrada (AES-256-GCM)."
   },
   "codeBlock": {
     "copy": "Copiar",
@@ -127,5 +127,24 @@
       "off": "El soporte por chat está apagado en este momento. Escribe a support@criptenv.dev.",
       "noAnswer": "No encontré esa respuesta. Mira la documentación en /docs o escribe a support@criptenv.dev."
     }
+  },
+  "passwordInput": {
+    "show": "Mostrar {label}",
+    "hide": "Ocultar {label}"
+  },
+  "passwordStrength": {
+    "label": "Fortaleza de la contraseña: {level}",
+    "levels": {
+      "weak": "débil",
+      "fair": "aceptable",
+      "good": "buena",
+      "strong": "fuerte"
+    }
+  },
+  "vaultPassword": {
+    "help": "La contraseña de la bóveda cifra los secretos de este proyecto en tu dispositivo, antes del envío. El servidor no la conoce. Es distinta de la contraseña de tu cuenta.",
+    "requirements": "Mínimo de 8 caracteres. Una frase con varias palabras es más fuerte y más fácil de recordar.",
+    "lossTitle": "Esta contraseña no se puede recuperar",
+    "lossBody": "Sin ella, nadie puede abrir los secretos del proyecto, ni siquiera el equipo de CriptEnv. Guárdala en un gestor de contraseñas antes de continuar."
   }
 }

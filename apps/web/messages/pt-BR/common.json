@@ -64,7 +64,7 @@
     "description": "Ocorreu um erro inesperado, mas pode ficar tranquilo: seus secrets estão protegidos.",
     "errorId": "ID do erro",
     "retry": "Tentar novamente",
-    "safe": "Arquitetura zero-knowledge — o vault guarda seus secrets só em forma cifrada (AES-256-GCM)."
+    "safe": "Arquitetura zero-knowledge — o cofre guarda seus secrets só em forma cifrada (AES-256-GCM)."
   },
   "codeBlock": {
     "copy": "Copiar",
@@ -127,5 +127,24 @@
       "off": "O suporte por chat está desligado no momento. Escreva para support@criptenv.dev.",
       "noAnswer": "Não encontrei essa resposta. Veja a documentação em /docs ou escreva para support@criptenv.dev."
     }
+  },
+  "passwordInput": {
+    "show": "Mostrar {label}",
+    "hide": "Ocultar {label}"
+  },
+  "passwordStrength": {
+    "label": "Força da senha: {level}",
+    "levels": {
+      "weak": "fraca",
+      "fair": "razoável",
+      "good": "boa",
+      "strong": "forte"
+    }
+  },
+  "vaultPassword": {
+    "help": "A senha do cofre criptografa os segredos deste projeto no seu dispositivo, antes do envio. O servidor não a conhece. Ela é diferente da senha da sua conta.",
+    "requirements": "Mínimo de 8 caracteres. Uma frase com várias palavras é mais forte e mais fácil de lembrar.",
+    "lossTitle": "Esta senha não tem recuperação",
+    "lossBody": "Sem ela, ninguém abre os segredos do projeto, nem a equipe do CriptEnv. Guarde-a num gerenciador de senhas antes de continuar."
   }
 }

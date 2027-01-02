@@ -127,5 +127,24 @@
       "off": "Chat support is off right now. Write to support@criptenv.dev.",
       "noAnswer": "I couldn't find that answer. See the docs at /docs or write to support@criptenv.dev."
     }
+  },
+  "passwordInput": {
+    "show": "Show {label}",
+    "hide": "Hide {label}"
+  },
+  "passwordStrength": {
+    "label": "Password strength: {level}",
+    "levels": {
+      "weak": "weak",
+      "fair": "fair",
+      "good": "good",
+      "strong": "strong"
+    }
+  },
+  "vaultPassword": {
+    "help": "The vault password encrypts this project's secrets on your device, before they are sent. The server does not know it. It is not your account password.",
+    "requirements": "At least 8 characters. A phrase with several words is stronger and easier to remember.",
+    "lossTitle": "This password cannot be recovered",
+    "lossBody": "Without it, nobody can open the project's secrets, not even the CriptEnv team. Save it in a password manager before you continue."
   }
 }

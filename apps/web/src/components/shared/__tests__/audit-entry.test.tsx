@@ -49,6 +49,6 @@ describe("AuditEntry", () => {
       </>
     )
     expect(screen.getByText("Você rotacionou API_KEY")).toBeInTheDocument()
-    expect(screen.getByText("CI atualizou o vault (2 secrets)")).toBeInTheDocument()
+    expect(screen.getByText("CI atualizou o cofre (2 secrets)")).toBeInTheDocument()
   })
 })

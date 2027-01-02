@@ -16,12 +16,17 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
   ({ className, type, label, error, success, helperText, icon: Icon, suffix, id, ...props }, ref) => {
     const generatedId = React.useId()
     const inputId = id || generatedId
+    const messageId = error || success || helperText ? `${inputId}-message` : undefined
     return (
       <div className="space-y-1.5">
         {label && (
           <label
             htmlFor={inputId}
-            className="block text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider font-mono"
+            className={cn(
+              "block text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider font-mono",
+              // Visual only: the input's `required` is what assistive technology reads.
+              props.required && "after:ml-1 after:text-red-500 after:content-['*']"
+            )}
           >
             {label}
           </label>
@@ -33,6 +38,8 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           <input
             type={type}
             id={inputId}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={messageId}
             className={cn(
               "flex h-10 w-full rounded-lg border bg-[var(--surface)] px-3 py-2 text-base md:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors",
               "focus:outline-none focus:ring-2 focus:ring-[var(--accent)] focus:ring-offset-2",
@@ -53,10 +60,10 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             <div className="absolute right-3 top-1/2 -translate-y-1/2">{suffix}</div>
           )}
         </div>
-        {error && <p className="text-xs text-red-600">{error}</p>}
-        {success && <p className="text-xs text-green-700">{success}</p>}
+        {error && <p id={messageId} className="text-xs text-red-600">{error}</p>}
+        {success && !error && <p id={messageId} className="text-xs text-green-700">{success}</p>}
         {helperText && !error && !success && (
-          <p className="text-xs text-[var(--text-muted)]">{helperText}</p>
+          <p id={messageId} className="text-xs text-[var(--text-muted)]">{helperText}</p>
         )}
       </div>
     )

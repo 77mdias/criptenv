@@ -35,7 +35,7 @@ describe("VaultUnlockPanel", () => {
     render(<VaultUnlockPanel vaultConfig={null} onUnlock={jest.fn()} />)
 
     expect(screen.getByRole("button", { name: "Desbloquear" })).toBeDisabled()
-    expect(screen.getByText(/não tem configuração de vault/i)).toBeInTheDocument()
+    expect(screen.getByText(/não tem configuração de cofre/i)).toBeInTheDocument()
   })
 
   it("unlocks with valid vault material", async () => {
@@ -44,7 +44,7 @@ describe("VaultUnlockPanel", () => {
     mockedUnlockProjectVault.mockResolvedValue(material)
 
     render(<VaultUnlockPanel vaultConfig={vaultConfig} onUnlock={onUnlock} />)
-    await userEvent.type(screen.getByLabelText("Senha mestra"), "VaultPassw0rd!")
+    await userEvent.type(screen.getByLabelText("Senha do cofre"), "VaultPassw0rd!")
     await userEvent.click(screen.getByRole("button", { name: "Desbloquear" }))
 
     await waitFor(() => expect(onUnlock).toHaveBeenCalledWith(material))
@@ -55,9 +55,9 @@ describe("VaultUnlockPanel", () => {
     mockedUnlockProjectVault.mockRejectedValue(new Error("bad password"))
 
     render(<VaultUnlockPanel vaultConfig={vaultConfig} onUnlock={jest.fn()} />)
-    await userEvent.type(screen.getByLabelText("Senha mestra"), "wrong-password")
+    await userEvent.type(screen.getByLabelText("Senha do cofre"), "wrong-password")
     await userEvent.click(screen.getByRole("button", { name: "Desbloquear" }))
 
-    expect(await screen.findByText("Não foi possível desbloquear o vault com essa senha.")).toBeInTheDocument()
+    expect(await screen.findByText("Não foi possível desbloquear o cofre com essa senha.")).toBeInTheDocument()
   })
 })

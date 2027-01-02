@@ -27,7 +27,7 @@
   "id": "home.whatIs.paragraph2",
   "path": "/docs",
   "title": "¿Qué es CriptEnv?",
-  "text": "Todos los secrets se cifran 100% en el cliente con AES-256-GCM. El servidor guarda solo ciphertext: incluso con acceso total a la base de datos, tus credenciales no se pueden descifrar sin la contraseña del vault."
+  "text": "Todos los secrets se cifran 100% en el cliente con AES-256-GCM. El servidor guarda solo ciphertext: incluso con acceso total a la base de datos, tus credenciales no se pueden descifrar sin la contraseña de la bóveda."
  },
  {
   "id": "home.whatIs.exampleTitle",
@@ -453,13 +453,13 @@
   "id": "integrations.githubAction.setup",
   "path": "/docs/integrations/github-action",
   "title": "githubAction",
-  "text": "Configuración Guarda el token de CI y la contraseña del vault en GitHub En el panel de CriptEnv, genera un token de CI (empieza con ci_) con el scope read:secrets. Como CriptEnv es zero-knowledge, el token por sí solo solo descarga valores cifrados: para recibir los valores en texto claro, la Action también necesita la contraseña del vault del proyecto. Guarda ambos como Repository Secrets. Añadir secrets en GitHub Obtén el ID del proyecto Copia el ID de tu proyecto en el panel de CriptEnv. La action lo necesita para saber qué proyecto descifrar. Añade la Action al workflow Configura el workflow de GitHub Actions para usar la action de CriptEnv antes de tus comandos de build o deploy."
+  "text": "Configuración Guarda el token de CI y la contraseña de la bóveda en GitHub En el panel de CriptEnv, genera un token de CI (empieza con ci_) con el scope read:secrets. Como CriptEnv es zero-knowledge, el token por sí solo solo descarga valores cifrados: para recibir los valores en texto claro, la Action también necesita la contraseña de la bóveda del proyecto. Guarda ambos como Repository Secrets. Añadir secrets en GitHub Obtén el ID del proyecto Copia el ID de tu proyecto en el panel de CriptEnv. La action lo necesita para saber qué proyecto descifrar. Añade la Action al workflow Configura el workflow de GitHub Actions para usar la action de CriptEnv antes de tus comandos de build o deploy."
  },
  {
   "id": "integrations.githubAction.inputs",
   "path": "/docs/integrations/github-action",
   "title": "githubAction",
-  "text": "Variables de entrada La Action admite las siguientes variables de entrada: Token de CI de CriptEnv (empieza con ci_). Se recomienda usarlo mediante GitHub Secrets. ID del proyecto en CriptEnv. Contraseña del vault del proyecto (mediante GitHub Secrets). Con ella, la Action exporta los valores en texto claro; sin ella, las variables reciben el ciphertext. Entorno de destino (p. ej. production, staging). Por defecto: production. URL de la API de CriptEnv. Por defecto: https://criptenv-api.77mdevseven.tech/api/v1. Prefijo para las variables de entorno. Por defecto: SECRET_."
+  "text": "Variables de entrada La Action admite las siguientes variables de entrada: Token de CI de CriptEnv (empieza con ci_). Se recomienda usarlo mediante GitHub Secrets. ID del proyecto en CriptEnv. Contraseña de la bóveda del proyecto (mediante GitHub Secrets). Con ella, la Action exporta los valores en texto claro; sin ella, las variables reciben el ciphertext. Entorno de destino (p. ej. production, staging). Por defecto: production. URL de la API de CriptEnv. Por defecto: https://criptenv-api.77mdevseven.tech/api/v1. Prefijo para las variables de entorno. Por defecto: SECRET_."
  },
  {
   "id": "integrations.githubAction.fullExample",
@@ -591,7 +591,7 @@
   "id": "guides.cicd.github",
   "path": "/docs/guides/cicd-setup",
   "title": "Configuración de CI/CD",
-  "text": "La forma más sencilla de integrar. Usa la Action oficial de CriptEnv: Añade el token y la contraseña del vault como secrets En el repositorio de GitHub, ve a Settings → Secrets and variables → Actions y añade el token de CI de CriptEnv y la contraseña del vault del proyecto como nuevos secrets. Sin la contraseña del vault, la Action solo recibe valores cifrados. Configuración del secret Configura el workflow"
+  "text": "La forma más sencilla de integrar. Usa la Action oficial de CriptEnv: Añade el token y la contraseña de la bóveda como secrets En el repositorio de GitHub, ve a Settings → Secrets and variables → Actions y añade el token de CI de CriptEnv y la contraseña de la bóveda del proyecto como nuevos secrets. Sin la contraseña de la bóveda, la Action solo recibe valores cifrados. Configuración del secret Configura el workflow"
  },
  {
   "id": "guides.cicd.practices",
@@ -681,7 +681,7 @@
   "id": "guides.migration.step1",
   "path": "/docs/guides/migration",
   "title": "Migración de archivos .env",
-  "text": "Crea el proyecto y el entorno Al crear el proyecto se define la contraseña del vault: guárdala en un gestor de contraseñas. Los comandos aceptan el ID o el nombre del proyecto. Proyecto y entorno"
+  "text": "Crea el proyecto y el entorno Al crear el proyecto se define la contraseña de la bóveda: guárdala en un gestor de contraseñas. Los comandos aceptan el ID o el nombre del proyecto. Proyecto y entorno"
  },
  {
   "id": "guides.migration.step2",
@@ -783,19 +783,19 @@
   "id": "security.overview.description",
   "path": "/docs/security",
   "title": "Seguridad",
-  "text": "CriptEnv está diseñado con una arquitectura de conocimiento cero (zero-knowledge). Todo el cifrado ocurre en el cliente: el servidor solo almacena datos cifrados que no se pueden descifrar sin la contraseña del vault del proyecto. La excepción es la sincronización con Vercel, Render o Cloudflare: los valores pasan por la API hasta el proveedor, sin guardarse."
+  "text": "CriptEnv está diseñado con una arquitectura de conocimiento cero (zero-knowledge). Todo el cifrado ocurre en el cliente: el servidor solo almacena datos cifrados que no se pueden descifrar sin la contraseña de la bóveda del proyecto. La excepción es la sincronización con Vercel, Render o Cloudflare: los valores pasan por la API hasta el proveedor, sin guardarse."
  },
  {
   "id": "security.overview.passwordCallout",
   "path": "/docs/security",
   "title": "Seguridad",
-  "text": "La contraseña del vault del proyecto nunca se envía al servidor. Se usa localmente para derivar claves de cifrado que nunca salen de tu dispositivo."
+  "text": "La contraseña de la bóveda del proyecto nunca se envía al servidor. Se usa localmente para derivar claves de cifrado que nunca salen de tu dispositivo."
  },
  {
   "id": "security.overview.principles",
   "path": "/docs/security",
   "title": "Seguridad",
-  "text": "Principios de seguridad Confidencialidad Todos los secrets se cifran con AES-256-GCM antes de llegar al vault. El servidor guarda solo la versión cifrada. Integridad AES-GCM ofrece autenticación integrada (auth tag GCM de 128 bits), de modo que cualquier manipulación de los datos cifrados se detecta de inmediato al descifrar. Aislamiento entre entornos Cada entorno tiene su propia clave, derivada con HKDF a partir de la clave del vault y del ID del entorno. La clave de un entorno no descifra los secrets de otro. Restringir un entorno es otra cosa: una regla de acceso aplicada por el servidor. Como la contraseña del vault es una por proyecto, la restricción impide que el servidor entregue los datos, pero no deshace lo que alguien ya descargó. Resistencia a la fuerza bruta La derivación de claves usa PBKDF2 con 100.000 iteraciones de HMAC-SHA256, lo que encarece computacionalmente los ataques de fuerza bruta incluso con hardware especializado."
+  "text": "Principios de seguridad Confidencialidad Todos los secrets se cifran con AES-256-GCM antes de llegar al vault. El servidor guarda solo la versión cifrada. Integridad AES-GCM ofrece autenticación integrada (auth tag GCM de 128 bits), de modo que cualquier manipulación de los datos cifrados se detecta de inmediato al descifrar. Aislamiento entre entornos Cada entorno tiene su propia clave, derivada con HKDF a partir de la clave del vault y del ID del entorno. La clave de un entorno no descifra los secrets de otro. Restringir un entorno es otra cosa: una regla de acceso aplicada por el servidor. Como la contraseña de la bóveda es una por proyecto, la restricción impide que el servidor entregue los datos, pero no deshace lo que alguien ya descargó. Resistencia a la fuerza bruta La derivación de claves usa PBKDF2 con 100.000 iteraciones de HMAC-SHA256, lo que encarece computacionalmente los ataques de fuerza bruta incluso con hardware especializado."
  },
  {
   "id": "security.overview.hierarchy",
@@ -819,13 +819,13 @@
   "id": "security.zeroKnowledge.description",
   "path": "/docs/security/zero-knowledge",
   "title": "Arquitectura zero-knowledge",
-  "text": "En la arquitectura de conocimiento cero de CriptEnv, el servidor guarda los valores de tus secrets solo en forma cifrada y no tiene la clave para abrirlos. Todo el cifrado y descifrado ocurre en el cliente del usuario, con la contraseña del vault del proyecto, que nunca se transmite."
+  "text": "En la arquitectura de conocimiento cero de CriptEnv, el servidor guarda los valores de tus secrets solo en forma cifrada y no tiene la clave para abrirlos. Todo el cifrado y descifrado ocurre en el cliente del usuario, con la contraseña de la bóveda del proyecto, que nunca se transmite."
  },
  {
   "id": "security.zeroKnowledge.simpleCallout",
   "path": "/docs/security/zero-knowledge",
   "title": "Arquitectura zero-knowledge",
-  "text": "En pocas palabras: aunque el servidor se viera completamente comprometido, los atacantes solo obtendrían datos cifrados, inútiles sin la contraseña del vault del proyecto."
+  "text": "En pocas palabras: aunque el servidor se viera completamente comprometido, los atacantes solo obtendrían datos cifrados, inútiles sin la contraseña de la bóveda del proyecto."
  },
  {
   "id": "security.zeroKnowledge.what",
@@ -843,13 +843,13 @@
   "id": "security.zeroKnowledge.visibility",
   "path": "/docs/security/zero-knowledge",
   "title": "Arquitectura zero-knowledge",
-  "text": "Qué ve y qué no ve el servidor El servidor ve El servidor NO ve ✓ Ciphertext (valores cifrados con AES-256-GCM)\n✓ Nombres de las variables (claves) — solo se cifran los valores\n✓ IVs (vectores de inicialización — no son secretos)\n✓ Auth tags (etiquetas de autenticación GCM)\n✓ Salts de PBKDF2 (aleatorios por proyecto, públicos por diseño)\n✓ Hash bcrypt del vault proof\n✓ IDs de entornos y proyectos (metadatos no secretos)\n✓ Fechas de creación y modificación\n✓ Estructura organizativa (proyectos, entornos) ✗ La contraseña del vault del proyecto\n✗ La clave del vault derivada (salida de PBKDF2)\n✗ Las claves de entorno (salida de HKDF)\n✗ Los valores de las variables de entorno en texto claro (excepto al sincronizar con proveedores)\n✗ Capacidad de descifrar los valores Excepción: al sincronizar con Vercel, Render o Cloudflare, el cliente descifra los valores y la API los reenvía al proveedor, sin guardarlos. Al importar desde Vercel o Render, hacen el camino inverso. En ese momento, pasan en texto claro por la memoria del servidor."
+  "text": "Qué ve y qué no ve el servidor El servidor ve El servidor NO ve ✓ Ciphertext (valores cifrados con AES-256-GCM)\n✓ Nombres de las variables (claves) — solo se cifran los valores\n✓ IVs (vectores de inicialización — no son secretos)\n✓ Auth tags (etiquetas de autenticación GCM)\n✓ Salts de PBKDF2 (aleatorios por proyecto, públicos por diseño)\n✓ Hash bcrypt del vault proof\n✓ IDs de entornos y proyectos (metadatos no secretos)\n✓ Fechas de creación y modificación\n✓ Estructura organizativa (proyectos, entornos) ✗ La contraseña de la bóveda del proyecto\n✗ La clave del vault derivada (salida de PBKDF2)\n✗ Las claves de entorno (salida de HKDF)\n✗ Los valores de las variables de entorno en texto claro (excepto al sincronizar con proveedores)\n✗ Capacidad de descifrar los valores Excepción: al sincronizar con Vercel, Render o Cloudflare, el cliente descifra los valores y la API los reenvía al proveedor, sin guardarlos. Al importar desde Vercel o Render, hacen el camino inverso. En ese momento, pasan en texto claro por la memoria del servidor."
  },
  {
   "id": "security.zeroKnowledge.proof",
   "path": "/docs/security/zero-knowledge",
   "title": "Arquitectura zero-knowledge",
-  "text": "Mecanismo del vault proof El vault proof permite que el servidor compruebe que el usuario conoce la contraseña correcta sin que se transmitan la contraseña ni las claves de cifrado. El proof se deriva de la misma contraseña del vault, pero con un salt propio y aleatorio (proof_salt), distinto del salt de la clave de cifrado. Así el proof no sirve para derivar la clave de cifrado, y el servidor solo guarda un hash bcrypt de él."
+  "text": "Mecanismo del vault proof El vault proof permite que el servidor compruebe que el usuario conoce la contraseña correcta sin que se transmitan la contraseña ni las claves de cifrado. El proof se deriva de la misma contraseña de la bóveda, pero con un salt propio y aleatorio (proof_salt), distinto del salt de la clave de cifrado. Así el proof no sirve para derivar la clave de cifrado, y el servidor solo guarda un hash bcrypt de él."
  },
  {
   "id": "security.zeroKnowledge.implications",
@@ -891,7 +891,7 @@
   "id": "security.encryption.proof",
   "path": "/docs/security/encryption",
   "title": "Protocolo de cifrado",
-  "text": "Derivación del vault proof Además de la clave de cifrado, CriptEnv deriva una prueba independiente que se usa para autorizar escrituras en el vault mediante la API. Demuestra que conoces la contraseña del vault sin revelar la contraseña ni la clave de cifrado."
+  "text": "Derivación del vault proof Además de la clave de cifrado, CriptEnv deriva una prueba independiente que se usa para autorizar escrituras en el vault mediante la API. Demuestra que conoces la contraseña de la bóveda sin revelar la contraseña ni la clave de cifrado."
  },
  {
   "id": "security.encryption.storage",
@@ -951,7 +951,7 @@
   "id": "security.threatModel.threats",
   "path": "/docs/security/threat-model",
   "title": "Modelo de amenazas",
-  "text": "Base de datos comprometida Ciphertext y nombres de variables expuestos; valores ilegibles sin la contraseña del vault Mitigado Escenario: un atacante obtiene acceso completo a la base de datos del servidor, incluidos usuarios, entornos y secrets almacenados. Valores almacenados solo como ciphertext AES-256-GCM Los salts de PBKDF2 y los IVs son públicos por diseño Solo se guarda un hash bcrypt del vault proof, nunca la contraseña ni las claves Los nombres de las variables (claves) quedan en texto claro: no pongas secretos en los nombres Resultado: los valores robados son inútiles sin la contraseña del vault. El ataque que queda es la fuerza bruta offline contra esa contraseña, ralentizada por PBKDF2; por eso una contraseña fuerte es esencial. Administrador malicioso Puede leer metadatos; podría servir código web manipulado para capturar contraseñas Parcialmente mitigado Escenario: un administrador del servidor o alguien con acceso privilegiado intenta leer los datos de los usuarios. Los valores almacenados no se pueden descifrar con lo que guarda el servidor La CLI cifra localmente y no ejecuta código servido por la aplicación web El código es open source, así que la lógica del cliente puede revisarse Resultado: el administrador ve metadatos (fechas, IDs, nombres de variables), pero no los valores guardados en el vault. Como en cualquier app zero-knowledge basada en la web, quien controla el servidor podría servir JavaScript alterado que capture la contraseña escrita en el navegador; quien necesite descartar este riesgo debe usar la CLI. Al sincronizar con Vercel, Render o Cloudflare, los valores pasan en texto claro por la memoria de la API: quien controla el servidor podría leerlos en ese momento, incluso con la CLI. Man-in-the-middle (MITM) Interceptación del tráfico, pero los valores viajan ya cifrados Mitigado Escenario: un atacante intercepta el tráfico de red entre el cliente y el servidor. TLS (HTTPS) en todas las comunicaciones HSTS para impedir el downgrade a HTTP Los valores se cifran antes del envío La contraseña del vault y las claves derivadas nunca viajan por la red Resultado: incluso con TLS roto, el atacante solo vería ciphertext AES-256-GCM. Un TLS roto aún podría exponer tokens de sesión, metadatos y el código de la aplicación web. Ataque XSS (cross-site scripting) Código ejecutándose en la app podría leer datos descifrados en memoria Parcialmente mitigado Escenario: un atacante inyecta scripts que se ejecutan en el contexto del navegador del usuario. Content Security Policy (CSP) restrictiva React escapa el contenido renderizado por defecto Cookies HttpOnly para los tokens de sesión Resultado: si un XSS tiene éxito pese a estas medidas, el atacante podría leer los secrets descifrados en memoria y la contraseña del vault escrita durante esa sesión. Secuestro de sesión (session hijacking) Acceso a la API como el usuario, pero solo a datos cifrados Mitigado Escenario: un atacante roba el token de sesión del usuario y se hace pasar por él en el servidor. Las sesiones caducan automáticamente El usuario puede listar y revocar sus sesiones activas La contraseña del vault no forma parte de la sesión Resultado: el atacante puede acceder a la API, pero los datos devueltos están cifrados. Sin la contraseña del vault no puede descifrar nada, aunque podría leer metadatos y borrar datos hasta que se revoque la sesión. Ataque de fuerza bruta a la contraseña Intento de adivinar la contraseña del vault Depende de la fortaleza de la contraseña Escenario: un atacante intenta adivinar la contraseña del vault del proyecto probando muchas combinaciones: online contra la API, u offline con una base de datos robada. PBKDF2 con 100.000 iteraciones hace lenta cada prueba Salt aleatorio por proyecto (impide las rainbow tables y atacar varios vaults a la vez) Rate limiting en la API (solo para intentos online) La auth tag de AES-GCM hace que una contraseña incorrecta falle de inmediato Resultado: a ~100 ms por intento en un núcleo de CPU, probar mil millones de contraseñas lleva unos 3 años, y las GPU hacen muchos intentos en paralelo. El rate limiting no ayuda contra un ataque offline, así que la seguridad depende de una contraseña larga y aleatoria."
+  "text": "Base de datos comprometida Ciphertext y nombres de variables expuestos; valores ilegibles sin la contraseña de la bóveda Mitigado Escenario: un atacante obtiene acceso completo a la base de datos del servidor, incluidos usuarios, entornos y secrets almacenados. Valores almacenados solo como ciphertext AES-256-GCM Los salts de PBKDF2 y los IVs son públicos por diseño Solo se guarda un hash bcrypt del vault proof, nunca la contraseña ni las claves Los nombres de las variables (claves) quedan en texto claro: no pongas secretos en los nombres Resultado: los valores robados son inútiles sin la contraseña de la bóveda. El ataque que queda es la fuerza bruta offline contra esa contraseña, ralentizada por PBKDF2; por eso una contraseña fuerte es esencial. Administrador malicioso Puede leer metadatos; podría servir código web manipulado para capturar contraseñas Parcialmente mitigado Escenario: un administrador del servidor o alguien con acceso privilegiado intenta leer los datos de los usuarios. Los valores almacenados no se pueden descifrar con lo que guarda el servidor La CLI cifra localmente y no ejecuta código servido por la aplicación web El código es open source, así que la lógica del cliente puede revisarse Resultado: el administrador ve metadatos (fechas, IDs, nombres de variables), pero no los valores guardados en el vault. Como en cualquier app zero-knowledge basada en la web, quien controla el servidor podría servir JavaScript alterado que capture la contraseña escrita en el navegador; quien necesite descartar este riesgo debe usar la CLI. Al sincronizar con Vercel, Render o Cloudflare, los valores pasan en texto claro por la memoria de la API: quien controla el servidor podría leerlos en ese momento, incluso con la CLI. Man-in-the-middle (MITM) Interceptación del tráfico, pero los valores viajan ya cifrados Mitigado Escenario: un atacante intercepta el tráfico de red entre el cliente y el servidor. TLS (HTTPS) en todas las comunicaciones HSTS para impedir el downgrade a HTTP Los valores se cifran antes del envío La contraseña de la bóveda y las claves derivadas nunca viajan por la red Resultado: incluso con TLS roto, el atacante solo vería ciphertext AES-256-GCM. Un TLS roto aún podría exponer tokens de sesión, metadatos y el código de la aplicación web. Ataque XSS (cross-site scripting) Código ejecutándose en la app podría leer datos descifrados en memoria Parcialmente mitigado Escenario: un atacante inyecta scripts que se ejecutan en el contexto del navegador del usuario. Content Security Policy (CSP) restrictiva React escapa el contenido renderizado por defecto Cookies HttpOnly para los tokens de sesión Resultado: si un XSS tiene éxito pese a estas medidas, el atacante podría leer los secrets descifrados en memoria y la contraseña de la bóveda escrita durante esa sesión. Secuestro de sesión (session hijacking) Acceso a la API como el usuario, pero solo a datos cifrados Mitigado Escenario: un atacante roba el token de sesión del usuario y se hace pasar por él en el servidor. Las sesiones caducan automáticamente El usuario puede listar y revocar sus sesiones activas La contraseña de la bóveda no forma parte de la sesión Resultado: el atacante puede acceder a la API, pero los datos devueltos están cifrados. Sin la contraseña de la bóveda no puede descifrar nada, aunque podría leer metadatos y borrar datos hasta que se revoque la sesión. Ataque de fuerza bruta a la contraseña Intento de adivinar la contraseña de la bóveda Depende de la fortaleza de la contraseña Escenario: un atacante intenta adivinar la contraseña de la bóveda del proyecto probando muchas combinaciones: online contra la API, u offline con una base de datos robada. PBKDF2 con 100.000 iteraciones hace lenta cada prueba Salt aleatorio por proyecto (impide las rainbow tables y atacar varios vaults a la vez) Rate limiting en la API (solo para intentos online) La auth tag de AES-GCM hace que una contraseña incorrecta falle de inmediato Resultado: a ~100 ms por intento en un núcleo de CPU, probar mil millones de contraseñas lleva unos 3 años, y las GPU hacen muchos intentos en paralelo. El rate limiting no ayuda contra un ataque offline, así que la seguridad depende de una contraseña larga y aleatoria."
  },
  {
   "id": "security.threatModel.layers",
@@ -963,7 +963,7 @@
   "id": "security.threatModel.userResponsibility",
   "path": "/docs/security/threat-model",
   "title": "Modelo de amenazas",
-  "text": "Tu responsabilidad: la seguridad del sistema depende fundamentalmente de la fortaleza de la contraseña del vault. Usa una contraseña larga, única y generada por un gestor de contraseñas. La arquitectura zero-knowledge no puede proteger una contraseña débil o reutilizada."
+  "text": "Tu responsabilidad: la seguridad del sistema depende fundamentalmente de la fortaleza de la contraseña de la bóveda. Usa una contraseña larga, única y generada por un gestor de contraseñas. La arquitectura zero-knowledge no puede proteger una contraseña débil o reutilizada."
  },
  {
   "id": "cli.overview.description",
@@ -993,7 +993,7 @@
   "id": "cli.overview.next",
   "path": "/docs/cli",
   "title": "overview",
-  "text": "Próximos pasos Referencia de comandos Lista completa de todos los comandos, opciones y ejemplos de uso. Configuración Estructura de ~/.criptenv/, la sesión local, la contraseña del vault y las variables de entorno."
+  "text": "Próximos pasos Referencia de comandos Lista completa de todos los comandos, opciones y ejemplos de uso. Configuración Estructura de ~/.criptenv/, la sesión local, la contraseña de la bóveda y las variables de entorno."
  },
  {
   "id": "cli.configuration.breadcrumb",
@@ -1017,7 +1017,7 @@
   "id": "cli.configuration.remote",
   "path": "/docs/cli/configuration",
   "title": "Configuración de la CLI",
-  "text": "Terminal remota Los comandos principales trabajan directamente sobre el vault remoto del proyecto. La CLI descarga blobs cifrados, los descifra en memoria cuando hace falta, vuelve a cifrarlos en su propio proceso y envía solo ciphertext a la API. La contraseña del vault del proyecto nunca se envía al servidor y el vault guarda solo ciphertext. La excepción es el comando integrations sync: los valores pasan en texto claro por la API hasta el proveedor, sin guardarse."
+  "text": "Terminal remota Los comandos principales trabajan directamente sobre el vault remoto del proyecto. La CLI descarga blobs cifrados, los descifra en memoria cuando hace falta, vuelve a cifrarlos en su propio proceso y envía solo ciphertext a la API. La contraseña de la bóveda del proyecto nunca se envía al servidor y el vault guarda solo ciphertext. La excepción es el comando integrations sync: los valores pasan en texto claro por la API hasta el proveedor, sin guardarse."
  },
  {
   "id": "cli.configuration.local",
@@ -1029,13 +1029,13 @@
   "id": "cli.configuration.vaultPassword",
   "path": "/docs/cli/configuration",
   "title": "Configuración de la CLI",
-  "text": "Contraseña del vault La contraseña del vault pertenece al proyecto. Deriva las claves de cifrado en el cliente y solo se pide cuando un comando necesita descifrar o modificar secrets. Para automatizar, define CRIPTENV_VAULT_PASSWORD. La CLI la usa en lugar del prompt interactivo."
+  "text": "Contraseña de la bóveda La contraseña de la bóveda pertenece al proyecto. Deriva las claves de cifrado en el cliente y solo se pide cuando un comando necesita descifrar o modificar secrets. Para automatizar, define CRIPTENV_VAULT_PASSWORD. La CLI la usa en lugar del prompt interactivo."
  },
  {
   "id": "cli.configuration.envVars",
   "path": "/docs/cli/configuration",
   "title": "Configuración de la CLI",
-  "text": "Variables de entorno Variable Tipo URL de la API. Por defecto: https://criptenv-api.77mdevseven.tech Proyecto por defecto para los comandos que aceptan --project. Contraseña del vault del proyecto para uso no interactivo. API key (cek_...) que autentica el proceso directamente, sin login y sin escribir una sesión en disco; ideal para CI, contenedores y HOME de solo lectura. Es de solo lectura: para escribir o sincronizar desde un pipeline, usa un token de CI. Evita exponer CRIPTENV_VAULT_PASSWORD en logs, shells compartidas o historiales persistentes. En CI, usa el mecanismo de secrets del proveedor. Activa la caché cifrada en este directorio persistente. Vacío: desactivada. Antigüedad máxima de la caché. Por defecto: 72h. Caché por encima del límite: fail no arranca (por defecto); warn arranca con un aviso."
+  "text": "Variables de entorno Variable Tipo URL de la API. Por defecto: https://criptenv-api.77mdevseven.tech Proyecto por defecto para los comandos que aceptan --project. Contraseña de la bóveda del proyecto para uso no interactivo. API key (cek_...) que autentica el proceso directamente, sin login y sin escribir una sesión en disco; ideal para CI, contenedores y HOME de solo lectura. Es de solo lectura: para escribir o sincronizar desde un pipeline, usa un token de CI. Evita exponer CRIPTENV_VAULT_PASSWORD en logs, shells compartidas o historiales persistentes. En CI, usa el mecanismo de secrets del proveedor. Activa la caché cifrada en este directorio persistente. Vacío: desactivada. Antigüedad máxima de la caché. Por defecto: 72h. Caché por encima del límite: fail no arranca (por defecto); warn arranca con un aviso."
  },
  {
   "id": "cli.configuration.doctor",
@@ -1047,7 +1047,7 @@
   "id": "cli.configuration.offline",
   "path": "/docs/cli/configuration",
   "title": "Configuración de la CLI",
-  "text": "Arrancar con el servidor caído Con CRIPTENV_CACHE_DIR, la CLI guarda una copia cifrada de la última versión leída. Si el servidor no responde o devuelve un error 5xx, criptenv run arranca la app con ella y avisa en stderr. Si el servidor rechaza la credencial (401, 403, 404), la caché no se usa. La clave de la caché nace de la contraseña del vault y de la credencial juntas, y no se guarda: el archivo y la contraseña no abren nada sin la clave de API que lo escribió. Los secrets solo se leen al arrancar. Para que la caché no envejezca, ejecuta criptenv cache refresh cada pocas horas, con el mismo usuario y la misma clave de API que la app. Con la caché activa, un secret rotado o una clave revocada sigue siendo utilizable en ese host hasta que hable con el servidor o venza el límite. Para cortarlo al momento, ejecuta criptenv cache clear en el host y cambia el secret en su origen. Guía completa, con Docker Compose y problemas comunes"
+  "text": "Arrancar con el servidor caído Con CRIPTENV_CACHE_DIR, la CLI guarda una copia cifrada de la última versión leída. Si el servidor no responde o devuelve un error 5xx, criptenv run arranca la app con ella y avisa en stderr. Si el servidor rechaza la credencial (401, 403, 404), la caché no se usa. La clave de la caché nace de la contraseña de la bóveda y de la credencial juntas, y no se guarda: el archivo y la contraseña no abren nada sin la clave de API que lo escribió. Los secrets solo se leen al arrancar. Para que la caché no envejezca, ejecuta criptenv cache refresh cada pocas horas, con el mismo usuario y la misma clave de API que la app. Con la caché activa, un secret rotado o una clave revocada sigue siendo utilizable en ese host hasta que hable con el servidor o venza el límite. Para cortarlo al momento, ejecuta criptenv cache clear en el host y cambia el secret en su origen. Guía completa, con Docker Compose y problemas comunes"
  },
  {
   "id": "cli.commands.breadcrumb",
@@ -1191,7 +1191,7 @@
   "id": "api.ciTokens.vaultWarning",
   "path": "/docs/api/ci-tokens",
   "title": "ciTokens",
-  "text": "El token por sí solo no descifra nada: los valores se cifran con la contraseña del vault del proyecto. El pipeline necesita el token y la contraseña del vault (por ejemplo, en los secrets CRIPTENV_TOKEN y CRIPTENV_VAULT_PASSWORD)."
+  "text": "El token por sí solo no descifra nada: los valores se cifran con la contraseña de la bóveda del proyecto. El pipeline necesita el token y la contraseña de la bóveda (por ejemplo, en los secrets CRIPTENV_TOKEN y CRIPTENV_VAULT_PASSWORD)."
  },
  {
   "id": "api.ciTokens.create",
@@ -1221,7 +1221,7 @@
   "id": "api.ciTokens.pipeline",
   "path": "/docs/api/ci-tokens",
   "title": "ciTokens",
-  "text": "Usar el token en el pipeline Intercambia el token por una sesión de 1 hora y descarga los blobs cifrados del entorno. El descifrado ocurre en el cliente, con la contraseña del vault. En la práctica, usa la CLI (criptenv ci login) o la GitHub Action, que hacen el intercambio y el descifrado por ti."
+  "text": "Usar el token en el pipeline Intercambia el token por una sesión de 1 hora y descarga los blobs cifrados del entorno. El descifrado ocurre en el cliente, con la contraseña de la bóveda. En la práctica, usa la CLI (criptenv ci login) o la GitHub Action, que hacen el intercambio y el descifrado por ti."
  },
  {
   "id": "api.integrations.description",
@@ -1287,7 +1287,7 @@
   "id": "api.environments.description",
   "path": "/docs/api/environments",
   "title": "Entornos",
-  "text": "Los entornos aíslan conjuntos de secrets dentro de un proyecto; normalmente production, staging y development. Cada entorno tiene su propia clave de cifrado, derivada en el cliente a partir de la contraseña del vault del proyecto."
+  "text": "Los entornos aíslan conjuntos de secrets dentro de un proyecto; normalmente production, staging y development. Cada entorno tiene su propia clave de cifrado, derivada en el cliente a partir de la contraseña de la bóveda del proyecto."
  },
  {
   "id": "api.environments.params",
@@ -1359,7 +1359,7 @@
   "id": "api.vault.push",
   "path": "/docs/api/vault",
   "title": "vault",
-  "text": "Push de secrets Envía los blobs cifrados del entorno. El push sustituye todo el conjunto guardado en el entorno, así que envía todos los secrets, no solo los modificados. Pasa expected_version para el control de concurrencia optimista. Lista completa de los secrets cifrados del entorno Nombre del secret (p. ej. DATABASE_URL), guardado en texto claro IV de AES-GCM (12 bytes, base64) Valor cifrado (base64) Auth tag de AES-GCM (16 bytes, base64) Checksum de integridad calculado por el cliente Versión del secret (≥ 1) Prueba de la contraseña del vault; obligatoria si el proyecto tiene vault configurado Versión del entorno en la que se basa tu cambio; omítela para saltar la comprobación de conflictos Ejemplo — push de secrets"
+  "text": "Push de secrets Envía los blobs cifrados del entorno. El push sustituye todo el conjunto guardado en el entorno, así que envía todos los secrets, no solo los modificados. Pasa expected_version para el control de concurrencia optimista. Lista completa de los secrets cifrados del entorno Nombre del secret (p. ej. DATABASE_URL), guardado en texto claro IV de AES-GCM (12 bytes, base64) Valor cifrado (base64) Auth tag de AES-GCM (16 bytes, base64) Checksum de integridad calculado por el cliente Versión del secret (≥ 1) Prueba de la contraseña de la bóveda; obligatoria si el proyecto tiene vault configurado Versión del entorno en la que se basa tu cambio; omítela para saltar la comprobación de conflictos Ejemplo — push de secrets"
  },
  {
   "id": "api.vault.conflict",
@@ -1371,7 +1371,7 @@
   "id": "api.vault.pull",
   "path": "/docs/api/vault",
   "title": "vault",
-  "text": "Pull de secrets Devuelve todos los blobs cifrados del entorno y su versión actual. Descífralos en el cliente con la clave derivada de la contraseña del vault. Ejemplo — pull de secrets"
+  "text": "Pull de secrets Devuelve todos los blobs cifrados del entorno y su versión actual. Descífralos en el cliente con la clave derivada de la contraseña de la bóveda. Ejemplo — pull de secrets"
  },
  {
   "id": "api.vault.version",
@@ -1473,7 +1473,7 @@
   "id": "api.members.rekeyCallout",
   "path": "/docs/api/members",
   "title": "Miembros",
-  "text": "Eliminar a un miembro no cambia la contraseña del vault que conocía. Para impedir que un exmiembro acceda a los datos cifrados, un admin debe hacer re-key del vault (POST /api/v1/projects/'{id}'/vault/rekey) tras la eliminación."
+  "text": "Eliminar a un miembro no cambia la contraseña de la bóveda que conocía. Para impedir que un exmiembro acceda a los datos cifrados, un admin debe hacer re-key del vault (POST /api/v1/projects/'{id}'/vault/rekey) tras la eliminación."
  },
  {
   "id": "api.members.params",
@@ -1521,13 +1521,13 @@
   "id": "api.projects.description",
   "path": "/docs/api/projects",
   "title": "Proyectos",
-  "text": "Los proyectos son la unidad organizativa principal de CriptEnv. Cada proyecto tiene sus entornos, miembros y su propio vault, protegido por la contraseña del vault del proyecto."
+  "text": "Los proyectos son la unidad organizativa principal de CriptEnv. Cada proyecto tiene sus entornos, miembros y su propio vault, protegido por la contraseña de la bóveda del proyecto."
  },
  {
   "id": "api.projects.vaultCallout",
   "path": "/docs/api/projects",
   "title": "Proyectos",
-  "text": "La contraseña del vault nunca llega al servidor. Al crearlo, el cliente deriva las claves y solo envía vault_config (salts, parámetros del KDF y un verificador cifrado) y vault_proof. Usa el dashboard web o criptenv projects create, que lo hacen por ti."
+  "text": "La contraseña de la bóveda nunca llega al servidor. Al crearlo, el cliente deriva las claves y solo envía vault_config (salts, parámetros del KDF y un verificador cifrado) y vault_proof. Usa el dashboard web o criptenv projects create, que lo hacen por ti."
  },
  {
   "id": "api.projects.params",
@@ -1539,7 +1539,7 @@
   "id": "api.projects.create",
   "path": "/docs/api/projects",
   "title": "Proyectos",
-  "text": "Crear proyecto Crea un proyecto. El usuario autenticado pasa a ser su owner. Nombre del proyecto Slug opcional (minúsculas, números y guiones); se genera a partir del nombre si se omite Descripción opcional Configuración libre del proyecto Parámetros del vault generados por el cliente (salts, iteraciones, verificador cifrado) Prueba derivada de la contraseña del vault Ejemplo — crear proyecto"
+  "text": "Crear proyecto Crea un proyecto. El usuario autenticado pasa a ser su owner. Nombre del proyecto Slug opcional (minúsculas, números y guiones); se genera a partir del nombre si se omite Descripción opcional Configuración libre del proyecto Parámetros del vault generados por el cliente (salts, iteraciones, verificador cifrado) Prueba derivada de la contraseña de la bóveda Ejemplo — crear proyecto"
  },
  {
   "id": "api.projects.list",
@@ -1569,7 +1569,7 @@
   "id": "api.projects.rekey",
   "path": "/docs/api/projects",
   "title": "Proyectos",
-  "text": "Re-key del vault Cambia la contraseña del vault del proyecto. El cliente descifra todos los entornos con la contraseña actual, los vuelve a cifrar con la nueva y lo envía todo en una petición; el servidor comprueba current_vault_proof y sustituye la configuración y los blobs. Requiere el rol admin. Prueba de la contraseña actual del vault Parámetros del vault para la nueva contraseña Prueba de la nueva contraseña del vault Todos los entornos con sus blobs cifrados de nuevo con la nueva contraseña Devuelve el proyecto actualizado. Ejemplo — re-key"
+  "text": "Re-key del vault Cambia la contraseña de la bóveda del proyecto. El cliente descifra todos los entornos con la contraseña actual, los vuelve a cifrar con la nueva y lo envía todo en una petición; el servidor comprueba current_vault_proof y sustituye la configuración y los blobs. Requiere el rol admin. Prueba de la contraseña actual del vault Parámetros del vault para la nueva contraseña Prueba de la nueva contraseña de la bóveda Todos los entornos con sus blobs cifrados de nuevo con la nueva contraseña Devuelve el proyecto actualizado. Ejemplo — re-key"
  },
  {
   "id": "api.authentication.title",
@@ -1605,7 +1605,7 @@
   "id": "api.authentication.ci",
   "path": "/docs/api/authentication",
   "title": "Autenticación",
-  "text": "Tokens de CI Los tokens de CI empiezan con ci_ y están pensados para pipelines de CI/CD. El pipeline intercambia el token por una sesión temporal ci_s_ de 1 hora, con scopes como read:secrets, write:secrets y write:integrations. Sin environment_scope, el token vale para todos los entornos no restringidos; un entorno restringido exige un token creado para él. Crear un token de CI Usar un token de CI en GitHub Actions Guarda el token (ci_...) y la contraseña del vault como GitHub Secrets. La Action intercambia el token por una sesión ci_s_ (POST /api/v1/auth/ci-login), descarga los blobs (GET /api/v1/ci/secrets) y los descifra localmente con la contraseña del vault."
+  "text": "Tokens de CI Los tokens de CI empiezan con ci_ y están pensados para pipelines de CI/CD. El pipeline intercambia el token por una sesión temporal ci_s_ de 1 hora, con scopes como read:secrets, write:secrets y write:integrations. Sin environment_scope, el token vale para todos los entornos no restringidos; un entorno restringido exige un token creado para él. Crear un token de CI Usar un token de CI en GitHub Actions Guarda el token (ci_...) y la contraseña de la bóveda como GitHub Secrets. La Action intercambia el token por una sesión ci_s_ (POST /api/v1/auth/ci-login), descarga los blobs (GET /api/v1/ci/secrets) y los descifra localmente con la contraseña de la bóveda."
  },
  {
   "id": "api.authentication.oauth",

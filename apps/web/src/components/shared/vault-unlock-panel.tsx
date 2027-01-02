@@ -4,7 +4,7 @@ import { FormEvent, useState } from "react"
 import { useTranslations } from "next-intl"
 import { KeyRound, Lock } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import { PasswordInput } from "@/components/ui/password-input"
 import { Card } from "@/components/ui/card"
 import { unlockProjectVault, type ProjectVaultConfig, type ProjectVaultMaterial } from "@/lib/crypto"
 
@@ -53,9 +53,8 @@ export function VaultUnlockPanel({ vaultConfig, onUnlock }: VaultUnlockPanelProp
       </div>
 
       <form onSubmit={submit} className="space-y-4">
-        <Input
-          label={t("masterPassword")}
-          type="password"
+        <PasswordInput
+          label={t("password")}
           autoComplete="current-password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}

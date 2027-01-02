@@ -54,12 +54,12 @@
     "project_created": "{actor} criou o projeto",
     "project_deleted": "{actor} excluiu o projeto",
     "project_updated": "{actor} atualizou o projeto",
-    "project_vault_rekeyed": "{actor} trocou a senha do vault",
+    "project_vault_rekeyed": "{actor} trocou a senha do cofre",
     "secret_rotated": "{actor} rotacionou {key}",
     "token_created": "{actor} criou o token de CI {name}",
     "token_deleted": "{actor} excluiu um token de CI",
     "token_revoked": "{actor} revogou um token de CI",
-    "vault_pushed": "{actor} atualizou o vault ({count, plural, =0 {sem secrets} one {# secret} other {# secrets}})",
+    "vault_pushed": "{actor} atualizou o cofre ({count, plural, =0 {sem secrets} one {# secret} other {# secrets}})",
     "unknown": "{actor} executou {action}"
   }
 }

@@ -52,6 +52,9 @@ export const createProjectSchema = (t: ValidatorTranslator) =>
         .string()
         .min(8, t("createDialog.errors.vaultPasswordLength")),
       confirmVaultPassword: z.string(),
+      acknowledgeLoss: z.boolean().refine((value) => value, {
+        message: t("createDialog.errors.acknowledgeLoss"),
+      }),
     })
     .refine((data) => data.vaultPassword === data.confirmVaultPassword, {
       message: t("createDialog.errors.vaultPasswordMismatch"),

@@ -14,7 +14,7 @@
     "q1": "Como adicionar secrets em um projeto?",
     "a1": "Acesse o projeto desejado, vá para a aba \"Secrets\" e clique em \"Novo Secret\". Insira a chave e o valor. Seus secrets são criptografados localmente antes de serem enviados.",
     "q2": "Como funciona a criptografia?",
-    "a2": "O CriptEnv usa criptografia Zero-Knowledge. Suas chaves são derivadas localmente usando PBKDF2 e os dados são criptografados com AES-256-GCM antes de ir para o vault.",
+    "a2": "O CriptEnv usa criptografia Zero-Knowledge. Suas chaves são derivadas localmente usando PBKDF2 e os dados são criptografados com AES-256-GCM antes de ir para o cofre.",
     "q3": "Posso usar em ambientes CI/CD?",
     "a3": "Sim! Gere tokens de API na aba de configurações do projeto e use em seus pipelines de CI/CD para acessar secrets de forma segura.",
     "q4": "Como funciona o sistema de convites?",

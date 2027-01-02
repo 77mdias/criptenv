@@ -7,8 +7,10 @@ import { useRouter } from "@/i18n/navigation";
 import { Settings, Trash2, AlertTriangle, KeyRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PermissionDialog } from "@/components/shared/permission-dialog";
+import { PasswordStrengthMeter, VaultPasswordLossWarning } from "@/components/shared/vault-password-guide";
 import { environmentsApi, peekCached, projectsApi, vaultApi } from "@/lib/api";
 import { CITokensPanel } from "@/components/shared/ci-tokens-panel";
 import { EnvironmentsPanel } from "@/components/shared/environments-panel";
@@ -62,6 +64,7 @@ async function encryptVaultSecrets(
 
 export default function SettingsPage() {
   const t = useTranslations("settings");
+  const tVault = useTranslations("common.vaultPassword");
   const params = useParams();
   const router = useRouter();
   const projectId = params.id as string;
@@ -362,46 +365,28 @@ export default function SettingsPage() {
         </div>
 
         <div className="space-y-4">
-          <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-(--text-muted) uppercase tracking-wider font-mono">
-              {project?.vault_config ? t("general.vault.current") : t("general.vault.legacy")}
-            </label>
-            <input
-              type="password"
-              className="flex h-10 w-full rounded-lg border border-(--border) bg-(--surface) px-3 py-2 text-sm text-(--text-primary) placeholder:text-(--text-muted) font-mono transition-colors focus:outline-none focus:ring-2 focus:ring-(--accent) focus:ring-offset-2"
-              value={currentVaultPassword}
-              onChange={(event) => setCurrentVaultPassword(event.target.value)}
-              autoComplete="current-password"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-(--text-muted) uppercase tracking-wider font-mono">
-              {t("general.vault.newPassword")}
-            </label>
-            <input
-              type="password"
-              className="flex h-10 w-full rounded-lg border border-(--border) bg-(--surface) px-3 py-2 text-sm text-(--text-primary) placeholder:text-(--text-muted) font-mono transition-colors focus:outline-none focus:ring-2 focus:ring-(--accent) focus:ring-offset-2"
-              value={newVaultPassword}
-              onChange={(event) => setNewVaultPassword(event.target.value)}
-              autoComplete="new-password"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-(--text-muted) uppercase tracking-wider font-mono">
-              {t("general.vault.confirmPassword")}
-            </label>
-            <input
-              type="password"
-              className="flex h-10 w-full rounded-lg border border-(--border) bg-(--surface) px-3 py-2 text-sm text-(--text-primary) placeholder:text-(--text-muted) font-mono transition-colors focus:outline-none focus:ring-2 focus:ring-(--accent) focus:ring-offset-2"
-              value={confirmNewVaultPassword}
-              onChange={(event) =>
-                setConfirmNewVaultPassword(event.target.value)
-              }
-              autoComplete="new-password"
-            />
-          </div>
+          <p className="text-sm text-(--text-secondary)">{tVault("help")}</p>
+          <PasswordInput
+            label={project?.vault_config ? t("general.vault.current") : t("general.vault.legacy")}
+            autoComplete="current-password"
+            value={currentVaultPassword}
+            onChange={(event) => setCurrentVaultPassword(event.target.value)}
+          />
+          <PasswordInput
+            label={t("general.vault.newPassword")}
+            autoComplete="new-password"
+            helperText={tVault("requirements")}
+            value={newVaultPassword}
+            onChange={(event) => setNewVaultPassword(event.target.value)}
+          />
+          <PasswordStrengthMeter password={newVaultPassword} />
+          <PasswordInput
+            label={t("general.vault.confirmPassword")}
+            autoComplete="new-password"
+            value={confirmNewVaultPassword}
+            onChange={(event) => setConfirmNewVaultPassword(event.target.value)}
+          />
+          <VaultPasswordLossWarning />
 
           <div className="flex justify-end">
             <Button

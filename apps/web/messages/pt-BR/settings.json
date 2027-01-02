@@ -6,10 +6,10 @@
     "saveError": "Erro ao salvar",
     "deleteError": "Erro ao deletar",
     "rekey": {
-      "minLength": "A nova senha do vault deve ter pelo menos 8 caracteres.",
-      "mismatch": "As novas senhas do vault não conferem.",
-      "noKdfSalt": "Sua sessão não tem kdf_salt para migrar este vault legado.",
-      "error": "Erro ao trocar senha do vault"
+      "minLength": "A nova senha do cofre deve ter pelo menos 8 caracteres.",
+      "mismatch": "As novas senhas do cofre não conferem.",
+      "noKdfSalt": "Sua sessão não tem kdf_salt para migrar este cofre legado.",
+      "error": "Erro ao trocar senha do cofre"
     },
     "restricted": {
       "title": "Configurações restritas",
@@ -24,13 +24,13 @@
       "save": "Salvar alterações"
     },
     "vault": {
-      "title": "Senha do vault",
-      "current": "Senha atual",
+      "title": "Senha do cofre",
+      "current": "Senha atual do cofre",
       "legacy": "Senha legada",
-      "newPassword": "Nova senha",
-      "confirmPassword": "Confirmar nova senha",
-      "rekey": "Trocar senha do vault",
-      "migrate": "Migrar vault legado"
+      "newPassword": "Nova senha do cofre",
+      "confirmPassword": "Confirmar nova senha do cofre",
+      "rekey": "Trocar senha do cofre",
+      "migrate": "Migrar cofre legado"
     },
     "danger": {
       "title": "Zona de perigo",

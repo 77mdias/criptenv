@@ -3,7 +3,7 @@
 import { useEffect, useId, useMemo, useState } from "react"
 import { useTranslations } from "next-intl"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useForm } from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 import { FolderPlus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
@@ -14,12 +14,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
+import { PasswordInput } from "@/components/ui/password-input"
 import { createProjectSchema, type CreateProjectInput } from "@/lib/validators/schemas"
 import { projectsApi } from "@/lib/api"
 import { isPlanLimitError } from "@/lib/api/client"
 import { meApi, type Plan } from "@/lib/api/me"
 import { isPlanFull, PlanUsage } from "@/components/shared/plan-usage"
+import { PasswordStrengthMeter, VaultPasswordLossWarning } from "@/components/shared/vault-password-guide"
 import { buildProjectVaultConfig } from "@/lib/crypto"
 
 interface CreateProjectDialogProps {
@@ -31,6 +34,7 @@ interface CreateProjectDialogProps {
 export function CreateProjectDialog({ open, onOpenChange, onSuccess }: CreateProjectDialogProps) {
   const t = useTranslations("dashboard.createDialog")
   const tDash = useTranslations("dashboard")
+  const tVault = useTranslations("common.vaultPassword")
   const descriptionId = useId()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -54,11 +58,13 @@ export function CreateProjectDialog({ open, onOpenChange, onSuccess }: CreatePro
     register,
     handleSubmit,
     reset,
+    control,
     formState: { errors },
   } = useForm<CreateProjectInput>({
     // Built per locale: Zod bakes messages in at construction time.
     resolver: zodResolver(useMemo(() => createProjectSchema(tDash), [tDash])),
   })
+  const vaultPassword = useWatch({ control, name: "vaultPassword" }) ?? ""
 
   const onSubmit = async (data: CreateProjectInput) => {
     setLoading(true)
@@ -98,10 +104,14 @@ export function CreateProjectDialog({ open, onOpenChange, onSuccess }: CreatePro
           </div>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          {/* A full plan is said before the form is filled, not below it. */}
+          {!limitHit && <PlanUsage plan={plan} limitKey="projects" />}
+          <p className="text-xs text-[var(--text-muted)]">{t("requiredNote")}</p>
           <Input
             label={t("nameLabel")}
             placeholder="my-api"
+            required
             error={errors.name?.message}
             {...register("name")}
           />
@@ -124,27 +134,37 @@ export function CreateProjectDialog({ open, onOpenChange, onSuccess }: CreatePro
             )}
           </div>
 
-          <Input
+          <p className="text-sm text-[var(--text-secondary)]">{tVault("help")}</p>
+          <VaultPasswordLossWarning />
+
+          <PasswordInput
             label={t("vaultPasswordLabel")}
-            type="password"
             autoComplete="new-password"
+            required
+            helperText={tVault("requirements")}
             error={errors.vaultPassword?.message}
             {...register("vaultPassword")}
           />
+          <PasswordStrengthMeter password={vaultPassword} />
 
-          <Input
+          <PasswordInput
             label={t("confirmVaultPasswordLabel")}
-            type="password"
             autoComplete="new-password"
+            required
             error={errors.confirmVaultPassword?.message}
             {...register("confirmVaultPassword")}
           />
+
+          <Checkbox required error={errors.acknowledgeLoss?.message} {...register("acknowledgeLoss")}>
+            {t("acknowledgeLoss")}
+          </Checkbox>
 
           {error && (
             <p className="text-xs text-red-600 font-mono">{error}</p>
           )}
 
-          <PlanUsage plan={plan} limitKey="projects" limitHit={limitHit} />
+          {/* Next to the button that was just refused. */}
+          {limitHit && <PlanUsage plan={plan} limitKey="projects" limitHit />}
 
           <DialogFooter>
             <Button

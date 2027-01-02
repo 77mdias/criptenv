@@ -24,11 +24,11 @@ describe("project vault and secrets", () => {
   it("unlocks the vault and manages a secret lifecycle", () => {
     cy.createProject("secrets-e2e", vaultPassword).then((projectId) => {
       cy.visit(`/projects/${projectId}/secrets`)
-      cy.contains("Desbloquear vault", { timeout: 15000 }).should("be.visible")
-      inputByLabel("Senha mestra").type(vaultPassword)
+      cy.contains("Desbloquear cofre", { timeout: 15000 }).should("be.visible")
+      inputByLabel("Senha do cofre").type(vaultPassword)
       cy.contains("button", "Desbloquear").click()
 
-      cy.contains("Vault desbloqueado apenas nesta sessão", { timeout: 15000 }).should("be.visible")
+      cy.contains("Cofre desbloqueado apenas nesta sessão", { timeout: 15000 }).should("be.visible")
       cy.contains("Criar Secret").click()
 
       inputByLabel("Chave").type("database_url")
@@ -62,10 +62,10 @@ describe("project vault and secrets", () => {
     cy.createProject("twofa-e2e", vaultPassword).then((projectId) => {
       cy.enableTwoFactor()
       cy.visitHydrated(`/projects/${projectId}/secrets`)
-      cy.contains("Desbloquear vault", { timeout: 15000 }).should("be.visible")
-      inputByLabel("Senha mestra").type(vaultPassword)
+      cy.contains("Desbloquear cofre", { timeout: 15000 }).should("be.visible")
+      inputByLabel("Senha do cofre").type(vaultPassword)
       cy.contains("button", "Desbloquear").click()
-      cy.contains("Vault desbloqueado apenas nesta sessão", { timeout: 15000 }).should("be.visible")
+      cy.contains("Cofre desbloqueado apenas nesta sessão", { timeout: 15000 }).should("be.visible")
       cy.contains("Criar Secret").click()
       inputByLabel("Chave").type("database_url")
       inputByLabel("Valor").type("postgres://example")
@@ -90,7 +90,7 @@ describe("project vault and secrets", () => {
       cy.visit(`/projects/${projectId}/secrets?key=API_KEY`)
       cy.get('[role="dialog"]', { timeout: 15000 }).within(() => {
         cy.contains("h2", "API_KEY").should("be.visible")
-        cy.contains("Destrave o vault").should("be.visible")
+        cy.contains("Destrave o cofre").should("be.visible")
         cy.contains("Nenhuma rotação registrada.").should("be.visible")
         cy.contains("button", "Configurar expiração").click()
       })

@@ -68,6 +68,7 @@ describe("validators", () => {
         description: "API",
         vaultPassword: "VaultPassw0rd!",
         confirmVaultPassword: "VaultPassw0rd!",
+        acknowledgeLoss: true,
       }).success
     ).toBe(true)
 
@@ -76,6 +77,16 @@ describe("validators", () => {
         name: "my api",
         vaultPassword: "VaultPassw0rd!",
         confirmVaultPassword: "OtherPassw0rd!",
+        acknowledgeLoss: true,
+      }).success
+    ).toBe(false)
+
+    expect(
+      projectSchema.safeParse({
+        name: "my-api",
+        vaultPassword: "VaultPassw0rd!",
+        confirmVaultPassword: "VaultPassw0rd!",
+        acknowledgeLoss: false,
       }).success
     ).toBe(false)
   })
