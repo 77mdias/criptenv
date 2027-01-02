@@ -582,18 +582,20 @@ export function useProjectSecrets(projectId: string): UseProjectSecretsResult {
           iv: encrypted.iv,
           auth_tag: encrypted.authTag,
           reason: MANUAL_ROTATION_REASON,
+          expected_version: vaultVersion,
         })
-        const nextSecrets = secrets.map((item) =>
-          item.key === secret.key ? { ...item, value: newValue } : item
-        )
-        await pushSecrets(nextSecrets)
+        // The rotation already saved the value and moved the version on: read it back, do not push again.
+        await loadVault(activeEnv)
+        const rotate = (item: DecryptedSecret) => (item.key === secret.key ? { ...item, value: newValue } : item)
+        // Hosting gets what the environment resolves to, like after a save.
+        reportAutoSync(autoSync(activeEnv.id, (activeEnv.parent_id ? resolved : secrets).map(rotate), []))
       } catch (err) {
         setError(getErrorMessage(err, t("rotateSecret")))
       } finally {
         setSaving(false)
       }
     },
-    [activeEnv, keyMaterial, projectId, pushSecrets, secrets, t, vaultProof]
+    [activeEnv, autoSync, keyMaterial, loadVault, projectId, reportAutoSync, resolved, secrets, t, vaultProof, vaultVersion]
   )
 
   const openExpirationModal = useCallback((secret: DecryptedSecret) => {

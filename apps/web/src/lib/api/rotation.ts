@@ -31,6 +31,8 @@ export const rotationApi = {
       iv: string;
       auth_tag: string;
       reason?: string;
+      /** The vault version this was based on: 409 when it moved on meanwhile. */
+      expected_version?: number;
     },
   ): Promise<RotationResponse> {
     return request(
