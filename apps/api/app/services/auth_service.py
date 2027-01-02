@@ -11,10 +11,13 @@ from sqlalchemy import select, update, delete
 from sqlalchemy.ext.asyncio import AsyncSession
 import bcrypt
 
-from app.models.member import ProjectInvite
+from app.models.member import ProjectInvite, ProjectMember
 from app.models.personal_vault import PersonalVault, PersonalVaultFolder, PersonalVaultItem
+from app.models.project import Project
 from app.models.subscription import Subscription, SubscriptionPayment
 from app.services.billing_service import BillingService, billing_enabled
+from app.services.project_service import ProjectService
+from app.strategies.exceptions import AccountOwnsSharedProjects
 from app.models.user import (
     User,
     Session,
@@ -489,11 +492,28 @@ class AuthService:
         return user
 
     async def delete_account(self, user: User) -> bool:
-        """Permanently delete user account and all associated data."""
-        # First, and before anything is deleted: a subscription must not keep charging a deleted account.
-        # Raises (502) when Mercado Pago cannot be reached; the account stays.
-        if billing_enabled():
-            await BillingService(self.db).cancel_for_account_deletion(user)
+        """Permanently delete user account and all associated data, the projects it owns included.
+
+        Raises AccountOwnsSharedProjects when other people use one of them, and BillingProviderError when
+        Mercado Pago cannot be reached. The caller rolls back: the account stays as it was.
+        """
+        # Locked, so nobody joins one of them while this runs.
+        owned = list(await self.db.scalars(
+            select(Project).where(Project.owner_id == user.id).order_by(Project.name).with_for_update()
+        ))
+        shared = set(await self.db.scalars(
+            select(ProjectMember.project_id)
+            .where(ProjectMember.project_id.in_([project.id for project in owned]), ProjectMember.user_id != user.id)
+        ))
+        if shared:
+            raise AccountOwnsSharedProjects(
+                [{"id": str(project.id), "name": project.name} for project in owned if project.id in shared]
+            )
+
+        billing = BillingService(self.db) if billing_enabled() else None
+        charging = await billing.charging_ids(user) if billing else []
+        for project in owned:
+            await ProjectService(self.db).delete_project(project.id)
         subscriptions = select(Subscription.id).where(Subscription.user_id == user.id)
         await self.db.execute(delete(SubscriptionPayment).where(SubscriptionPayment.subscription_id.in_(subscriptions)))
         await self.db.execute(delete(Subscription).where(Subscription.user_id == user.id))
@@ -508,9 +528,12 @@ class AuthService:
         await self.db.execute(delete(PersonalVaultFolder).where(PersonalVaultFolder.user_id == user.id))
         await self.db.execute(delete(PersonalVault).where(PersonalVault.user_id == user.id))
         # The user model has cascade deletes for OAuth accounts and memberships
-        # Projects where user is owner: we delete them (cascade from User.projects)
         await self.db.delete(user)
         await self.db.flush()
+        # Last, once the database accepted everything: this is the only step a rollback does not undo. A
+        # subscription must not keep charging a deleted account, so a failure here keeps the account.
+        if billing:
+            await billing.stop_charging(charging)
         return True
 
     # ─── Two-Factor Authentication ───────────────────────────────────────────

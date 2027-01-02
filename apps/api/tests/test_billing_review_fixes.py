@@ -158,6 +158,7 @@ async def test_delete_account_route_answers_502_and_sends_no_email_when_mercado_
 ):
     enable_billing(monkeypatch)
     ana = make_user(plan="pro")
+    ana_id = ana.id
     async with factory() as db:
         db.add_all([ana, make_subscription(ana, status="active", current_period_start=T0, current_period_end=MAY_1)])
         await db.commit()
@@ -172,7 +173,7 @@ async def test_delete_account_route_answers_502_and_sends_no_email_when_mercado_
     assert response.status_code == 502
     assert sent == []
     async with factory() as db:
-        assert await db.scalar(select(User).where(User.id == ana.id)) is not None
+        assert await db.scalar(select(User).where(User.id == ana_id)) is not None
 
 
 async def test_delete_account_route_emails_after_the_account_is_gone(monkeypatch, factory, client):
@@ -196,7 +197,7 @@ async def test_an_already_cancelled_subscription_is_not_cancelled_again(svc, mp,
     await svc.cancel(ana, now=DAY_10)
     assert mp.calls.count("cancel_preapproval") == 1
 
-    await svc.cancel_for_account_deletion(ana)
+    assert await svc.charging_ids(ana) == []
 
     assert (sub.cancel_at_period_end, mp.calls.count("cancel_preapproval")) == (True, 1)
 

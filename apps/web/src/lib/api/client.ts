@@ -62,6 +62,13 @@ export function twoFactorRefusal(error: unknown): TwoFactorRefusal | null {
   return TWO_FACTOR_REFUSALS[code as keyof typeof TWO_FACTOR_REFUSALS] ?? null;
 }
 
+/** The projects with other members that stop an account from being deleted, or [] for any other error. */
+export function projectsBlockingDeletion(error: unknown): { id: string; name: string }[] {
+  if (!(error instanceof ApiError)) return [];
+  const detail = (error.body as { detail?: { code?: string; projects?: { id: string; name: string }[] } } | null)?.detail;
+  return detail?.code === "ACCOUNT_OWNS_SHARED_PROJECTS" ? (detail.projects ?? []) : [];
+}
+
 export const twoFactorHeaders = (code?: string) => (code ? { [TWO_FACTOR_HEADER]: code } : undefined);
 
 // ─── Types ─────────────────────────────────────────────────────────────────────

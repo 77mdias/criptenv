@@ -11,9 +11,9 @@ from app.services.audit_service import AuditService
 from app.schemas.member import CITokenCreate, CITokenResponse, CITokenWithPlaintext, CITokenListResponse
 from app.middleware.auth import get_current_user
 from app.models.user import User
-from app.models.member import CIToken
+from app.models.member import CISession, CIToken
 
-from sqlalchemy import select, or_
+from sqlalchemy import delete, select, or_
 
 from app.services.environment_access import hidden_names
 
@@ -287,4 +287,6 @@ async def delete_token(
         user_agent=request.headers.get("User-Agent")
     )
 
+    await db.execute(delete(CISession).where(CISession.ci_token_id == ci_token.id))
     await db.delete(ci_token)
+    await db.commit()  # get_db commits after the answer is sent: the token must be dead by then

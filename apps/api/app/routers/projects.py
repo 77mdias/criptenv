@@ -410,3 +410,4 @@ async def delete_project(
     )
 
     await project_service.delete_project(project_uuid)
+    await db.commit()  # get_db commits after the answer is sent: "deleted" must already be true

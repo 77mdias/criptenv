@@ -4,13 +4,14 @@ from uuid import UUID, uuid4
 
 import bcrypt
 from fastapi import HTTPException
-from sqlalchemy import select, func, update
+from sqlalchemy import delete, select, func, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.project import Project
 from app.models.environment import Environment
 from app.services.environment_inheritance import is_gone
-from app.models.member import ProjectMember
+from app.models.member import CISession, ProjectMember
+from app.models.secret_expiration import SecretExpiration, SecretRotation
 from app.strategies.access import get_access_strategy
 
 MAX_SLUG_LENGTH = 50
@@ -268,7 +269,11 @@ class ProjectService:
             update(Environment).where(Environment.project_id == project_id).values(parent_id=None)
             .execution_options(synchronize_session=False)
         )
+        # These point at the project but are not mapped from it, so the ORM leaves them and the database refuses.
+        for model in (SecretExpiration, SecretRotation, CISession):
+            await self.db.execute(delete(model).where(model.project_id == project_id))
         await self.db.delete(project)
+        await self.db.flush()
         return True
 
     async def active_environment_names(self, project_id: UUID) -> list[str]:

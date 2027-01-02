@@ -117,7 +117,8 @@
     "description": "Ações irreversíveis nesta conta",
     "deleteAccount": "Excluir conta",
     "deleteAccountDescription": "Remove permanentemente seus projetos, segredos e sessões",
-    "confirmWord": "DELETAR"
+    "confirmWord": "DELETAR",
+    "sharedProjects": "Estes projetos são seus e têm outros membros. Remova os membros ou exclua o projeto e tente de novo. Nada foi apagado."
   },
   "avatar": {
     "invalidType": "Apenas imagens PNG ou JPG são permitidas.",

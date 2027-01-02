@@ -455,13 +455,19 @@ class BillingService:
         await self.db.flush()
         return CancelResult(refunded=False, ends_at=target.current_period_end)
 
-    async def cancel_for_account_deletion(self, user: User) -> None:
-        """Before an account is deleted: no subscription may keep charging. No refund."""
-        for subscription in await self._subscriptions(user.id, "pending", "scheduled", *LIVE_STATUSES):
-            if not subscription.provider_subscription_id or subscription.cancel_at_period_end:
-                continue  # nothing there, or already cancelled there
+    async def charging_ids(self, user: User) -> list[str]:
+        """The user's subscriptions, by their id at Mercado Pago, that would go on charging."""
+        return [
+            subscription.provider_subscription_id
+            for subscription in await self._subscriptions(user.id, "pending", "scheduled", *LIVE_STATUSES)
+            if subscription.provider_subscription_id and not subscription.cancel_at_period_end
+        ]
+
+    async def stop_charging(self, provider_ids: list[str]) -> None:
+        """For an account being deleted: cancels there only, with no refund. The rows go with the account."""
+        for provider_id in provider_ids:
             try:
-                await self.mp.cancel_preapproval(subscription.provider_subscription_id)
+                await self.mp.cancel_preapproval(provider_id)
             except MercadoPagoError as e:
                 raise BillingProviderError() from e
 

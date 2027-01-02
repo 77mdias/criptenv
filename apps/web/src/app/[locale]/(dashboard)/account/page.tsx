@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import {
-  KeyRound, Trash2, AlertTriangle, Shield, Edit2, X, Check, Mail,
+  KeyRound, Shield, Edit2, X, Check, Mail,
   LogOut, CheckCircle2, AlertCircle, ShieldOff,
 } from "lucide-react"
 import { QRCodeSVG } from "qrcode.react"
@@ -20,6 +20,7 @@ import { ConfirmActionDialog } from "@/components/shared/confirm-action-dialog"
 import { SecurityIssuesCard } from "@/components/shared/security-issues-card"
 import { AvatarUpload } from "@/components/shared/avatar-upload"
 import { RowIcon, SectionHeader, formatDate } from "./_components/account-ui"
+import { DeleteAccountCard } from "./_components/delete-account-card"
 import { LinkedAccountsCard, type ProviderKey } from "./_components/linked-accounts-card"
 import { SessionsCard } from "./_components/sessions-card"
 import { PlanCard } from "./_components/plan-card"
@@ -214,10 +215,6 @@ export default function AccountPage() {
       return () => clearTimeout(timer)
     }
   }, [t, searchParams, router, showMessage])
-
-  // Delete account
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
-  const [deleteConfirmText, setDeleteConfirmText] = useState("")
 
   const refreshSessions = useCallback(async () => {
     setSessionsFailed(false)
@@ -428,20 +425,6 @@ export default function AccountPage() {
       showMessage(err instanceof Error ? err.message : t("messages.oauthUnlinkError"), true)
     } finally {
       setIsUnlinking(false)
-    }
-  }
-
-  const handleDeleteAccount = async () => {
-    if (deleteConfirmText !== t("dangerZone.confirmWord")) {
-      showMessage(t("messages.deleteConfirmationWord", { word: t("dangerZone.confirmWord") }), true)
-      return
-    }
-    try {
-      await authApi.deleteAccount()
-      clearAuth()
-      router.push("/")
-    } catch (err) {
-      showMessage(err instanceof Error ? err.message : t("messages.deleteError"), true)
     }
   }
 
@@ -793,55 +776,13 @@ export default function AccountPage() {
         onRevokeAll={handleRevokeAll}
       />
 
-      {/* Danger zone */}
-      <Card className="border-red-500/30 bg-red-500/5">
-        <SectionHeader
-          icon={AlertTriangle}
-          tone="danger"
-          title={t("dangerZone.title")}
-          description={t("dangerZone.description")}
-        />
-
-        {showDeleteConfirm ? (
-          <div className="space-y-3 rounded-xl border border-red-500/30 bg-[var(--surface)] p-4">
-            <p className="text-sm text-[var(--text-tertiary)] font-mono">
-              {t.rich("dangerZone.deleteWarning", {
-                word: t("dangerZone.confirmWord"),
-                strong: (chunks) => <span className="font-bold text-red-500">{chunks}</span>,
-              })}
-            </p>
-            <Input
-              value={deleteConfirmText}
-              onChange={(e) => setDeleteConfirmText(e.target.value)}
-              placeholder={t("dangerZone.confirmWord")}
-              className="font-mono"
-            />
-            <div className="flex gap-2">
-              <Button size="sm" variant="danger" onClick={handleDeleteAccount}>
-                <Trash2 className="h-4 w-4 mr-1" /> {t("dangerZone.deletePermanently")}
-              </Button>
-              <Button size="sm" variant="secondary" onClick={() => setShowDeleteConfirm(false)}>
-                {t("dangerZone.cancel")}
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl border border-red-500/20 bg-[var(--surface)] p-4">
-            <div className="flex items-center gap-3 min-w-0">
-              <RowIcon icon={Trash2} tone="danger" />
-              <div className="min-w-0">
-                <p className="text-sm font-medium text-[var(--text-primary)]">{t("dangerZone.deleteAccount")}</p>
-                <p className="text-xs text-[var(--text-muted)] font-mono">
-                  {t("dangerZone.deleteAccountDescription")}
-                </p>
-              </div>
-            </div>
-            <Button size="sm" variant="danger" className="shrink-0 self-start sm:self-auto" onClick={() => setShowDeleteConfirm(true)}>
-              <Trash2 className="h-4 w-4 mr-1" /> {t("dangerZone.deleteAccount")}
-            </Button>
-          </div>
-        )}
-      </Card>
+      <DeleteAccountCard
+        onDeleted={() => {
+          clearAuth()
+          router.push("/")
+        }}
+        onError={(message) => showMessage(message, true)}
+      />
 
         </div>
 

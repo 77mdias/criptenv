@@ -274,12 +274,15 @@ async def test_delete_account_stops_when_mercado_pago_is_down(monkeypatch, db_se
     enable_billing(monkeypatch)
     monkeypatch.setattr(auth_service, "BillingService", lambda db: svc)
     await _subscribe(svc, mp, ana)
+    await db_session.commit()
+    ana_id = ana.id
     mp.fail.add("cancel_preapproval")
 
     with pytest.raises(BillingProviderError):
         await AuthService(db_session).delete_account(ana)
+    await db_session.rollback()  # what get_db does with the error
 
-    assert await db_session.scalar(select(User).where(User.id == ana.id)) is not None
+    assert await db_session.scalar(select(User).where(User.id == ana_id)) is not None
 
 
 async def test_delete_account_skips_billing_when_disabled(db_session, mp, ana):
