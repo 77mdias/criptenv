@@ -28,6 +28,7 @@ import { Button } from "@/components/ui/button"
 import { useUIStore } from "@/stores/ui"
 import { peekCached } from "@/lib/api"
 import { canInviteProjectMembers, canManageProject, canWriteProjectSecrets } from "@/lib/project-permissions"
+import { initialEnvironment, secretHref } from "@/lib/projects/environments"
 import { cn } from "@/lib/utils"
 import type { OverviewResponse, Project } from "@/lib/api"
 import type { SecretMatrixResponse } from "@/lib/api/projects"
@@ -114,8 +115,7 @@ export function CommandPalette() {
     })
 
     const current = overview?.projects.find((project) => project.id === projectId)
-    const cliEnv =
-      current?.environments.find((env) => env.is_default)?.name ?? current?.environments[0]?.name ?? null
+    const cliEnv = initialEnvironment(current?.environments ?? [])?.name ?? null
 
     return [
       screen("dashboard", "/dashboard", LayoutDashboard),
@@ -238,7 +238,7 @@ export function CommandPalette() {
             label: key.key_id,
             hint: t("secretHint", { project: current?.name ?? "" }),
             icon: KeyRound,
-            run: runRoute(`/projects/${projectId}/secrets?key=${encodeURIComponent(key.key_id)}`),
+            run: runRoute(secretHref(projectId, key.key_id, matrix.environments.filter((env) => key.cells[env.id]))),
           }))
         : []),
     ]

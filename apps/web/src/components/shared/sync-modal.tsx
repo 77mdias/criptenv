@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl"
 import { OneWaySyncNotice } from "@/components/shared/one-way-sync-notice"
 import { ArrowDownToLine, ArrowUpFromLine } from "lucide-react"
 import { Link } from "@/i18n/navigation"
+import { ProductionConfirm } from "@/components/shared/production-confirm"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
@@ -63,6 +64,7 @@ function SyncModalBody({
   const [target, setTarget] = useState<string>(() =>
     (VERCEL_TARGETS as readonly string[]).includes(environmentName) ? environmentName : "production",
   )
+  const [confirmed, setConfirmed] = useState(false)
   const [overwrite, setOverwrite] = useState(false)
   const [running, setRunning] = useState(false)
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null)
@@ -90,6 +92,9 @@ function SyncModalBody({
   const integration = integrations?.find((item) => item.id === integrationId) ?? null
   const pushOnly = integration ? PUSH_ONLY_PROVIDERS.has(integration.provider) : false
   const effectiveDirection: Direction = pushOnly ? "push" : direction
+  // Render and Cloudflare have a single target: the live service.
+  const providerTarget = integration?.provider === "vercel" ? target : "production"
+  const pushesToProduction = effectiveDirection === "push" && providerTarget === "production"
   const nothingToPush = effectiveDirection === "push" && secrets.length === 0
 
   const run = async () => {
@@ -99,7 +104,7 @@ function SyncModalBody({
     try {
       const response = await integrationsApi.sync(projectId, integration.id, {
         direction: effectiveDirection,
-        environment: integration.provider === "vercel" ? target : "production",
+        environment: providerTarget,
         ...(effectiveDirection === "push"
           ? { secrets: secrets.map(({ key, value, kind }) => ({ key, value, ...(kind ? { kind } : {}) })) }
           : {}),
@@ -159,7 +164,10 @@ function SyncModalBody({
               <span className="text-sm font-medium text-[var(--text-secondary)]">{t("integration")}</span>
               <select
                 value={integrationId}
-                onChange={(event) => setIntegrationId(event.target.value)}
+                onChange={(event) => {
+                  setIntegrationId(event.target.value)
+                  setConfirmed(false)
+                }}
                 className={selectClass}
               >
                 {integrations.map((item) => (
@@ -212,6 +220,16 @@ function SyncModalBody({
               </Checkbox>
             )}
 
+            {integration && pushesToProduction && (
+              <ProductionConfirm
+                environmentName={providerTarget}
+                notice={t("productionTarget", { environment: environmentName, name: integration.name })}
+                label={t("productionConfirm")}
+                checked={confirmed}
+                onChange={setConfirmed}
+              />
+            )}
+
             <p className="font-mono text-xs text-[var(--text-muted)]">
               {effectiveDirection === "push"
                 ? t("pushSummary", { count: secrets.length })
@@ -236,7 +254,7 @@ function SyncModalBody({
           <Button
             icon={effectiveDirection === "push" ? ArrowUpFromLine : ArrowDownToLine}
             loading={running}
-            disabled={!integration || nothingToPush}
+            disabled={!integration || nothingToPush || (pushesToProduction && !confirmed)}
             onClick={run}
           >
             {t("submit")}

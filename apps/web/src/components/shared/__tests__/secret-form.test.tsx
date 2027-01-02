@@ -32,7 +32,7 @@ describe("SecretForm", () => {
       expect(onSubmit).toHaveBeenCalledWith({
         key: "DATABASE_URL",
         value: "postgres://localhost",
-        kind: "config",
+        kind: "secret",
       })
     )
   })
@@ -52,13 +52,39 @@ describe("SecretForm", () => {
     expect(valueInput).toHaveAttribute("type", "password")
   })
 
-  it("offers Config and Secret with Config chosen for a new variable", () => {
+  it("starts a new variable as Secret and warns when Config is chosen", async () => {
     render(<SecretForm open title="Novo Secret" onOpenChange={jest.fn()} onSubmit={jest.fn()} />)
 
     expect(screen.getByRole("group", { name: "Tipo" })).toBeInTheDocument()
-    expect(screen.getByRole("radio", { name: /Config/ })).toBeChecked()
-    expect(screen.getByRole("radio", { name: /Secret/ })).not.toBeChecked()
-    expect(screen.getByText("Na Vercel ninguém lê depois de salvo")).toBeInTheDocument()
+    expect(screen.getByRole("radio", { name: /Secret/ })).toBeChecked()
+    expect(screen.getByRole("radio", { name: /Config/ })).not.toBeChecked()
+    expect(screen.queryByText(/Config fica legível na hospedagem/)).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole("radio", { name: /Config/ }))
+    expect(screen.getByText(/Config fica legível na hospedagem/)).toBeInTheDocument()
+  })
+
+  it("does not show an example key that could pass for a filled value", () => {
+    render(<SecretForm open title="Novo Secret" onOpenChange={jest.fn()} onSubmit={jest.fn()} />)
+
+    expect(screen.getByLabelText("Chave")).toHaveAttribute("placeholder", "Digite o nome da chave")
+  })
+
+  it("asks for a confirmation before saving to production", async () => {
+    const onSubmit = jest.fn()
+    render(
+      <SecretForm open title="Novo Secret" productionName="Production" onOpenChange={jest.fn()} onSubmit={onSubmit} />
+    )
+    await userEvent.type(screen.getByLabelText("Chave"), "api_key")
+    await userEvent.type(screen.getByLabelText("Valor"), "fake")
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }))
+
+    expect(screen.getByText("Marque a confirmação para gravar neste ambiente.")).toBeInTheDocument()
+    expect(onSubmit).not.toHaveBeenCalled()
+
+    await userEvent.click(screen.getByRole("checkbox", { name: "Confirmo que quero gravar em Production." }))
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ key: "API_KEY", value: "fake", kind: "secret" }))
   })
 
   it("submits the chosen kind", async () => {
@@ -67,14 +93,14 @@ describe("SecretForm", () => {
 
     await userEvent.type(screen.getByLabelText("Chave"), "database_url")
     await userEvent.type(screen.getByLabelText("Valor"), "postgres://localhost")
-    await userEvent.click(screen.getByRole("radio", { name: /Secret/ }))
+    await userEvent.click(screen.getByRole("radio", { name: /Config/ }))
     await userEvent.click(screen.getByRole("button", { name: "Salvar" }))
 
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith({
         key: "DATABASE_URL",
         value: "postgres://localhost",
-        kind: "secret",
+        kind: "config",
       })
     )
   })

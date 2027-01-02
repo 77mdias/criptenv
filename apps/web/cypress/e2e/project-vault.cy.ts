@@ -58,6 +58,27 @@ describe("project vault and secrets", () => {
     })
   })
 
+  it("opens in development and asks for a confirmation to write to production", () => {
+    cy.createProject("defaults-e2e", vaultPassword).then((projectId) => {
+      cy.visit(`/projects/${projectId}/secrets`)
+      cy.contains('[role="tab"]', "Development", { timeout: 15000 }).should("have.attr", "aria-selected", "true")
+      inputByLabel("Senha do cofre").type(vaultPassword)
+      cy.contains("button", "Desbloquear").click()
+      cy.contains("Cofre desbloqueado apenas nesta sessão", { timeout: 15000 }).should("be.visible")
+
+      cy.contains('[role="tab"]', "Production").click()
+      cy.contains("O que mudar aqui vale para o ambiente no ar.").should("be.visible")
+      cy.contains("Criar Secret", { timeout: 15000 }).click()
+      inputByLabel("Chave").type("live_key")
+      inputByLabel("Valor").type("fake-live-value")
+      cy.contains("button", "Salvar").click()
+      cy.contains("Marque a confirmação para gravar neste ambiente.").should("be.visible")
+      cy.contains("label", "Confirmo que quero gravar em").click()
+      cy.contains("button", "Salvar").click()
+      cy.contains("LIVE_KEY", { timeout: 15000 }).should("be.visible")
+    })
+  })
+
   it("an account with 2FA only removes a secret with a valid code", () => {
     cy.createProject("twofa-e2e", vaultPassword).then((projectId) => {
       cy.enableTwoFactor()

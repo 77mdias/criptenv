@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl"
 import { Link } from "@/i18n/navigation"
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import type { SecretMatrixResponse } from "@/lib/api/projects"
+import { secretHref } from "@/lib/projects/environments"
 import { matrixRows } from "@/lib/projects/matrix"
 import { cn } from "@/lib/utils"
 
@@ -86,7 +87,7 @@ export function KeyMatrix({ projectId, matrix }: KeyMatrixProps) {
                     scope="row"
                     className="max-w-[16rem] truncate border-t border-[var(--border)] py-2 pr-4 text-left font-mono text-xs font-normal text-[var(--text-primary)]"
                   >
-                    <Link href={`/projects/${projectId}/secrets?key=${encodeURIComponent(row.key)}`} className="hover:underline">
+                    <Link href={secretHref(projectId, row.key, matrix.environments.filter((_, index) => row.cells[index]))} className="hover:underline">
                       {row.key}
                     </Link>
                   </th>
