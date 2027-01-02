@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from typing import Any, Literal, Optional
 from datetime import datetime
 from uuid import UUID
@@ -71,6 +71,24 @@ class VaultResolvedResponse(BaseModel):
     unset_keys: list[str] = []
     # [the environment, its parent, ...]
     chain: list[EnvironmentRef]
+
+
+class VaultAccessEvent(BaseModel):
+    """What someone did with the vault in the dashboard, where the decryption happens.
+    Only a key name travels: any other field is refused, so a value cannot be sent by mistake."""
+    model_config = ConfigDict(extra="forbid")
+
+    action: Literal[
+        "secret.revealed", "secret.copied",
+        "vault.unlocked", "vault.locked", "vault.unlock_failed", "vault.exported",
+    ]
+    secret_key: Optional[str] = Field(default=None, min_length=1, max_length=255)
+
+    @model_validator(mode="after")
+    def key_only_for_secret_actions(self):
+        if self.action.startswith("secret.") != (self.secret_key is not None):
+            raise ValueError("secret_key is required for secret.* actions and refused for the others")
+        return self
 
 
 class VaultConflictError(BaseModel):

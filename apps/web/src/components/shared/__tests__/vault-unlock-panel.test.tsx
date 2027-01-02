@@ -54,10 +54,13 @@ describe("VaultUnlockPanel", () => {
   it("shows an error when unlock fails", async () => {
     mockedUnlockProjectVault.mockRejectedValue(new Error("bad password"))
 
-    render(<VaultUnlockPanel vaultConfig={vaultConfig} onUnlock={jest.fn()} />)
+    const onUnlockFailed = jest.fn()
+    render(<VaultUnlockPanel vaultConfig={vaultConfig} onUnlock={jest.fn()} onUnlockFailed={onUnlockFailed} />)
     await userEvent.type(screen.getByLabelText("Senha do cofre"), "wrong-password")
     await userEvent.click(screen.getByRole("button", { name: "Desbloquear" }))
 
     expect(await screen.findByText("Não foi possível desbloquear o cofre com essa senha.")).toBeInTheDocument()
+    // Reported without the password that was tried.
+    expect(onUnlockFailed).toHaveBeenCalledWith()
   })
 })

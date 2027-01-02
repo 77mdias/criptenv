@@ -18,6 +18,7 @@ interface SecretsTableProps {
   onSelectAllChange?: (selected: boolean) => void
   onClearSelection?: () => void
   onBulkDelete?: () => void
+  onReveal: (secret: DecryptedSecret) => Promise<boolean>
   onCopy: (secret: DecryptedSecret) => void
   onEdit: (secret: DecryptedSecret) => void
   onDelete: (secret: DecryptedSecret) => void
@@ -67,6 +68,7 @@ export function SecretsTable({
   onSelectAllChange,
   onClearSelection,
   onBulkDelete,
+  onReveal,
   onCopy,
   onEdit,
   onDelete,
@@ -153,6 +155,7 @@ export function SecretsTable({
             selectable={selectionEnabled}
             selected={selectedKeySet.has(secret.key)}
             onSelectChange={onSelectChange}
+            onReveal={onReveal}
             onCopy={onCopy}
             onEdit={onEdit}
             onDelete={onDelete}

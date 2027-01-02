@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react"
+import { act, fireEvent, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { SecretRow, type DecryptedSecret } from "../secret-row"
 
@@ -18,7 +18,7 @@ const secret: DecryptedSecret = {
 describe("SecretRow", () => {
   it("reveals and hides secret values", async () => {
     render(
-      <SecretRow secret={secret} environmentName="Production" onCopy={jest.fn()} onEdit={jest.fn()} onDelete={jest.fn()} />
+      <SecretRow secret={secret} environmentName="Production" onReveal={jest.fn().mockResolvedValue(true)} onCopy={jest.fn()} onEdit={jest.fn()} onDelete={jest.fn()} />
     )
 
     expect(screen.queryByText(secret.value)).not.toBeInTheDocument()
@@ -28,12 +28,39 @@ describe("SecretRow", () => {
     expect(screen.queryByText(secret.value)).not.toBeInTheDocument()
   })
 
+  it("keeps the value hidden when the access could not be recorded", async () => {
+    const onReveal = jest.fn().mockResolvedValue(false)
+    render(
+      <SecretRow secret={secret} environmentName="Production" onReveal={onReveal} onCopy={jest.fn()} onEdit={jest.fn()} onDelete={jest.fn()} />
+    )
+    await userEvent.click(screen.getByRole("button", { name: "Revelar secret" }))
+
+    expect(onReveal).toHaveBeenCalledWith(secret)
+    expect(screen.queryByText(secret.value)).not.toBeInTheDocument()
+  })
+
+  it("hides a revealed value by itself after 30 seconds", async () => {
+    jest.useFakeTimers()
+    try {
+      render(
+        <SecretRow secret={secret} environmentName="Production" onReveal={async () => true} onCopy={jest.fn()} onEdit={jest.fn()} onDelete={jest.fn()} />
+      )
+      await act(async () => fireEvent.click(screen.getByRole("button", { name: "Revelar secret" })))
+      act(() => void jest.advanceTimersByTime(29_000))
+      expect(screen.getByText(secret.value)).toBeInTheDocument()
+      act(() => void jest.advanceTimersByTime(1_000))
+      expect(screen.queryByText(secret.value)).not.toBeInTheDocument()
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
   it("labels the variable with its kind and still reveals a Secret", async () => {
     render(
       <SecretRow
         secret={{ ...secret, kind: "secret" }}
         environmentName="Production"
-        onCopy={jest.fn()}
+        onReveal={jest.fn().mockResolvedValue(true)} onCopy={jest.fn()}
         onEdit={jest.fn()}
         onDelete={jest.fn()}
       />
@@ -46,7 +73,7 @@ describe("SecretRow", () => {
 
   it("labels a variable without kind as Config", () => {
     render(
-      <SecretRow secret={secret} environmentName="Production" onCopy={jest.fn()} onEdit={jest.fn()} onDelete={jest.fn()} />
+      <SecretRow secret={secret} environmentName="Production" onReveal={jest.fn().mockResolvedValue(true)} onCopy={jest.fn()} onEdit={jest.fn()} onDelete={jest.fn()} />
     )
 
     expect(screen.getByText("Config")).toBeInTheDocument()
@@ -58,7 +85,7 @@ describe("SecretRow", () => {
     const onDelete = jest.fn()
 
     render(
-      <SecretRow secret={secret} environmentName="Production" onCopy={onCopy} onEdit={onEdit} onDelete={onDelete} />
+      <SecretRow secret={secret} environmentName="Production" onReveal={jest.fn().mockResolvedValue(true)} onCopy={onCopy} onEdit={onEdit} onDelete={onDelete} />
     )
 
     expect(screen.getByText("3 dias")).toBeInTheDocument()
@@ -78,7 +105,7 @@ describe("SecretRow", () => {
         secret={secret}
         environmentName="Production"
         canManageSecrets={false}
-        onCopy={jest.fn()}
+        onReveal={jest.fn().mockResolvedValue(true)} onCopy={jest.fn()}
         onEdit={jest.fn()}
         onDelete={jest.fn()}
         onRotate={jest.fn()}
@@ -103,7 +130,7 @@ describe("SecretRow", () => {
         selectable
         selected={false}
         onSelectChange={onSelectChange}
-        onCopy={jest.fn()}
+        onReveal={jest.fn().mockResolvedValue(true)} onCopy={jest.fn()}
         onEdit={jest.fn()}
         onDelete={jest.fn()}
       />
@@ -123,7 +150,7 @@ describe("SecretRow", () => {
         selectable
         selected
         onSelectChange={jest.fn()}
-        onCopy={jest.fn()}
+        onReveal={jest.fn().mockResolvedValue(true)} onCopy={jest.fn()}
         onEdit={jest.fn()}
         onDelete={jest.fn()}
       />
@@ -142,7 +169,7 @@ describe("SecretRow", () => {
         environmentName="dev/wt-x"
         selectable
         onSelectChange={jest.fn()}
-        onCopy={jest.fn()}
+        onReveal={jest.fn().mockResolvedValue(true)} onCopy={jest.fn()}
         onEdit={onEdit}
         onDelete={onDelete}
         onRotate={jest.fn()}

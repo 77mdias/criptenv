@@ -14,6 +14,7 @@ import { peekCached, projectsApi, vaultApi } from "@/lib/api"
 import type { Project } from "@/lib/api"
 import type { SecretMatrixResponse } from "@/lib/api/projects"
 import { deriveProjectEnvironmentKey } from "@/lib/crypto"
+import type { VaultAccessAction } from "@/lib/api/client"
 import { compareKeys, compareValues, type ValueComparison } from "@/lib/projects/compare"
 import { useCryptoStore } from "@/stores/crypto"
 import { decryptVault } from "../secrets/vault-crypto"
@@ -81,6 +82,10 @@ function CompareEnvironments({ projectId }: { projectId: string }) {
 
   const keys = useMemo(() => (matrix ? compareKeys(matrix, envA, envB) : null), [matrix, envA, envB])
   const envName = (id: string) => matrix?.environments.find((env) => env.id === id)?.name ?? ""
+
+  // Like on the secrets page: unlocking is recorded, and a failure to record does not stop the person.
+  const reportAccess = (action: VaultAccessAction) =>
+    void vaultApi.recordAccess(projectId, envA, action).catch(() => undefined)
 
   const choose = (side: "a" | "b", id: string) => {
     runRef.current += 1
@@ -183,7 +188,11 @@ function CompareEnvironments({ projectId }: { projectId: string }) {
             {!unlocked ? (
               <VaultUnlockPanel
                 vaultConfig={project?.vault_config}
-                onUnlock={(material) => unlockProject(projectId, material.keyMaterial, material.vaultProof)}
+                onUnlock={(material) => {
+                  unlockProject(projectId, material.keyMaterial, material.vaultProof)
+                  reportAccess("vault.unlocked")
+                }}
+                onUnlockFailed={() => reportAccess("vault.unlock_failed")}
               />
             ) : values === null ? (
               <Button onClick={runValueComparison} loading={comparing} disabled={envA === envB || keys.both.length === 0}>

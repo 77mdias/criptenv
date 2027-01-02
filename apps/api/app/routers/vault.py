@@ -4,14 +4,16 @@ from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from uuid import UUID
 
+from app.config import settings
 from app.database import get_db
 from app.services.project_service import ProjectService
 from app.services.vault_service import VaultService, ConflictError, UnsetOnRootEnvironment
 from app.services.audit_service import AuditService
 from app.schemas.vault import (
-    EnvironmentRef, VaultBlobPull, VaultPullResponse, VaultPushRequest, VaultResolvedBlob, VaultResolvedResponse,
+    EnvironmentRef, VaultAccessEvent, VaultBlobPull, VaultPullResponse, VaultPushRequest, VaultResolvedBlob, VaultResolvedResponse,
 )
 from app.middleware.auth import get_current_user, get_current_auth_context, AuthContext
+from app.middleware.rate_limit import get_client_ip
 from app.middleware.second_factor import require_second_factor
 from app.middleware.ci_auth import (
     CI_SESSION_PREFIX,
@@ -440,3 +442,49 @@ async def get_vault_version(
         "version": version,
         "blob_count": blob_count
     }
+
+
+@router.post("/access-events", status_code=status.HTTP_204_NO_CONTENT)
+async def record_access_event(
+    project_id: UUID,
+    environment_id: UUID,
+    payload: VaultAccessEvent,
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Audit trail of what only the browser sees: reveal, copy, unlock, lock, export, wrong password.
+
+    Reported by the client, so it proves that this session asked for the value, not that nobody else
+    read it: the ciphertext handed out is in `vault.pulled`. See docs/security/access-audit.md.
+    """
+    member = await ProjectService(db).check_user_access(current_user.id, project_id)
+    if not member:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    environment = await _get_environment_or_404(db, project_id, environment_id)
+    if environment.restricted and not sees_restricted(member.role):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Environment not found")
+
+    metadata = {"auth_type": "session", "reported_by": "client", "environment_name": environment.name}
+    if payload.secret_key is not None:
+        try:
+            resolved = await inheritance.resolve(db, await inheritance.load_chain(db, environment))
+        except inheritance.InheritanceError as error:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error))
+        # Only a key that exists is recorded: the trail holds no invented name, nor a value sent as one.
+        if payload.secret_key not in resolved:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Secret not found")
+        metadata["secret_key"] = payload.secret_key
+
+    await AuditService(db).log(
+        action=payload.action,
+        resource_type="secret" if payload.secret_key else "vault",
+        resource_id=environment_id,
+        user_id=current_user.id,
+        project_id=project_id,
+        metadata=metadata,
+        ip_address=get_client_ip(request, settings.trusted_proxies_set),
+        user_agent=(request.headers.get("User-Agent") or "")[:512] or None,
+    )
+    # get_db commits only after the response is sent, and the browser shows the value as soon as it arrives.
+    await db.commit()

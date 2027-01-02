@@ -1,10 +1,10 @@
 "use client"
 
-import { useState } from "react"
 import { useLocale, useTranslations } from "next-intl"
 import { Clipboard, Eye, EyeOff, KeyRound, Pencil, Trash2, RotateCcw, Clock, Unlink } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { useReveal } from "@/hooks/use-reveal"
 import { cn, formatRelativeTime } from "@/lib/utils"
 import type { SecretKind } from "@/lib/api"
 import { ExpirationBadge } from "./expiration-badge"
@@ -25,6 +25,8 @@ interface SecretRowProps {
   secret: DecryptedSecret
   environmentName: string
   canManageSecrets?: boolean
+  /** Records the access; the value is shown only if it resolves true. */
+  onReveal: (secret: DecryptedSecret) => Promise<boolean>
   onCopy: (secret: DecryptedSecret) => void
   onEdit: (secret: DecryptedSecret) => void
   onDelete: (secret: DecryptedSecret) => void
@@ -40,6 +42,7 @@ export function SecretRow({
   secret,
   environmentName,
   canManageSecrets = true,
+  onReveal,
   onCopy,
   onEdit,
   onDelete,
@@ -50,7 +53,7 @@ export function SecretRow({
   onSetExpiration,
   onOpenDetails,
 }: SecretRowProps) {
-  const [revealed, setRevealed] = useState(false)
+  const { revealed, pending, toggle } = useReveal(() => onReveal(secret))
   const t = useTranslations("secrets.row")
   const tKinds = useTranslations("secrets.kinds")
   const locale = useLocale()
@@ -135,7 +138,8 @@ export function SecretRow({
           size="icon"
           className="h-8 w-8"
           aria-label={revealed ? t("hide") : t("reveal")}
-          onClick={() => setRevealed((current) => !current)}
+          disabled={pending}
+          onClick={() => void toggle()}
         >
           {revealed ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
         </Button>

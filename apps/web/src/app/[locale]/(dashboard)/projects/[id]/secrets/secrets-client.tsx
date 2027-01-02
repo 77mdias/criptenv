@@ -247,9 +247,13 @@ export function SecretsClient({ projectId }: SecretsClientProps) {
         <VaultUnlockPanel
           vaultConfig={state.project?.vault_config}
           onUnlock={actions.unlockVault}
+          onUnlockFailed={actions.reportUnlockFailure}
         />
       ) : (
         <UnlockedVaultPanel
+          // A new environment starts with every value hidden.
+          key={state.activeEnv?.id}
+          onReveal={(secret) => actions.authorizeAccess("secret.revealed", secret.key)}
           secrets={state.secretsWithExpiration}
           environmentName={state.activeEnvName}
           emptyCommand={
@@ -296,6 +300,7 @@ export function SecretsClient({ projectId }: SecretsClientProps) {
         initialValue={state.editingSecret}
         loading={state.saving}
         productionName={productionName}
+        onReveal={(key) => actions.authorizeAccess("secret.revealed", key)}
         onOpenChange={actions.setFormOpen}
         onSubmit={actions.saveSecret}
       />
@@ -409,6 +414,7 @@ export function SecretsClient({ projectId }: SecretsClientProps) {
       <ExportModal
         open={state.exportOpen}
         onOpenChange={actions.setExportOpen}
+        authorize={() => actions.authorizeAccess("vault.exported")}
         secrets={state.visibleSecrets}
       />
     </div>

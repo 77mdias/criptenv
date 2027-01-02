@@ -11,9 +11,10 @@ import { unlockProjectVault, type ProjectVaultConfig, type ProjectVaultMaterial 
 interface VaultUnlockPanelProps {
   vaultConfig?: ProjectVaultConfig | null
   onUnlock: (material: ProjectVaultMaterial) => void
+  onUnlockFailed?: () => void
 }
 
-export function VaultUnlockPanel({ vaultConfig, onUnlock }: VaultUnlockPanelProps) {
+export function VaultUnlockPanel({ vaultConfig, onUnlock, onUnlockFailed }: VaultUnlockPanelProps) {
   const t = useTranslations("secrets.unlock")
   const [password, setPassword] = useState("")
   const [loading, setLoading] = useState(false)
@@ -31,6 +32,7 @@ export function VaultUnlockPanel({ vaultConfig, onUnlock }: VaultUnlockPanelProp
       onUnlock(material)
     } catch {
       setError(t("unlockError"))
+      onUnlockFailed?.()
     } finally {
       setLoading(false)
     }

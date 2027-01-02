@@ -155,4 +155,24 @@ describe("SecretForm", () => {
     await userEvent.click(screen.getByRole("button", { name: "Cancelar" }))
     expect(onOpenChange).toHaveBeenCalledWith(false)
   })
+
+  it("records the access before showing the value of an existing variable", async () => {
+    const onReveal = jest.fn().mockResolvedValueOnce(false).mockResolvedValue(true)
+    render(
+      <SecretForm
+        open
+        title="Editar"
+        initialValue={{ key: "A_KEY", value: "stored", kind: "secret" }}
+        onReveal={onReveal}
+        onOpenChange={jest.fn()}
+        onSubmit={jest.fn()}
+      />
+    )
+    await userEvent.click(screen.getByRole("button", { name: "Mostrar valor" }))
+    expect(onReveal).toHaveBeenCalledWith("A_KEY")
+    expect(screen.getByLabelText("Valor")).toHaveAttribute("type", "password")
+
+    await userEvent.click(screen.getByRole("button", { name: "Mostrar valor" }))
+    expect(screen.getByLabelText("Valor")).toHaveAttribute("type", "text")
+  })
 })

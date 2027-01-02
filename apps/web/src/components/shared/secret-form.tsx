@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog"
 import { ProductionConfirm } from "@/components/shared/production-confirm"
 import { Input } from "@/components/ui/input"
+import { useReveal } from "@/hooks/use-reveal"
 import type { SecretKind } from "@/lib/api"
 import { createSecretSchema } from "@/lib/validators/schemas"
 
@@ -33,6 +34,8 @@ interface SecretFormProps {
   loading?: boolean
   /** Set when saving writes to the live environment: asks for an extra confirmation. */
   productionName?: string
+  /** Showing the value of an existing variable is a reveal: recorded first, like in the list. */
+  onReveal?: (key: string) => Promise<boolean>
   onOpenChange: (open: boolean) => void
   onSubmit: (value: SecretFormValue) => Promise<void> | void
 }
@@ -43,6 +46,7 @@ export function SecretForm({
   initialValue,
   loading = false,
   productionName,
+  onReveal,
   onOpenChange,
   onSubmit,
 }: SecretFormProps) {
@@ -55,6 +59,7 @@ export function SecretForm({
       initialValue={initialValue}
       loading={loading}
       productionName={productionName}
+      onReveal={onReveal}
       onOpenChange={onOpenChange}
       onSubmit={onSubmit}
     />
@@ -66,6 +71,7 @@ function SecretFormDialog({
   initialValue,
   loading,
   productionName,
+  onReveal,
   onOpenChange,
   onSubmit,
 }: Omit<SecretFormProps, "open">) {
@@ -75,7 +81,9 @@ function SecretFormDialog({
   const secretSchema = useMemo(() => createSecretSchema(t), [t])
   const [keyName, setKeyName] = useState(initialValue?.key ?? "")
   const [value, setValue] = useState(initialValue?.value ?? "")
-  const [showValue, setShowValue] = useState(false)
+  const { revealed: showValue, pending, toggle } = useReveal(
+    initialValue && onReveal ? () => onReveal(initialValue.key) : undefined
+  )
   const [kind, setKind] = useState<SecretKind>(initialValue ? (initialValue.kind ?? "config") : "secret")
   // Saving an old variable without picking a type must not turn it into an explicit Config.
   const [kindPicked, setKindPicked] = useState(!initialValue || Boolean(initialValue.kind))
@@ -130,7 +138,8 @@ function SecretFormDialog({
             suffix={
               <button
                 type="button"
-                onClick={() => setShowValue((shown) => !shown)}
+                disabled={pending}
+                onClick={() => void toggle()}
                 aria-label={showValue ? t("hideValue") : t("showValue")}
                 className="flex text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               >

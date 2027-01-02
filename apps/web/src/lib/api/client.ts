@@ -199,6 +199,14 @@ export interface VaultResolvedResponse {
   chain: { id: string; name: string }[];
 }
 
+export type VaultAccessAction =
+  | "secret.revealed"
+  | "secret.copied"
+  | "vault.unlocked"
+  | "vault.locked"
+  | "vault.unlock_failed"
+  | "vault.exported";
+
 export interface VaultVersionResponse {
   version: number;
   blob_count: number;

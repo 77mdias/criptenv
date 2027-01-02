@@ -41,9 +41,10 @@ export function compareValues(
     })
 }
 
-/** Same as the CLI's `criptenv diff --show-values`: 2 first and 2 last characters, the rest hidden. */
+/** 2 first and 2 last characters of a long value. A short one is hidden whole, length included: this
+ *  preview is not recorded as a reveal, so it must not work as one. */
 export function maskValue(value: string): string {
   if (!value) return "<empty>"
-  if (value.length <= 4) return "*".repeat(value.length)
+  if (value.length < 12) return "********"
   return `${value.slice(0, 2)}${"*".repeat(value.length - 4)}${value.slice(-2)}`
 }

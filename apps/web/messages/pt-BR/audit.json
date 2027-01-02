@@ -60,6 +60,12 @@
     "token_deleted": "{actor} excluiu um token de CI",
     "token_revoked": "{actor} revogou um token de CI",
     "vault_pushed": "{actor} atualizou o cofre ({count, plural, =0 {sem secrets} one {# secret} other {# secrets}})",
-    "unknown": "{actor} executou {action}"
+    "unknown": "{actor} executou {action}",
+    "secret_revealed": "{actor} revelou {key} em {environment}",
+    "secret_copied": "{actor} copiou {key} de {environment}",
+    "vault_exported": "{actor} exportou o .env de {environment}",
+    "vault_unlocked": "{actor} desbloqueou o cofre em {environment}",
+    "vault_locked": "{actor} bloqueou o cofre em {environment}",
+    "vault_unlock_failed": "{actor} errou a senha do cofre em {environment}"
   }
 }

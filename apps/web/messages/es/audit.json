@@ -60,6 +60,12 @@
     "token_deleted": "{actor} eliminó un token de CI",
     "token_revoked": "{actor} revocó un token de CI",
     "vault_pushed": "{actor} actualizó la bóveda ({count, plural, =0 {sin secrets} one {# secret} other {# secrets}})",
-    "unknown": "{actor} ejecutó {action}"
+    "unknown": "{actor} ejecutó {action}",
+    "secret_revealed": "{actor} reveló {key} en {environment}",
+    "secret_copied": "{actor} copió {key} de {environment}",
+    "vault_exported": "{actor} exportó el .env de {environment}",
+    "vault_unlocked": "{actor} desbloqueó la bóveda en {environment}",
+    "vault_locked": "{actor} bloqueó la bóveda en {environment}",
+    "vault_unlock_failed": "{actor} falló la contraseña de la bóveda en {environment}"
   }
 }

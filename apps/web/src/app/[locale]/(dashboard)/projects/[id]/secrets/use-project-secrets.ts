@@ -15,7 +15,8 @@ import {
 } from "@/components/shared/secret-counts"
 import { deriveProjectEnvironmentKey, encrypt } from "@/lib/crypto"
 import { environmentsApi, peekCached, projectsApi, rotationApi, vaultApi } from "@/lib/api"
-import { twoFactorRefusal } from "@/lib/api/client"
+import { twoFactorRefusal, type VaultAccessAction } from "@/lib/api/client"
+import { copyWhenReady } from "@/lib/clipboard"
 import { initialEnvironment } from "@/lib/projects/environments"
 import { useCryptoStore } from "@/stores/crypto"
 import { toast } from "@/stores/toast"
@@ -84,6 +85,9 @@ interface UseProjectSecretsResult {
     /** Sends the open environment again to its bound connections, with the removals still owed. */
     resendAutoSync: () => void
     copySecret: (secret: DecryptedSecret) => Promise<void>
+    /** Records the access first; false (with a notice) when that fails, and the value must stay hidden. */
+    authorizeAccess: (action: VaultAccessAction, secretKey?: string) => Promise<boolean>
+    reportUnlockFailure: () => void
     rotateSecret: (secret: DecryptedSecret) => Promise<void>
     openExpirationModal: (secret: DecryptedSecret) => void
     closeExpirationModal: () => void
@@ -215,6 +219,7 @@ export function useProjectSecrets(projectId: string): UseProjectSecretsResult {
       } catch (err) {
         if (!shouldApply()) return
         setSecrets([])
+        setResolved([])
         setError(getErrorMessage(err, t("loadSecrets")))
       } finally {
         if (shouldApply()) {
@@ -512,12 +517,46 @@ export function useProjectSecrets(projectId: string): UseProjectSecretsResult {
     [pushSecrets, secrets]
   )
 
+  const activeEnvId = activeEnv?.id
+  const recordAccess = useCallback(
+    async (action: VaultAccessAction, secretKey?: string) => {
+      if (!activeEnvId) throw new Error("No environment open")
+      await vaultApi.recordAccess(projectId, activeEnvId, action, secretKey)
+    },
+    [activeEnvId, projectId]
+  )
+
+  const authorizeAccess = useCallback(
+    (action: VaultAccessAction, secretKey?: string) =>
+      recordAccess(action, secretKey).then(
+        () => true,
+        () => {
+          toast(tRow("notRecorded"))
+          return false
+        }
+      ),
+    [recordAccess, tRow]
+  )
+
+  // Nothing is released by these, so a failure to record them does not stop the person.
+  const reportAccess = useCallback(
+    (action: VaultAccessAction) => void recordAccess(action).catch(() => undefined),
+    [recordAccess]
+  )
+  const reportUnlockFailure = useCallback(() => reportAccess("vault.unlock_failed"), [reportAccess])
+
   const copySecret = useCallback(async (secret: DecryptedSecret) => {
+    const recorded = recordAccess("secret.copied", secret.key)
+    try {
+      await copyWhenReady(recorded.then(() => secret.value))
+    } catch {
+      toast(tRow(await recorded.then(() => "copyFailed" as const, () => "notRecorded" as const)))
+      return
+    }
+    // Only now: after a refused copy, the previous secret is still there and must still be cleared.
     for (const timer of copyTimersRef.current) {
       window.clearTimeout(timer)
     }
-
-    await navigator.clipboard.writeText(secret.value)
     toast(tRow("copied", { key: secret.key }))
 
     copyTimersRef.current = [
@@ -525,7 +564,7 @@ export function useProjectSecrets(projectId: string): UseProjectSecretsResult {
         navigator.clipboard.writeText("").catch(() => undefined)
       }, 30000),
     ]
-  }, [tRow])
+  }, [recordAccess, tRow])
 
   const rotateSecret = useCallback(
     async (secret: DecryptedSecret) => {
@@ -598,6 +637,10 @@ export function useProjectSecrets(projectId: string): UseProjectSecretsResult {
 
   const setActiveEnv = useCallback((environment: Environment) => {
     setVaultLoading(true)
+    // The values on hand belong to the environment being left: exported or sent now, they would be
+    // recorded (and named) as the new one's.
+    setSecrets([])
+    setResolved([])
     setActiveEnvState(environment)
     dismissAutoSync()
   }, [dismissAutoSync])
@@ -605,8 +648,9 @@ export function useProjectSecrets(projectId: string): UseProjectSecretsResult {
   const unlockVault = useCallback(
     (material: { keyMaterial: CryptoKey; vaultProof: string }) => {
       unlockProject(projectId, material.keyMaterial, material.vaultProof)
+      reportAccess("vault.unlocked")
     },
-    [projectId, unlockProject]
+    [projectId, reportAccess, unlockProject]
   )
 
   const lockVault = useCallback(() => {
@@ -614,7 +658,8 @@ export function useProjectSecrets(projectId: string): UseProjectSecretsResult {
     setResolved([])
     dismissAutoSync()
     clearSession()
-  }, [clearSession, dismissAutoSync])
+    reportAccess("vault.locked")
+  }, [clearSession, dismissAutoSync, reportAccess])
 
   return {
     state: {
@@ -662,6 +707,8 @@ export function useProjectSecrets(projectId: string): UseProjectSecretsResult {
       dismissAutoSync,
       resendAutoSync,
       copySecret,
+      authorizeAccess,
+      reportUnlockFailure,
       rotateSecret,
       openExpirationModal,
       closeExpirationModal,

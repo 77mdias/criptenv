@@ -31,19 +31,20 @@ describe("compareKeys", () => {
 
 describe("compareValues", () => {
   it("says, for each key in both, whether the values match", () => {
-    const a = [{ key: "API_URL", value: "https://dev" }, { key: "PORT", value: "80" }, { key: "DEBUG", value: "1" }]
-    const b = [{ key: "API_URL", value: "https://prod" }, { key: "PORT", value: "80" }]
+    const a = [{ key: "API_URL", value: "https://dev.test" }, { key: "PORT", value: "80" }, { key: "DEBUG", value: "1" }]
+    const b = [{ key: "API_URL", value: "https://prod.test" }, { key: "PORT", value: "80" }]
     expect(compareValues(a, b)).toEqual([
-      { key: "API_URL", same: false, a: "ht*******ev", b: "ht********od" },
-      { key: "PORT", same: true, a: "**", b: "**" },
+      { key: "API_URL", same: false, a: "ht************st", b: "ht*************st" },
+      { key: "PORT", same: true, a: "********", b: "********" },
     ])
   })
 })
 
 describe("maskValue", () => {
-  it("matches the CLI's diff --show-values mask", () => {
+  it("shows the ends of a long value and nothing of a short one, not even its length", () => {
     expect(maskValue("")).toBe("<empty>")
-    expect(maskValue("abcd")).toBe("****")
-    expect(maskValue("abcdef")).toBe("ab**ef")
+    expect(maskValue("abcd")).toBe("********")
+    expect(maskValue("abcdefghijk")).toBe("********")
+    expect(maskValue("abcdefghijkl")).toBe("ab********kl")
   })
 })

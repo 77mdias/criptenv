@@ -18,6 +18,7 @@ interface UnlockedVaultPanelProps {
   onSelectAllChange?: (selected: boolean) => void;
   onClearSelection?: () => void;
   onBulkDelete?: () => void;
+  onReveal: (secret: DecryptedSecret) => Promise<boolean>;
   onCopy: (secret: DecryptedSecret) => void;
   onEdit: (secret: DecryptedSecret) => void;
   onDelete: (secret: DecryptedSecret) => void;
@@ -39,6 +40,7 @@ export function UnlockedVaultPanel({
   onSelectAllChange,
   onClearSelection,
   onBulkDelete,
+  onReveal,
   onCopy,
   onEdit,
   onDelete,
@@ -52,10 +54,13 @@ export function UnlockedVaultPanel({
   const t = useTranslations("secrets.panel");
   return (
     <Card className="overflow-hidden p-0">
-      <div className="flex items-center justify-between border-b border-(--border) px-4 py-3">
-        <div className="flex items-center gap-2 font-mono text-xs text-(--text-muted)">
-          <KeyRound className="h-3.5 w-3.5" />
-          {t("unlockedNotice")}
+      <div className="flex items-center justify-between gap-3 border-b border-(--border) px-4 py-3">
+        <div className="flex items-start gap-2 text-xs text-(--text-muted)">
+          <KeyRound className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <div>
+            <p className="font-mono">{t("unlockedNotice")}</p>
+            <p className="mt-0.5">{t("accessNotice")}</p>
+          </div>
         </div>
         <Button variant="ghost" size="sm" onClick={onLock}>
           {t("lock")}
@@ -84,6 +89,7 @@ export function UnlockedVaultPanel({
           onSelectAllChange={onSelectAllChange}
           onClearSelection={onClearSelection}
           onBulkDelete={onBulkDelete}
+          onReveal={onReveal}
           onCopy={onCopy}
           onEdit={onEdit}
           onDelete={onDelete}

@@ -1601,7 +1601,7 @@
     },
     "audit": {
       "description": "Consulte o registro das ações realizadas no projeto. Os audit logs rastreiam alterações no vault, secrets, ambientes, membros, convites, tokens, API keys e configurações.",
-      "callout": "Leituras (pull, get, export) não são registradas; apenas alterações. Os audit logs são removidos junto com o projeto ou a conta.",
+      "callout": "Entregas de texto cifrado (vault.pulled) e, no dashboard, revelar, copiar, exportar e desbloquear também são registrados, sempre sem o valor. Os eventos do dashboard são relatados pelo navegador: a ausência deles não prova que um valor não foi lido. Os audit logs são removidos junto com o projeto ou a conta.",
       "list": {
         "title": "Listar audit logs",
         "body": "Retorna os logs de auditoria do projeto de forma paginada e filtrável. Cada entrada contém o autor, a ação, o recurso afetado, a origem (auth_type) e o timestamp.",
