@@ -1,6 +1,7 @@
 """Email service using Resend for transactional emails."""
 
 import logging
+import re
 from datetime import datetime, timezone
 from html import escape
 from decimal import Decimal
@@ -11,6 +12,17 @@ import resend
 from app.config import settings
 
 logger = logging.getLogger(__name__)
+
+
+def _one_line(text: str, limit: int = 60) -> str:
+    """A name somebody typed, short and without line breaks: a long one could pass for the e-mail's own text."""
+    line = " ".join(text.split())
+    return line if len(line) <= limit else line[:limit - 1] + "…"
+
+
+def _unlinked(text: str) -> str:
+    """Mail apps turn `evil.example` into a link by themselves. An invisible space after the dot stops them."""
+    return re.sub(r"([.:/@])(?=\S)", "\\1\u200b", text)
 
 
 class EmailService:
@@ -348,12 +360,13 @@ Need help? Visit {settings.FRONTEND_URL}/support
 
     def send_welcome(self, to: str, name: str = "") -> Optional[dict]:
         """Send a welcome email to newly verified users."""
+        name = _unlinked(_one_line(name))
         greeting = f"Hi {name}," if name else "Hi there,"
 
         content = f"""
-        <h1 style="margin:0 0 16px;font-size:22px;font-weight:700;color:#111827;">You're all set, {name or "welcome aboard"}!</h1>
+        <h1 style="margin:0 0 16px;font-size:22px;font-weight:700;color:#111827;">You're all set, {escape(name) or "welcome aboard"}!</h1>
         <p style="margin:0 0 16px;font-size:15px;color:#374151;line-height:1.6;">
-          {greeting} Your email has been verified and your CriptEnv account is now fully active.
+          {escape(greeting)} Your email has been verified and your CriptEnv account is now fully active.
         </p>
         <p style="margin:0 0 16px;font-size:15px;color:#374151;line-height:1.6;">
           Here's what you can do next:
@@ -419,7 +432,7 @@ Need help? Visit {settings.FRONTEND_URL}/support
     ) -> Optional[dict]:
         """Send a bilingual thank-you email after a Pix contribution is paid."""
         amount_text = self._format_brl(amount)
-        display_name = (name or "").strip()
+        display_name = _unlinked(_one_line(name or ""))
         greeting_pt = f"Ola, {display_name}!" if display_name else "Ola!"
         greeting_en = f"Hi, {display_name}!" if display_name else "Hi!"
         reference_text = contribution_id or "unavailable"
@@ -427,7 +440,7 @@ Need help? Visit {settings.FRONTEND_URL}/support
         content = f"""
         <h1 style="margin:0 0 16px;font-size:22px;font-weight:700;color:#111827;">Obrigado por apoiar o CriptEnv</h1>
         <p style="margin:0 0 16px;font-size:15px;color:#374151;line-height:1.6;">
-          {greeting_pt} Confirmamos sua contribuição Pix de <strong style="color:#111827;">{amount_text}</strong>.
+          {escape(greeting_pt)} Confirmamos sua contribuição Pix de <strong style="color:#111827;">{amount_text}</strong>.
           Seu apoio ajuda a manter o CriptEnv open source, auditavel e comprometido com uma arquitetura
           zero-knowledge para gerenciamento seguro de secrets.
         </p>
@@ -446,7 +459,7 @@ Need help? Visit {settings.FRONTEND_URL}/support
         </table>
         <h2 style="margin:28px 0 12px;font-size:18px;font-weight:700;color:#111827;">Thank you for supporting CriptEnv</h2>
         <p style="margin:0 0 16px;font-size:15px;color:#374151;line-height:1.6;">
-          {greeting_en} Your Pix contribution of <strong style="color:#111827;">{amount_text}</strong> has been confirmed.
+          {escape(greeting_en)} Your Pix contribution of <strong style="color:#111827;">{amount_text}</strong> has been confirmed.
           Your support helps keep CriptEnv open source, auditable, and focused on zero-knowledge secret management.
         </p>
         <p style="margin:0;font-size:15px;color:#374151;line-height:1.6;">
@@ -606,13 +619,16 @@ Need help? Visit {settings.FRONTEND_URL}/support
         invited_by_name: str = "",
         expires_days: int = 7
     ) -> Optional[dict]:
-        """Send a project invitation email."""
-        inviter_text = f" <strong style=\"color:#111827;\">{invited_by_name}</strong> has invited you" if invited_by_name else " You've been invited"
+        """Send a project invitation email. Anyone can invite any address, so what they typed is never markup or a link."""
+        subject_name = _one_line(project_name)
+        project_name, invited_by_name = _unlinked(subject_name), _unlinked(_one_line(invited_by_name))
+        project_html = escape(project_name)
+        inviter_text = f" <strong style=\"color:#111827;\">{escape(invited_by_name)}</strong> has invited you" if invited_by_name else " You've been invited"
 
         content = f"""
         <h1 style="margin:0 0 16px;font-size:22px;font-weight:700;color:#111827;">Project Invitation</h1>
         <p style="margin:0 0 16px;font-size:15px;color:#374151;line-height:1.6;">
-          {inviter_text} to join the project <strong style="color:#111827;">{project_name}</strong> on CriptEnv
+          {inviter_text} to join the project <strong style="color:#111827;">{project_html}</strong> on CriptEnv
           with <strong style="color:#111827;">{role}</strong> access.
         </p>
         <p style="margin:0 0 16px;font-size:15px;color:#374151;line-height:1.6;">
@@ -633,9 +649,9 @@ Need help? Visit {settings.FRONTEND_URL}/support
         """
 
         html = self._base_template(
-            title=f"Invitation to join {project_name} — CriptEnv",
+            title=f"Invitation to join {project_html} — CriptEnv",
             content_html=content,
-            preheader=f"You've been invited to join {project_name} on CriptEnv."
+            preheader=f"You've been invited to join {project_html} on CriptEnv."
         )
 
         text = f"""Project Invitation — CriptEnv
@@ -655,7 +671,7 @@ SECURITY NOTICE: If you were not expecting this invitation, you can safely ignor
 CriptEnv — Zero-Knowledge Secret Management
 Need help? Visit {settings.FRONTEND_URL}/support
 """
-        return self._send(to, f"Invitation to join {project_name} on CriptEnv", html, text)
+        return self._send(to, f"Invitation to join {subject_name} on CriptEnv", html, text)
 
     # ─── Email: Email Changed ─────────────────────────────────────────────────
 
