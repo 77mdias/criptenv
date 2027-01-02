@@ -54,3 +54,9 @@ def test_deleting_the_account_asks_for_the_code_and_forgets_the_local_session(se
     assert result.exit_code == 0, result.output
     assert "Account deleted successfully." in result.output
     assert server == [("/api/auth/me", None), ("/api/auth/me", "123456")] and len(forgotten) == 1
+
+
+def test_changing_the_email_asks_for_the_code(server):
+    result = CliRunner().invoke(main, ["profile", "update", "--email", "new@example.com"], input="123456\n")
+    assert result.exit_code == 0, result.output
+    assert server == [("/api/auth/me", None), ("/api/auth/me", "123456")]

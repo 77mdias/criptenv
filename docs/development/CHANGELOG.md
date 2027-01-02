@@ -7,9 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### API e CLI: trocar o 2FA pede o código atual — 2027-01-02
+### API, web e CLI: trocar o 2FA ou o e-mail pede o código atual — 2027-01-02
 
 - **Segurança:** com o 2FA ligado, configurar de novo entregava um segredo e códigos de backup novos a quem tivesse só a sessão. Com eles dava para passar por qualquer confirmação por código. Agora pede o código atual. Ativar pela primeira vez não muda.
+- **Trocar o e-mail da conta** também pede o código de quem tem 2FA: o e-mail redefine a senha, e a senha desliga o 2FA. Mudar só o nome não pede nada.
+- **Confirmar o código do 2FA** aceita 5 tentativas em 15 minutos, como as outras confirmações. Antes dava para tentar sem limite por conta.
+- **Corrigido:** salvar só o nome no perfil marcava o e-mail como não verificado.
 - **CLI:** `profile delete` terminava com erro depois de excluir a conta e deixava a sessão local. Corrigido.
 
 ### API, web e CLI: excluir conta e projeto pede o código do 2FA — 2027-01-02

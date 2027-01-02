@@ -17,6 +17,7 @@ import type { SessionResponse, User as UserType } from "@/lib/api"
 import { cn } from "@/lib/utils"
 import { useLocale, useTranslations } from "next-intl"
 import { ConfirmActionDialog } from "@/components/shared/confirm-action-dialog"
+import { SecondFactorField, useSecondFactor } from "@/components/shared/second-factor"
 import { SecurityIssuesCard } from "@/components/shared/security-issues-card"
 import { AvatarUpload } from "@/components/shared/avatar-upload"
 import { RowIcon, SectionHeader, formatDate } from "./_components/account-ui"
@@ -333,9 +334,15 @@ export default function AccountPage() {
     }
   }
 
+  const emailFactor = useSecondFactor(editEmail !== (currentUser?.email ?? ""))
   const handleUpdateProfile = async () => {
+    if (!emailFactor.ready) return
     try {
-      const updated = await authApi.updateProfile({ name: editName, email: editEmail })
+      let updated: UserType | undefined
+      const done = await emailFactor.run(async (code) => {
+        updated = await authApi.updateProfile({ name: editName, email: editEmail }, code)
+      })
+      if (!done || !updated) return
       setUser(updated)
       setEditingProfile(false)
       showMessage(t("messages.profileUpdated"))
@@ -547,8 +554,9 @@ export default function AccountPage() {
                     className="font-mono"
                   />
                 </div>
+                <SecondFactorField factor={emailFactor} onEnter={() => void handleUpdateProfile()} />
                 <div className="flex gap-2 pt-2">
-                  <Button size="sm" onClick={handleUpdateProfile}>
+                  <Button size="sm" disabled={!emailFactor.ready} onClick={handleUpdateProfile}>
                     <Check className="h-4 w-4 mr-1" /> {t("profile.save")}
                   </Button>
                   <Button size="sm" variant="secondary" onClick={() => setEditingProfile(false)}>

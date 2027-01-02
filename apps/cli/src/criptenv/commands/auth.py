@@ -86,7 +86,7 @@ def profile_update(name: str | None, email: str | None):
 
     with cli_context(require_auth=True) as (_db, _mk, client):
         try:
-            result = run_async(client.update_profile(name=name, email=email))
+            result = run_with_second_factor(lambda code: client.update_profile(name=name, email=email, two_factor_code=code))
         except Exception as e:
             click.echo(f"Error: {e}", err=True)
             raise SystemExit(1)

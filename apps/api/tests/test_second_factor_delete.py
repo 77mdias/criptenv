@@ -30,6 +30,7 @@ from app.models.member import ProjectMember  # noqa: E402
 from app.models.project import Project  # noqa: E402
 from app.models.user import Session, User  # noqa: E402
 from app.models.vault import VaultBlob  # noqa: E402
+from app.services.email_service import EmailService  # noqa: E402
 from app.services.vault_service import compute_blob_checksum  # noqa: E402
 
 SECRET = pyotp.random_base32()
@@ -94,6 +95,64 @@ async def test_replacing_2fa_asks_for_the_current_code(client, factory):
 
     assert (await client.post("/api/auth/2fa/setup", headers=_code())).status_code == 200
     assert await stored() != before
+
+
+@pytest_asyncio.fixture
+async def signed_in(client, factory, monkeypatch):
+    """Signs a user in, loaded as in production by the request's own database session."""
+    monkeypatch.setattr(EmailService, "_send", lambda *args, **kwargs: None)
+
+    async def sign_in(two_factor):
+        user = _user(two_factor=two_factor)
+        async with factory() as db:
+            db.add(user)
+            await db.commit()
+
+        async def current(db=Depends(get_db)):
+            return await db.get(User, user.id)
+
+        async def stored():
+            async with factory() as db:
+                return await db.get(User, user.id)
+
+        app.dependency_overrides[get_current_user] = current
+        return user, stored
+
+    return sign_in
+
+
+@pytest.mark.asyncio
+async def test_changing_the_email_asks_for_the_code(client, signed_in):
+    """The address resets the password, and the password turns 2FA off."""
+    user, stored = await signed_in(two_factor=True)
+    change = {"name": "Ana", "email": "mallory@example.com"}
+    refused = await client.patch("/api/auth/me", json=change)
+    assert (refused.status_code, _refusal(refused)) == (403, "TWO_FACTOR_REQUIRED")
+    assert (await stored()).email == user.email
+
+    assert (await client.patch("/api/auth/me", json=change, headers=_code())).status_code == 200
+    assert ((await stored()).email, (await stored()).email_verified) == ("mallory@example.com", False)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("two_factor", [True, False])
+async def test_changing_only_the_name_asks_for_nothing_and_keeps_the_email_verified(client, signed_in, two_factor):
+    user, stored = await signed_in(two_factor=two_factor)
+    response = await client.patch("/api/auth/me", json={"name": "Bia", "email": user.email})
+    assert response.status_code == 200, response.text
+    assert ((await stored()).name, (await stored()).email_verified) == ("Bia", True)
+
+
+@pytest.mark.asyncio
+async def test_verify_cannot_be_used_to_guess_the_code(client, signed_in):
+    """It answers whether a code is right. It shares the budget with every other confirmation."""
+    await signed_in(two_factor=True)
+    wrong = {"code": next(iter(_wrong_code().values()))}
+    answers = [(await client.post("/api/auth/2fa/verify", json=wrong)).status_code for _ in range(MAX_ATTEMPTS + 1)]
+    assert answers == [400] * MAX_ATTEMPTS + [429]
+    right = {"code": next(iter(_code().values()))}
+    assert (await client.post("/api/auth/2fa/verify", json=right)).status_code == 429
+    assert (await client.post("/api/auth/2fa/setup", headers=_code())).status_code == 429
 
 
 @pytest.mark.asyncio

@@ -1,4 +1,5 @@
-"""Second factor on destructive actions, and on replacing the second factor itself.
+"""Second factor on destructive actions, and on what could be used to get around it: replacing the second
+factor itself, or the e-mail that resets the password.
 
 A user with 2FA enabled confirms the deletion of a secret, a project or the account with a code from the
 authenticator app (or a backup code), sent in the `X-2FA-Code` header. Users
@@ -47,6 +48,27 @@ async def _is_cli_session(request: Request, db: AsyncSession) -> bool:
     return session is not None and session.client == "cli"
 
 
+async def count_attempt(user: User) -> None:
+    """Spend one of the user's attempts at a code, or refuse when there is none left.
+
+    Counted before the code is checked, so parallel guesses cannot outrun the budget. If the storage is down
+    this raises and the request is refused: failing open would hand unlimited guesses to whoever holds the
+    session.
+    """
+    allowed, _count = await _attempt_storage().check_and_increment(f"2fa-confirm:{user.id}", MAX_ATTEMPTS, WINDOW_SECONDS)
+    if not allowed:
+        raise _refuse(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            "TWO_FACTOR_LOCKED",
+            "Too many verification attempts. Try again in a few minutes.",
+            headers={"Retry-After": str(WINDOW_SECONDS)},
+        )
+
+
+async def clear_attempts(user: User) -> None:
+    await _attempt_storage().reset(f"2fa-confirm:{user.id}")
+
+
 async def require_second_factor(
     request: Request,
     user: User,
@@ -72,18 +94,7 @@ async def require_second_factor(
             "Two-factor authentication is on: confirm with a code from your authenticator app.",
         )
 
-    # Counted before it is checked, so parallel guesses cannot outrun the budget.
-    # If the storage is down this raises and the deletion is refused: failing open
-    # would hand unlimited guesses to whoever holds the session.
-    key = f"2fa-confirm:{user.id}"
-    allowed, _count = await _attempt_storage().check_and_increment(key, MAX_ATTEMPTS, WINDOW_SECONDS)
-    if not allowed:
-        raise _refuse(
-            status.HTTP_429_TOO_MANY_REQUESTS,
-            "TWO_FACTOR_LOCKED",
-            "Too many verification attempts. Try again in a few minutes.",
-            headers={"Retry-After": str(WINDOW_SECONDS)},
-        )
+    await count_attempt(user)
 
     # Re-read the user in this request's transaction: a backup code is spent by
     # writing to that row, and the caller's object may belong to another session.
@@ -92,4 +103,4 @@ async def require_second_factor(
     if current is None or not await auth_service.verify_two_factor_code(current, code):
         raise _refuse(status.HTTP_403_FORBIDDEN, "TWO_FACTOR_INVALID", "Invalid verification code.")
 
-    await _attempt_storage().reset(key)
+    await clear_attempts(user)
