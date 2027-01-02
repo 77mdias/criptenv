@@ -207,6 +207,14 @@ criptenv projects create my-site --description "My Site backend"`,
 CRIPTENV_VAULT_PASSWORD="$VAULT_PASSWORD" criptenv ci deploy --file .env.production --env production --provider vercel`,
       },
       {
+        key: 'ciRotate',
+        name: 'criptenv ci rotate',
+        note: true,
+        params: [['--env', 'string', true], ['--dry-run', 'boolean', false]],
+        code: `criptenv ci login --token "$CRIPTENV_TOKEN"
+CRIPTENV_VAULT_PASSWORD="$VAULT_PASSWORD" criptenv ci rotate --env production`,
+      },
+      {
         key: 'ciTokensList',
         name: 'criptenv ci tokens list',
         params: [['--project, -p', 'string', false], ['--include-revoked', 'boolean', false]],
@@ -310,7 +318,7 @@ criptenv emergency run -i key.txt production.env.age -- node server.js`,
         name: 'criptenv secrets expire',
         params: [['KEY', 'string', true], ['--days, -d', 'int', true], ['--policy', 'string', false], ['--env, -e', 'string', false], ['--project, -p', 'string', false]],
         code: `criptenv secrets expire API_KEY --days 90
-criptenv secrets expire DB_PASS --days 30 --policy auto -e production`,
+criptenv secrets expire JWT_SECRET --days 30 --policy auto -e production`,
       },
       {
         key: 'secretsAlert',

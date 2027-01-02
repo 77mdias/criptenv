@@ -22,6 +22,12 @@ from criptenv.crypto import (
 from criptenv.crypto.utils import from_base64, to_base64
 
 
+CHANGED_MEANWHILE = (
+    "Remote vault changed while this command was running. "
+    "Run the command again to apply it on the latest version."
+)
+
+
 def compute_remote_blob_checksum(
     key_id: str,
     iv: str,
@@ -319,6 +325,29 @@ class RemoteVault:
             **({"kind": blob["kind"]} if blob.get("kind") else {}),
         }
 
+    async def rotate(self, state: RemoteVaultState, key_id: str, value: str, reason: str) -> int:
+        """Replace one value through the server's rotation route, which also records it and settles its deadline.
+        Returns the secret's new version."""
+        blob = await self.encrypt_blob(key_id, value.encode("utf-8"), state.environment.id, state.version)
+        try:
+            result = await self.client.rotate_secret(
+                self.project_id,
+                state.environment.id,
+                key_id,
+                new_value=blob["ciphertext"],
+                iv=blob["iv"],
+                auth_tag=blob["auth_tag"],
+                reason=reason,
+                expected_version=state.version,
+                vault_proof=await self.vault_proof(),
+            )
+        except CriptEnvAPIError as exc:
+            if exc.status_code == 409:
+                raise click.ClickException(CHANGED_MEANWHILE) from exc
+            raise
+        state.version += 1
+        return int(result["new_version"])
+
     async def push_state(
         self,
         state: RemoteVaultState,
@@ -339,10 +368,7 @@ class RemoteVault:
             )
         except CriptEnvAPIError as exc:
             if exc.status_code == 409:
-                raise click.ClickException(
-                    "Remote vault changed while this command was running. "
-                    "Run the command again to apply it on the latest version."
-                ) from exc
+                raise click.ClickException(CHANGED_MEANWHILE) from exc
             raise
 
     async def decrypt_all(self, state: RemoteVaultState) -> dict[str, str]:

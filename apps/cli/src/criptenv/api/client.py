@@ -3,6 +3,7 @@
 import click
 import httpx
 from typing import Optional, Any
+from urllib.parse import quote
 
 from criptenv.config import API_BASE_URL
 
@@ -541,6 +542,8 @@ class CriptEnvClient:
         iv: str,
         auth_tag: str,
         reason: str | None = None,
+        expected_version: int | None = None,
+        vault_proof: str | None = None,
     ) -> dict[str, Any]:
         """POST /api/v1/projects/{pid}/environments/{eid}/secrets/{key}/rotate
         
@@ -553,9 +556,13 @@ class CriptEnvClient:
         }
         if reason:
             payload["reason"] = reason
+        if expected_version is not None:
+            payload["expected_version"] = expected_version
+        if vault_proof:
+            payload["vault_proof"] = vault_proof
         resp = await self._request(
             "POST",
-            f"/api/v1/projects/{project_id}/environments/{env_id}/secrets/{key}/rotate",
+            f"/api/v1/projects/{project_id}/environments/{env_id}/secrets/{quote(key, safe='')}/rotate",
             json=payload
         )
         return resp.json()
@@ -618,6 +625,7 @@ class CriptEnvClient:
         self,
         project_id: str,
         days: int = 30,
+        include_expired: bool = False,
     ) -> dict[str, Any]:
         """GET /api/v1/projects/{pid}/secrets/expiring
         
@@ -626,7 +634,7 @@ class CriptEnvClient:
         resp = await self._request(
             "GET",
             f"/api/v1/projects/{project_id}/secrets/expiring",
-            params={"days": days}
+            params={"days": days, **({"include_expired": "true"} if include_expired else {})}
         )
         return resp.json()
 

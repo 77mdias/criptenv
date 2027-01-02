@@ -596,6 +596,7 @@ class TestIntegrationServiceProviders:
         routes[("POST", "/v10/projects/prj_1/env")] = httpx.Response(201, json={"created": [], "failed": []})
         service = _service()
         integration = _integration("vercel", VERCEL)
+        integration.target_synced_at = {"preview": "2027-01-01T00:00:00+00:00"}
 
         with patch.object(service, "get_integration", new=AsyncMock(return_value=integration)):
             result = await service.sync_integration(
@@ -607,6 +608,10 @@ class TestIntegrationServiceProviders:
             )
 
         assert result == (True, None, ["B"])
+        # Each target has its own time: a push to one does not hide another that was left behind.
+        assert integration.target_synced_at == {
+            "preview": "2027-01-01T00:00:00+00:00", "production": integration.last_sync_at.isoformat(),
+        }
 
     @pytest.mark.asyncio
     async def test_pull_on_push_only_provider_fails_without_flagging_integration(self, http):

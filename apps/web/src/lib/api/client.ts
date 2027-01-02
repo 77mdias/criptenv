@@ -440,6 +440,8 @@ export interface SecretExpiration {
   expires_at: string;
   rotation_policy: string;
   notify_days_before: number;
+  /** Policy auto: days each new value lasts. */
+  rotation_days: number | null;
   last_notified_at: string | null;
   rotated_at: string | null;
   created_at: string;
@@ -540,6 +542,8 @@ export interface ExpirationResponse {
   expires_at: string;
   rotation_policy: string;
   notify_days_before: number;
+  /** Policy auto: days each new value lasts. */
+  rotation_days: number | null;
   last_notified_at: string | null;
   rotated_at: string | null;
   created_at: string;

@@ -427,6 +427,13 @@ All completed features organized by phase.
 **Files:** `apps/cli/src/criptenv/commands/ci.py`  
 **Tests:** `test_ci_commands.py`
 
+## `ci rotate`
+
+**Status:** ✅ Implemented (CLI 0.5.0)  
+**Description:** Replace the expired secrets with policy `auto` with a random value; meant for a daily schedule  
+**Files:** `apps/cli/src/criptenv/commands/ci.py`, `apps/api/app/routers/rotation.py`  
+**Tests:** `test_ci_rotate.py`, `test_auto_rotation.py`
+
 ## `ci secrets`
 
 **Status:** ✅ Implemented  

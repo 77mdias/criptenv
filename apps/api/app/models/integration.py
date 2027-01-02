@@ -35,6 +35,8 @@ class Integration(Base):
     status = Column(String(20), default="active")  # active, disconnected, error
     last_sync_at = Column(DateTime(timezone=True), nullable=True)
     last_error = Column(String(1000), nullable=True)
+    # {provider target: when it last got a push}. `last_sync_at` is of any target: one can hide another left behind.
+    target_synced_at = Column(JSONB, nullable=False, default=dict, server_default=text("'{}'"))
     # Auto-sync binding: {CriptEnv environment id: provider target}. Empty = auto-sync off.
     auto_sync_targets = Column(JSONB, nullable=False, default=dict, server_default=text("'{}'"))
     # Trigger a deploy in the provider after a successful push (owner's plan permitting).

@@ -16,6 +16,8 @@ import { formatRelativeTime } from "@/lib/utils"
 
 /** What the dashboard sends as the reason; stored in English, shown in the reader's language. */
 export const MANUAL_ROTATION_REASON = "Manual rotation via web dashboard"
+/** What `criptenv ci rotate` records. */
+const AUTO_ROTATION_REASON = "Automatic rotation"
 
 interface SecretDetailSheetProps {
   projectId: string
@@ -202,7 +204,7 @@ export function SecretDetailSheet({
                   </div>
                   {item.reason && (
                     <p className="text-xs text-[var(--text-tertiary)]">
-                      {item.reason === MANUAL_ROTATION_REASON ? t("reasonManual") : item.reason}
+                      {item.reason === MANUAL_ROTATION_REASON ? t("reasonManual") : item.reason === AUTO_ROTATION_REASON ? t("reasonAuto") : item.reason}
                     </p>
                   )}
                 </li>

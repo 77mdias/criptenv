@@ -12,6 +12,10 @@ import { useTranslations } from 'next-intl';
 export default function SecretRotationPage() {
   const t = useTranslations('docs.guides.secretRotation');
   const tRoot = useTranslations('docs');
+  const rich = {
+    strong: (chunks: React.ReactNode) => <strong>{chunks}</strong>,
+    code: (chunks: React.ReactNode) => <code className="bg-muted px-1 rounded text-sm">{chunks}</code>,
+  };
   return (
     <div className="max-w-4xl mx-auto py-8 px-4">
       <Breadcrumb
@@ -94,49 +98,45 @@ criptenv integrations sync --provider render --project <project-id>`}
         {t('automated.body')}
       </p>
 
+      <p className="text-muted-foreground mb-2">{t.rich('automated.policyStep', rich)}</p>
+      <CodeBlock language="bash" title={t('automated.policyCode')}>
+{`criptenv secrets expire JWT_SECRET --days 90 --policy auto --env production -p <project-id>`}
+      </CodeBlock>
+
+      <p className="text-muted-foreground mt-6 mb-2">{t.rich('automated.tokenStep', rich)}</p>
+      <CodeBlock language="bash" title={t('automated.tokenCode')}>
+{`criptenv ci tokens create --name rotation --environment production --expires-in 365 \\
+  --scopes read:secrets,write:secrets,write:integrations -p <project-id>`}
+      </CodeBlock>
+
+      <p className="text-muted-foreground mt-6 mb-2">{t.rich('automated.scheduleStep', rich)}</p>
       <CodeBlock language="yaml" title={t('automated.codeTitle')}>
-{`name: Secret Rotation
+{`name: Secret rotation
 
 on:
   schedule:
-    # Runs on the 1st of every month at 03:00 UTC
-    - cron: '0 3 1 * *'
+    # Every day at 03:00 UTC
+    - cron: '0 3 * * *'
   workflow_dispatch:  # Allows manual runs
 
 jobs:
   rotate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Generate new secret
-        id: generate
-        run: |
-          NEW_SECRET=$(openssl rand -hex 32)
-          echo "secret=$NEW_SECRET" >> $GITHUB_OUTPUT
-
-      - name: Update in CriptEnv
+      - name: Rotate what expired
         env:
           CRIPTENV_TOKEN: \${{ secrets.CRIPTENV_TOKEN }}
-          # rotate re-encrypts the value, so it needs the project vault password
           CRIPTENV_VAULT_PASSWORD: \${{ secrets.CRIPTENV_VAULT_PASSWORD }}
         run: |
-          pip install criptenv
-          criptenv ci login --token $CRIPTENV_TOKEN
-          criptenv rotate API_KEY -v "\${{ steps.generate.outputs.secret }}" -p <project-id>
-
-      - name: Sync with Vercel
-        run: |
-          criptenv integrations sync --provider vercel --project <project-id>
-
-      - name: Notify the team
-        uses: slackapi/slack-github-action@v1
-        with:
-          payload: |
-            {"text": "✅ API key rotated successfully"}
-        env:
-          SLACK_WEBHOOK_URL: \${{ secrets.SLACK_WEBHOOK }}`}
+          pip install "criptenv>=0.5.0"
+          criptenv ci login --token "$CRIPTENV_TOKEN"
+          criptenv ci rotate --env production`}
       </CodeBlock>
+
+      <p className="text-muted-foreground mt-6 mb-4">{t('automated.how')}</p>
+      <Callout variant="warning">
+        {t('automated.warning')}
+      </Callout>
 
       <h2 className="text-2xl font-semibold mt-10 mb-4">
         {t('policies.title')}

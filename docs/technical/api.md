@@ -315,10 +315,18 @@ A project starts with `development`, `staging` and `production`. The owner's pla
 
 | Method | Path | Description | Auth |
 |--------|------|-------------|------|
-| POST | `/api/v1/projects/{p_id}/environments/{e_id}/rotate` | Rotate secret | Session |
-| GET | `/api/v1/projects/{p_id}/environments/{e_id}/rotation` | Get rotation status | Session |
-| GET | `/api/v1/projects/{p_id}/secrets/expiring` | List expiring secrets | Session |
-| POST | `/api/v1/projects/{p_id}/environments/{e_id}/expiration` | Set expiration | Session |
+| POST | `/api/v1/projects/{p_id}/environments/{e_id}/secrets/{key}/rotate` | Rotate secret | Session (admin) or CI session (`write:secrets`) |
+| GET | `/api/v1/projects/{p_id}/environments/{e_id}/secrets/{key}/rotation` | Get rotation status | Session |
+| GET | `/api/v1/projects/{p_id}/secrets/expiring` | List expiring secrets | Session or CI session (`read:secrets`) |
+| POST | `/api/v1/projects/{p_id}/environments/{e_id}/secrets/{key}/expiration` | Set expiration | Session (admin) |
+
+**Auto-rotation.** The server never holds the vault password, so it cannot make a new value: `criptenv ci rotate`,
+on a schedule of the customer's, does. It lists the expired secrets with policy `auto`, encrypts a random value for
+each and calls `rotate`. A CI session must send `vault_proof`, as in a push, and only reaches the environments of its
+scope and a secret that is due (`409 ROTATION_NOT_DUE` otherwise). `rotation_days` is filled when a future date is saved with policy `auto`; any rotation of that secret, by CI or
+by a person, restarts the deadline that many days ahead. With any other policy the rotation only sets `rotated_at`.
+An integration's `target_synced_at` says when each provider target last got a push: the job sends again when a value
+it rotated is newer.
 
 ### Me Router (`/api/v1/me`)
 
@@ -366,26 +374,29 @@ The versioned API also exposes authentication/OAuth, API keys, CI login/secrets,
 **Rotate Secret Request:**
 ```json
 {
-  "key": "DATABASE_URL",
-  "new_value": "new_encrypted_value",
-  "rotation_policy": "manual"
+  "new_value": "<ciphertext-base64>",
+  "iv": "<iv-base64>",
+  "auth_tag": "<auth-tag-base64>",
+  "expected_version": 12,
+  "vault_proof": "<proof, CI sessions only>"
 }
 ```
 
 **Rotate Secret Response:**
 ```json
 {
-  "success": true,
-  "key": "DATABASE_URL",
-  "version": 6,
-  "rotated_at": "2026-05-01T12:00:00Z"
+  "rotation_id": "0a1b2c3d-4e5f-4a6b-7c8d-9e0f1a2b3c4d",
+  "secret_key": "JWT_SECRET",
+  "rotated_at": "2026-05-01T12:00:00Z",
+  "new_version": 6,
+  "previous_version": 5
 }
 ```
 
 **Set Expiration Request:**
 ```json
 {
-  "key": "DATABASE_URL",
+  "secret_key": "DATABASE_URL",
   "expires_at": "2026-08-01T00:00:00Z",
   "rotation_policy": "notify",
   "notify_days_before": 30
@@ -428,7 +439,8 @@ development/tests.
 
 Alerts go out once per deadline: one when the secret enters its lead time and one when it expires. Setting a new
 date, also after a rotation, starts over. A secret that was deleted, or whose environment or project is archived,
-is not announced. The job runs when the scheduler starts and then every `SCHEDULER_INTERVAL_HOURS` (24 by default).
+is not announced. With policy `auto` there is no alert before, and the one for an expired secret waits 2 days: it
+means the scheduled rotation did not run. The job runs when the scheduler starts and then every `SCHEDULER_INTERVAL_HOURS` (24 by default).
 
 The channels are independent. In-app alerts go to the project owner and accepted
 owner/admin members. Email additionally requires `email_verified=true`; developers and

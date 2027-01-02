@@ -187,6 +187,7 @@ make db-upgrade
 | expires_at | DateTime | Not null |
 | rotation_policy | String(20) | Default 'manual' |
 | notify_days_before | Integer | Default 7 |
+| rotation_days | Integer | Nullable; policy `auto` only: days each new value lasts |
 | last_notified_at | DateTime | Nullable |
 | rotated_at | DateTime | Nullable |
 | created_at | DateTime | Server default |
@@ -272,6 +273,7 @@ erDiagram
         datetime expires_at
         string rotation_policy
         int notify_days_before
+        int rotation_days
         datetime last_notified_at
         datetime rotated_at
         datetime created_at
