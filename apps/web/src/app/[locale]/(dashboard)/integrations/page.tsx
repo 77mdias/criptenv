@@ -2,12 +2,14 @@
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { useSearchParams } from "next/navigation";
 import { ArrowLeftRight, CheckCircle2, Plug, RefreshCw, Trash2 } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ConfirmActionDialog } from "@/components/shared/confirm-action-dialog";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -45,7 +47,7 @@ function statusVariant(status: string) {
 
 const emptyForm = (provider: IntegrationProvider) => ({
   provider,
-  name: `${PROVIDER_LABELS[provider]} Production`,
+  name: "",
   apiToken: "",
   fields: {} as Partial<Record<ConfigField, string>>,
 });
@@ -54,6 +56,8 @@ export default function IntegrationsPage() {
   const t = useTranslations("integrations");
   const locale = useLocale();
   const [projects, setProjects] = useState<Project[]>([]);
+  // Nothing is chosen for the person; links from an alert name the project (`?project=`).
+  const requestedProjectId = useSearchParams()?.get("project") ?? "";
   const [selectedProjectId, setSelectedProjectId] = useState("");
   const [integrations, setIntegrations] = useState<Integration[]>([]);
   // Sync features of the plan of the selected project's owner, and that project's environments.
@@ -99,19 +103,20 @@ export default function IntegrationsPage() {
       .then((data) => {
         if (cancelled) return;
         setProjects(data.projects);
-        setSelectedProjectId(
-          (current) => current || data.projects[0]?.id || "",
-        );
+        // With a project, loading ends when its connections arrive.
+        if (data.projects.some((project) => project.id === requestedProjectId)) {
+          setSelectedProjectId(requestedProjectId);
+        } else {
+          setLoading(false);
+        }
       })
       .catch((err) => {
         if (!cancelled) {
           setError(
             err instanceof Error ? err.message : t("errors.loadProjects"),
           );
+          setLoading(false);
         }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
       });
 
     return () => {
@@ -255,13 +260,19 @@ export default function IntegrationsPage() {
             value={selectedProjectId}
             onChange={(event) => {
               setSelectedProjectId(event.target.value);
+              setLoading(true);
               // The other project has its own owner and plan.
               setPlan(null);
               setLimitHit(false);
+              // A token typed for one project must not be sent to another.
+              setForm(emptyForm(form.provider));
             }}
             aria-label={t("selectProject")}
             className="h-10 rounded-lg border border-(--border) bg-(--surface) px-3 font-mono text-sm text-(--text-primary)"
           >
+            <option value="" disabled>
+              {t("selectProject")}
+            </option>
             {projects.map((project) => (
               <option key={project.id} value={project.id}>
                 {project.name}
@@ -285,6 +296,8 @@ export default function IntegrationsPage() {
           title={t("emptyProjects.title")}
           description={t("emptyProjects.description")}
         />
+      ) : !selectedProjectId && !loading ? (
+        <EmptyState icon={Plug} title={t("chooseProject.title")} description={t("chooseProject.description")} />
       ) : (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
           <div className="space-y-3">
@@ -398,6 +411,9 @@ export default function IntegrationsPage() {
                   <RefreshCw className="h-3.5 w-3.5" />
                 </Button>
               </div>
+              {selectedProject && (
+                <p className="text-sm text-(--text-secondary)">{t("form.target", { project: selectedProject.name })}</p>
+              )}
               <label className="block space-y-1.5">
                 <span className="text-sm font-medium text-(--text-secondary)">
                   {t("form.provider")}
@@ -421,6 +437,7 @@ export default function IntegrationsPage() {
               </p>
               <Input
                 label={t("form.name")}
+                placeholder={t("form.namePlaceholder")}
                 value={form.name}
                 onChange={(event) =>
                   setForm((current) => ({
@@ -430,10 +447,10 @@ export default function IntegrationsPage() {
                 }
                 required
               />
-              <Input
+              <PasswordInput
                 label={t("form.apiToken")}
-                type="password"
-                autoComplete="off"
+                // "off" is ignored for password fields: this keeps the account password from being filled in.
+                autoComplete="new-password"
                 value={form.apiToken}
                 onChange={(event) =>
                   setForm((current) => ({
@@ -457,6 +474,7 @@ export default function IntegrationsPage() {
                   required={!optional}
                 />
               ))}
+              <p className="text-xs text-(--text-muted)">{t("form.environmentNote")}</p>
               <PlanUsage plan={plan} limitKey="integrations_per_project" limitHit={limitHit} />
               <Button
                 type="submit"

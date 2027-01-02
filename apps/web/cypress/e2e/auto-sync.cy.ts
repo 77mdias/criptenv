@@ -15,7 +15,7 @@ describe("automatic sync to hosting (Max)", () => {
     cy.createProject("locked-e2e", vaultPassword).then((projectId) => {
       cy.request("POST", `/api/v1/projects/${projectId}/integrations`, connection)
 
-      cy.visitHydrated("/integrations")
+      cy.visitHydrated(`/integrations?project=${projectId}`)
       cy.contains("h3", "Envio automático", { timeout: 15000 }).should("be.visible")
       cy.contains("Disponível no plano Max.").should("be.visible")
       cy.contains("label", "Production").find("select").should("be.disabled")

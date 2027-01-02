@@ -34,8 +34,10 @@ interface SyncModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   projectId: string
-  /** Name of the CriptEnv environment being synced; the default Vercel target when it matches one. */
+  /** Name of the CriptEnv environment being synced. */
   environmentName: string
+  /** Set when that environment is production: pulling into it asks for an extra confirmation. */
+  productionName?: string
   /** Decrypted secrets of that environment. */
   secrets: DecryptedSecret[]
   /** Encrypts the given secrets into the environment; resolves false when the vault write failed. */
@@ -53,6 +55,7 @@ function SyncModalBody({
   onOpenChange,
   projectId,
   environmentName,
+  productionName,
   secrets,
   onImport,
   initialIntegrationId,
@@ -61,9 +64,8 @@ function SyncModalBody({
   const [integrations, setIntegrations] = useState<Integration[] | null>(null)
   const [integrationId, setIntegrationId] = useState("")
   const [direction, setDirection] = useState<Direction>("push")
-  const [target, setTarget] = useState<string>(() =>
-    (VERCEL_TARGETS as readonly string[]).includes(environmentName) ? environmentName : "production",
-  )
+  // Chosen by the person every time: a guess here could overwrite the live site.
+  const [target, setTarget] = useState("")
   const [confirmed, setConfirmed] = useState(false)
   const [overwrite, setOverwrite] = useState(false)
   const [running, setRunning] = useState(false)
@@ -94,7 +96,9 @@ function SyncModalBody({
   const effectiveDirection: Direction = pushOnly ? "push" : direction
   // Render and Cloudflare have a single target: the live service.
   const providerTarget = integration?.provider === "vercel" ? target : "production"
+  // Pushing any environment to the live service, or pulling into the production one.
   const pushesToProduction = effectiveDirection === "push" && providerTarget === "production"
+  const needsConfirm = (pushesToProduction || (effectiveDirection === "pull" && Boolean(productionName))) && !confirmed
   const nothingToPush = effectiveDirection === "push" && secrets.length === 0
 
   const run = async () => {
@@ -190,7 +194,10 @@ function SyncModalBody({
                     icon={value === "push" ? ArrowUpFromLine : ArrowDownToLine}
                     aria-pressed={effectiveDirection === value}
                     disabled={value === "pull" && pushOnly}
-                    onClick={() => setDirection(value)}
+                    onClick={() => {
+                      setDirection(value)
+                      setConfirmed(false)
+                    }}
                   >
                     {t(`directions.${value}`)}
                   </Button>
@@ -204,7 +211,17 @@ function SyncModalBody({
             {integration?.provider === "vercel" && (
               <label className="block space-y-1.5">
                 <span className="text-sm font-medium text-[var(--text-secondary)]">{t("target")}</span>
-                <select value={target} onChange={(event) => setTarget(event.target.value)} className={selectClass}>
+                <select
+                  value={target}
+                  onChange={(event) => {
+                    setTarget(event.target.value)
+                    setConfirmed(false)
+                  }}
+                  className={selectClass}
+                >
+                  <option value="" disabled>
+                    {t("chooseTarget")}
+                  </option>
                   {VERCEL_TARGETS.map((value) => (
                     <option key={value} value={value}>
                       {value}
@@ -228,6 +245,9 @@ function SyncModalBody({
                 checked={confirmed}
                 onChange={setConfirmed}
               />
+            )}
+            {effectiveDirection === "pull" && productionName && (
+              <ProductionConfirm environmentName={productionName} checked={confirmed} onChange={setConfirmed} />
             )}
 
             <p className="font-mono text-xs text-[var(--text-muted)]">
@@ -254,7 +274,7 @@ function SyncModalBody({
           <Button
             icon={effectiveDirection === "push" ? ArrowUpFromLine : ArrowDownToLine}
             loading={running}
-            disabled={!integration || nothingToPush || (pushesToProduction && !confirmed)}
+            disabled={!integration || !providerTarget || nothingToPush || needsConfirm}
             onClick={run}
           >
             {t("submit")}

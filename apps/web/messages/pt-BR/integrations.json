@@ -43,7 +43,10 @@
       "vercel": "Crie o token em Vercel → Account Settings → Tokens, com escopo no time do projeto.",
       "render": "Crie a chave em Render → Account Settings → API Keys. As variáveis são gravadas no serviço.",
       "cloudflare": "Use um token de API com a permissão Workers Scripts: Edit. Só push: a Cloudflare nunca devolve o valor dos secrets."
-    }
+    },
+    "target": "Projeto no CriptEnv: {project}",
+    "namePlaceholder": "Dê um nome à conexão",
+    "environmentNote": "Conectar não envia nada. O ambiente de destino é escolhido depois, ao sincronizar ou ligar o envio automático."
   },
   "oneWay": {
     "title": "Sincronização de mão única",
@@ -58,6 +61,13 @@
     "vercelProductionOnly": "Na Vercel, o deploy é refeito só em production. Preview recebe as variáveis no próximo push.",
     "cloudflareDeploys": "A Cloudflare já publica uma nova versão do Worker a cada envio.",
     "maxOnly": "Disponível no plano Max.",
-    "saveFailed": "Não foi possível salvar esta opção."
+    "saveFailed": "Não foi possível salvar esta opção.",
+    "productionTitle": "Enviar {environment} para production?",
+    "productionBody": "A cada vez que {environment} for salvo no CriptEnv, os valores vão para o ambiente no ar de {name}.",
+    "productionConfirm": "Enviar para production"
+  },
+  "chooseProject": {
+    "title": "Escolha um projeto",
+    "description": "As conexões são por projeto. Selecione um no campo acima para ver as que existem ou criar uma nova."
   }
 }

@@ -30,7 +30,7 @@ export function buildAttentionItems(overview: OverviewResponse): AttentionItem[]
     })),
     ...failing_integrations.map((i): AttentionItem => ({
       id: `integration:${i.id}`, projectId: i.project_id, kind: "integration", severity: "high",
-      messageKey: "integration", href: "/integrations",
+      messageKey: "integration", href: `/integrations?project=${i.project_id}`,
       values: { name: i.name, provider: i.provider, project: project(i.project_id) },
       date: null,
     })),
