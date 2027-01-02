@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Menu, Search, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -23,6 +24,7 @@ interface TopNavProps {
 }
 
 function TopNav({ breadcrumbs = [], className }: TopNavProps) {
+  const t = useTranslations("dashboard.nav");
   const {
     desktopSidebarOpen,
     toggleSidebar,
@@ -53,7 +55,7 @@ function TopNav({ breadcrumbs = [], className }: TopNavProps) {
           size="icon"
           className="lg:hidden"
           onClick={toggleSidebarMobile}
-          aria-label="Toggle menu"
+          aria-label={t("openMenu")}
         >
           <Menu className="h-5 w-5" />
         </Button>
@@ -64,7 +66,7 @@ function TopNav({ breadcrumbs = [], className }: TopNavProps) {
           size="icon"
           className="hidden lg:flex"
           onClick={toggleSidebar}
-          aria-label={desktopSidebarOpen ? "Hide sidebar" : "Show sidebar"}
+          aria-label={desktopSidebarOpen ? t("hideSidebar") : t("showSidebar")}
         >
           <Menu className="h-4 w-4" />
         </Button>
@@ -103,7 +105,7 @@ function TopNav({ breadcrumbs = [], className }: TopNavProps) {
           variant="ghost"
           size="icon"
           className="h-8 w-8 sm:h-10 sm:w-10"
-          aria-label="Search"
+          aria-label={t("search")}
           onClick={() => setCommandPaletteOpen(true)}
         >
           <Search className="h-4 w-4 text-(--text-muted)" />

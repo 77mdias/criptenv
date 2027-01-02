@@ -15,6 +15,7 @@ import { environmentsApi, projectsApi } from "@/lib/api"
 import type { Environment } from "@/lib/api"
 import { ApiError } from "@/lib/api/client"
 import type { Plan } from "@/lib/api/me"
+import { useEnvironmentLabel } from "@/lib/projects/environment-label"
 
 // The environments every project is born with: the API never lets them be restricted.
 const SEEDED = new Set(["production", "staging", "development"])
@@ -33,6 +34,7 @@ type Pending = { action: "restrict" | "open" | "archive" | "delete"; environment
  */
 export function EnvironmentsPanel({ projectId }: { projectId: string }) {
   const t = useTranslations("settings.environments")
+  const environmentLabel = useEnvironmentLabel()
   const locale = useLocale()
   const [environments, setEnvironments] = useState<Environment[] | null>(null)
   const [plan, setPlan] = useState<Plan | null>(null)
@@ -172,7 +174,7 @@ export function EnvironmentsPanel({ projectId }: { projectId: string }) {
               <div className="min-w-0">
                 <p className="font-mono text-sm text-(--text-primary)">{environment.name}</p>
                 <p className="flex flex-wrap items-center gap-x-2 text-xs text-(--text-secondary)">
-                  {environment.display_name && <span>{environment.display_name}</span>}
+                  {environmentLabel(environment) !== environment.name && <span>{environmentLabel(environment)}</span>}
                   {environment.is_default && <span>{t("default")}</span>}
                   {environment.restricted && (
                     <span className="inline-flex items-center gap-1">

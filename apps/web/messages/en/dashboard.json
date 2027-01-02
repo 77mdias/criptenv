@@ -11,7 +11,12 @@
     "help": "Help",
     "account": "Account",
     "closeMenu": "Close menu",
-    "withErrors": "{count, plural, one {failing} other {failing}}"
+    "withErrors": "{count, plural, one {failing} other {failing}}",
+    "openMenu": "Open menu",
+    "hideSidebar": "Hide sidebar",
+    "showSidebar": "Show sidebar",
+    "search": "Search",
+    "online": "Online"
   },
   "layout": {
     "checkingSession": "Checking session..."

@@ -456,7 +456,8 @@ export interface RotationHistoryItem {
   secret_key: string;
   previous_version: number;
   new_version: number;
-  rotated_by: string;
+  rotated_by: string | null;
+  rotated_by_name?: string | null;
   rotated_at: string;
   reason: string | null;
 }

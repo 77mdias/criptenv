@@ -9,6 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { integrationsApi } from "@/lib/api"
 import type { Environment, Integration, UpdateIntegrationRequest } from "@/lib/api"
 import type { Plan } from "@/lib/api/me"
+import { useEnvironmentLabel } from "@/lib/projects/environment-label"
 
 // Targets each provider accepts (the API's get_environments). Unknown providers fall back to production.
 const PROVIDER_TARGETS: Record<string, readonly string[]> = {
@@ -42,6 +43,7 @@ export function AutoSyncSettings({
   projectId, integration, environments, features, plan, onSaved,
 }: AutoSyncSettingsProps) {
   const t = useTranslations("integrations.autoSync")
+  const environmentLabel = useEnvironmentLabel()
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   /** Environment waiting for the confirmation to feed the provider's production. */
@@ -93,7 +95,7 @@ export function AutoSyncSettings({
           return (
             <label key={environment.id} className="block space-y-1">
               <span className="font-mono text-xs text-(--text-secondary)">
-                {environment.display_name || environment.name}
+                {environmentLabel(environment)}
               </span>
               <select
                 value={current}
@@ -143,8 +145,8 @@ export function AutoSyncSettings({
 
       <ConfirmActionDialog
         open={toProduction !== null}
-        title={t("productionTitle", { environment: toProduction?.name ?? "" })}
-        description={t("productionBody", { environment: toProduction?.name ?? "", name: integration.name })}
+        title={t("productionTitle", { environment: environmentLabel(toProduction) })}
+        description={t("productionBody", { environment: environmentLabel(toProduction), name: integration.name })}
         confirmLabel={t("productionConfirm")}
         onOpenChange={(open) => !open && setToProduction(null)}
         onConfirm={() => {

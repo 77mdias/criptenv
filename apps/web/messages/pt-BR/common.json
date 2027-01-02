@@ -146,5 +146,12 @@
     "requirements": "Mínimo de 8 caracteres. Uma frase com várias palavras é mais forte e mais fácil de lembrar.",
     "lossTitle": "Esta senha não tem recuperação",
     "lossBody": "Sem ela, ninguém abre os segredos do projeto, nem a equipe do CriptEnv. Guarde-a num gerenciador de senhas antes de continuar."
+  },
+  "theme": {
+    "toLight": "Mudar para o tema claro",
+    "toDark": "Mudar para o tema escuro"
+  },
+  "dialog": {
+    "close": "Fechar"
   }
 }

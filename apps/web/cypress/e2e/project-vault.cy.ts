@@ -61,12 +61,12 @@ describe("project vault and secrets", () => {
   it("opens in development and asks for a confirmation to write to production", () => {
     cy.createProject("defaults-e2e", vaultPassword).then((projectId) => {
       cy.visit(`/projects/${projectId}/secrets`)
-      cy.contains('[role="tab"]', "Development", { timeout: 15000 }).should("have.attr", "aria-selected", "true")
+      cy.contains('[role="tab"]', "Desenvolvimento", { timeout: 15000 }).should("have.attr", "aria-selected", "true")
       inputByLabel("Senha do cofre").type(vaultPassword)
       cy.contains("button", "Desbloquear").click()
       cy.contains("Cofre desbloqueado apenas nesta sessão", { timeout: 15000 }).should("be.visible")
 
-      cy.contains('[role="tab"]', "Production").click()
+      cy.contains('[role="tab"]', "Produção").click()
       cy.contains("O que mudar aqui vale para o ambiente no ar.").should("be.visible")
       cy.contains("Criar Secret", { timeout: 15000 }).click()
       inputByLabel("Chave").type("live_key")

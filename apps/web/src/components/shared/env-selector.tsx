@@ -4,6 +4,7 @@ import { AlertTriangle, Lock } from "lucide-react"
 import { useTranslations } from "next-intl"
 
 import type { Environment } from "@/lib/api"
+import { useEnvironmentLabel } from "@/lib/projects/environment-label"
 import { isProductionEnvironment } from "@/lib/projects/environments"
 import { cn } from "@/lib/utils"
 
@@ -22,11 +23,12 @@ export function EnvSelector({
 }: EnvSelectorProps) {
   const t = useTranslations("settings.environments")
   const tProduction = useTranslations("secrets.production")
+  const environmentLabel = useEnvironmentLabel()
   return (
     <div className="flex gap-1 overflow-x-auto border-b border-[var(--border)]" role="tablist">
       {environments.map((environment) => {
         const active = environment.id === activeEnvironmentId
-        const label = environment.display_name || environment.name
+        const label = environmentLabel(environment)
         const production = isProductionEnvironment(environment)
 
         return (

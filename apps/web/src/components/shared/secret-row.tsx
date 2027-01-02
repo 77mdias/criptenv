@@ -1,7 +1,7 @@
 "use client"
 
 import { useLocale, useTranslations } from "next-intl"
-import { Clipboard, Eye, EyeOff, KeyRound, Pencil, Trash2, RotateCcw, Clock, Unlink } from "lucide-react"
+import { Clipboard, Eye, EyeOff, History, KeyRound, Pencil, Trash2, RotateCcw, Clock, Unlink } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { useReveal } from "@/hooks/use-reveal"
@@ -152,6 +152,18 @@ export function SecretRow({
         >
           <Clipboard className="h-3.5 w-3.5" />
         </Button>
+        {onOpenDetails && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8"
+            aria-label={t("history", { key: secret.key })}
+            title={t("history", { key: secret.key })}
+            onClick={() => onOpenDetails(secret)}
+          >
+            <History className="h-3.5 w-3.5" />
+          </Button>
+        )}
         {canManageSecrets && (
           <Button
             variant="ghost"

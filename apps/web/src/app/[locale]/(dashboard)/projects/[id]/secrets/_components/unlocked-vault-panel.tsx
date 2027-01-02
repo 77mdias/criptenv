@@ -1,13 +1,19 @@
 import { useTranslations } from "next-intl";
-import { KeyRound } from "lucide-react";
+import { KeyRound, Search } from "lucide-react";
 import { SecretsTable } from "@/components/shared/secrets-table";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { DecryptedSecret } from "@/components/shared/secret-row";
 
 interface UnlockedVaultPanelProps {
+  /** Only the ones the search leaves visible. */
   secrets: DecryptedSecret[];
+  /** How many the environment has, search aside. */
+  total: number;
+  query: string;
+  onQueryChange: (query: string) => void;
   environmentName: string;
   /** CLI command shown when the environment has no secrets yet */
   emptyCommand?: string;
@@ -31,6 +37,9 @@ interface UnlockedVaultPanelProps {
 
 export function UnlockedVaultPanel({
   secrets,
+  total,
+  query,
+  onQueryChange,
   environmentName,
   emptyCommand,
   busy,
@@ -52,6 +61,7 @@ export function UnlockedVaultPanel({
 }: UnlockedVaultPanelProps) {
 
   const t = useTranslations("secrets.panel");
+  const tTable = useTranslations("secrets.table");
   return (
     <Card className="overflow-hidden p-0">
       <div className="flex items-center justify-between gap-3 border-b border-(--border) px-4 py-3">
@@ -66,6 +76,18 @@ export function UnlockedVaultPanel({
           {t("lock")}
         </Button>
       </div>
+      {total > 0 && (
+        <div className="border-b border-(--border) px-4 py-3">
+          <Input
+            type="search"
+            icon={Search}
+            aria-label={tTable("search")}
+            placeholder={tTable("search")}
+            value={query}
+            onChange={(event) => onQueryChange(event.target.value)}
+          />
+        </div>
+      )}
       {busy ? (
         <div className="space-y-0">
           {[1, 2, 3].map((item) => (
@@ -78,6 +100,10 @@ export function UnlockedVaultPanel({
             </div>
           ))}
         </div>
+      ) : secrets.length === 0 && total > 0 ? (
+        <p role="status" className="px-6 py-10 text-center text-sm text-(--text-secondary)">
+          {tTable("noMatch", { query: query.trim() })}
+        </p>
       ) : (
         <SecretsTable
           secrets={secrets}

@@ -126,6 +126,8 @@ class RotationHistoryItem(BaseModel):
     previous_version: Optional[int]
     new_version: int
     rotated_by: Optional[UUID]
+    # None when a CI token rotated it or the account is gone.
+    rotated_by_name: Optional[str] = None
     rotated_at: datetime
     reason: Optional[str]
     

@@ -2,7 +2,7 @@
   "page": {
     "title": "Members",
     "subtitle": "Manage project members",
-    "count": "{members} members · {invites} pending invites"
+    "count": "{members, plural, one {# member} other {# members}} · {invites, plural, =0 {no pending invites} one {# pending invite} other {# pending invites}}"
   },
   "invite": {
     "button": "Invite",

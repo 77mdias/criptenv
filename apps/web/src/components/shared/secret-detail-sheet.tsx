@@ -10,7 +10,11 @@ import { ExpirationBadge } from "@/components/shared/expiration-badge"
 import type { DecryptedSecret } from "@/components/shared/secret-row"
 import { rotationApi } from "@/lib/api"
 import type { Environment, RotationHistoryItem, SecretExpiration } from "@/lib/api"
+import { useEnvironmentLabel } from "@/lib/projects/environment-label"
 import { formatRelativeTime } from "@/lib/utils"
+
+/** What the dashboard sends as the reason; stored in English, shown in the reader's language. */
+export const MANUAL_ROTATION_REASON = "Manual rotation via web dashboard"
 
 interface SecretDetailSheetProps {
   projectId: string
@@ -44,6 +48,7 @@ export function SecretDetailSheet({
 }: SecretDetailSheetProps) {
   const t = useTranslations("secrets.detail")
   const tRow = useTranslations("secrets.row")
+  const environmentLabel = useEnvironmentLabel()
   const locale = useLocale()
   const environmentId = environment?.id
   // A result only counts for the request that produced it, so a stale one reads as "loading".
@@ -92,7 +97,7 @@ export function SecretDetailSheet({
           <DialogDescription asChild>
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="outline" className="px-2 py-0 text-[10px]">
-                {environment?.display_name || environment?.name}
+                {environmentLabel(environment)}
               </Badge>
               {secret?.updatedAt && <span>{t("updated", { when: formatRelativeTime(secret.updatedAt, locale) })}</span>}
             </div>
@@ -145,6 +150,7 @@ export function SecretDetailSheet({
 
         <section className="space-y-3 border-t border-[var(--border)] py-4">
           <h3 className="text-sm font-semibold text-[var(--text-primary)]">{t("history")}</h3>
+          <p className="text-xs text-[var(--text-muted)]">{t("historyNote")}</p>
           {historyError ? (
             <p className="text-sm text-red-600">{t("historyError")}</p>
           ) : history === null ? (
@@ -167,8 +173,15 @@ export function SecretDetailSheet({
                     >
                       {formatRelativeTime(item.rotated_at, locale)}
                     </time>
+                    {item.rotated_by_name && (
+                      <span className="text-xs text-[var(--text-secondary)]">{t("rotatedBy", { name: item.rotated_by_name })}</span>
+                    )}
                   </div>
-                  {item.reason && <p className="text-xs text-[var(--text-tertiary)]">{item.reason}</p>}
+                  {item.reason && (
+                    <p className="text-xs text-[var(--text-tertiary)]">
+                      {item.reason === MANUAL_ROTATION_REASON ? t("reasonManual") : item.reason}
+                    </p>
+                  )}
                 </li>
               ))}
             </ol>

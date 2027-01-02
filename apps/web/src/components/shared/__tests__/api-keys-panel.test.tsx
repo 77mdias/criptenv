@@ -24,7 +24,7 @@ beforeEach(() => {
 
 async function openFormAndCreate(envValue: string) {
   renderWithIntl(<ApiKeysPanel projectId="p1" />)
-  fireEvent.click(await screen.findByRole("button", { name: /nova api key/i }))
+  fireEvent.click(await screen.findByRole("button", { name: /nova chave de api/i }))
   const select = screen.getByLabelText(/restrição de ambiente/i) as HTMLSelectElement
   await waitFor(() => expect(select.options).toHaveLength(3))
   expect([...select.options].map((o) => o.textContent)).toEqual([
@@ -50,7 +50,7 @@ describe("ApiKeysPanel environment scope", () => {
 
   it("reads the environments again each time the form opens, so a new one shows up", async () => {
     renderWithIntl(<ApiKeysPanel projectId="p1" />)
-    fireEvent.click(await screen.findByRole("button", { name: /nova api key/i }))
+    fireEvent.click(await screen.findByRole("button", { name: /nova chave de api/i }))
     await waitFor(() => expect(mockedEnvs.list).toHaveBeenCalledTimes(1))
     fireEvent.click(screen.getByRole("button", { name: /^cancelar$/i }))
 
@@ -61,7 +61,7 @@ describe("ApiKeysPanel environment scope", () => {
       ],
       total: 2,
     } as never)
-    fireEvent.click(screen.getByRole("button", { name: /nova api key/i }))
+    fireEvent.click(screen.getByRole("button", { name: /nova chave de api/i }))
 
     const select = screen.getByLabelText(/restrição de ambiente/i) as HTMLSelectElement
     await waitFor(() =>
@@ -75,7 +75,7 @@ describe("ApiKeysPanel environment scope", () => {
 
   it("explains that a key for every environment does not reach the restricted ones", async () => {
     renderWithIntl(<ApiKeysPanel projectId="p1" />)
-    fireEvent.click(await screen.findByRole("button", { name: /nova api key/i }))
+    fireEvent.click(await screen.findByRole("button", { name: /nova chave de api/i }))
 
     expect(await screen.findByText(/não alcança os ambientes restritos/i)).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText(/restrição de ambiente/i), { target: { value: "development" } })
@@ -86,7 +86,7 @@ describe("ApiKeysPanel environment scope", () => {
 describe("ApiKeysPanel scopes", () => {
   it("offers only the two read scopes, none of them 'coming soon'", async () => {
     renderWithIntl(<ApiKeysPanel projectId="p1" />)
-    fireEvent.click(await screen.findByRole("button", { name: /nova api key/i }))
+    fireEvent.click(await screen.findByRole("button", { name: /nova chave de api/i }))
 
     const boxes = screen.getAllByRole("checkbox")
     expect(boxes.map((box) => box.closest("label")?.textContent?.trim())).toEqual([
@@ -99,7 +99,7 @@ describe("ApiKeysPanel scopes", () => {
 
   it("sends read:audit for a key of every environment", async () => {
     renderWithIntl(<ApiKeysPanel projectId="p1" />)
-    fireEvent.click(await screen.findByRole("button", { name: /nova api key/i }))
+    fireEvent.click(await screen.findByRole("button", { name: /nova chave de api/i }))
     fireEvent.click(screen.getByRole("checkbox", { name: /ler auditoria/i }))
     fireEvent.change(screen.getByPlaceholderText(/produção-ci/i), { target: { value: "audit" } })
     fireEvent.click(screen.getByRole("button", { name: /^criar$/i }))
@@ -110,7 +110,7 @@ describe("ApiKeysPanel scopes", () => {
 
   it("does not allow read:audit on a key limited to one environment", async () => {
     renderWithIntl(<ApiKeysPanel projectId="p1" />)
-    fireEvent.click(await screen.findByRole("button", { name: /nova api key/i }))
+    fireEvent.click(await screen.findByRole("button", { name: /nova chave de api/i }))
     const audit = screen.getByRole("checkbox", { name: /ler auditoria/i }) as HTMLInputElement
     fireEvent.click(audit)
 

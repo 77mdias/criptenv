@@ -479,6 +479,7 @@ function CreateTokenModal({
             <label className="block text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider font-mono">
               {t("ciTokens.modal.scopes")}
             </label>
+            <p className="text-xs text-[var(--text-muted)]">{t("ciTokens.modal.scopesHint")}</p>
             <div className="space-y-2">
               {AVAILABLE_SCOPES.map((scope) => (
                 <label
@@ -547,7 +548,10 @@ function CreateTokenModal({
               onChange={(e) => setExpiresDays(e.target.value)}
               placeholder={t("ciTokens.modal.expirationPlaceholder")}
             />
+            {!expiresDays && <p className="text-xs text-[var(--text-secondary)]">{t("ciTokens.modal.noExpiryWarning")}</p>}
           </div>
+
+          <p className="text-xs text-[var(--text-secondary)]">{t("ciTokens.modal.storeNotice")}</p>
         </div>
 
         <div className="flex justify-end gap-2 mt-6 pt-4 border-t border-[var(--border)]">

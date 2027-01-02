@@ -13,7 +13,7 @@
     },
     "restricted": {
       "title": "Restricted settings",
-      "description": "Only owners and admins can access this project's settings.",
+      "description": "Only the owner and admins can access this project's settings.",
       "back": "Back to project"
     },
     "info": {
@@ -64,7 +64,10 @@
       "cancel": "Cancel",
       "restrictedOption": "{name} (restricted)",
       "allHint": "The key reaches every environment, but it does not reach the restricted ones. For a container, prefer a single environment: if the key leaks, only that one is exposed.",
-      "auditNeedsAll": "The audit history covers the whole project: only a key for every environment can read it."
+      "auditNeedsAll": "The audit history covers the whole project: only a key for every environment can read it.",
+      "expiresPlaceholder": "Empty = no expiration",
+      "storeNotice": "The key is shown only once, right after it is created. Have a place ready to store it, such as a password manager.",
+      "noExpiryWarning": "Without a deadline, the key works until someone revokes it. Prefer setting one, such as 90 days."
     },
     "scopes": {
       "readSecrets": {
@@ -89,7 +92,7 @@
     "copy": "Copy",
     "close": "Close",
     "empty": {
-      "title": "No CI tokens created yet.",
+      "title": "No CI token created yet.",
       "hint": "Create tokens to integrate with CI/CD pipelines."
     },
     "badge": {
@@ -122,31 +125,34 @@
       "create": "Create Token",
       "allEnvironments": "All environments",
       "restrictedOption": "{name} (restricted)",
-      "envOneHint": "The token only reaches this environment."
+      "envOneHint": "The token only reaches this environment.",
+      "scopesHint": "Tick only what the automation uses: if the token leaks, that is what is exposed.",
+      "storeNotice": "The token is shown only once, right after it is created. Have a place ready to store it: your CI secrets or a password manager.",
+      "noExpiryWarning": "Without a deadline, the token works until someone revokes it. Prefer setting one, such as 90 days."
     },
     "scopes": {
       "readSecrets": {
-        "label": "Read Secrets",
-        "description": "Read secrets from environments"
+        "label": "Read secrets",
+        "description": "Reads the encrypted secrets of the environments"
       },
       "writeSecrets": {
-        "label": "Write Secrets",
-        "description": "Create/update secrets"
+        "label": "Write secrets",
+        "description": "Creates and changes secrets"
       },
       "deleteSecrets": {
-        "label": "Delete Secrets",
-        "description": "Delete secrets"
+        "label": "Delete secrets",
+        "description": "Deletes secrets"
       },
       "readAudit": {
-        "label": "Read Audit",
-        "description": "Read audit logs"
+        "label": "Read audit",
+        "description": "Reads the audit history"
       },
       "writeIntegrations": {
-        "label": "Manage Integrations",
-        "description": "Manage integrations"
+        "label": "Manage integrations",
+        "description": "Connects and syncs providers"
       },
       "adminProject": {
-        "label": "Admin Project",
+        "label": "Administer the project",
         "description": "Full project access (dangerous)"
       }
     }

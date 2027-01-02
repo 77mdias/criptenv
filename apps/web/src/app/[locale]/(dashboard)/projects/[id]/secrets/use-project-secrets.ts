@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import { createAutoSyncRunner, removedKeys, type AutoSyncResult } from "@/lib/auto-sync"
 import { useTranslations } from "next-intl"
+import { MANUAL_ROTATION_REASON } from "@/components/shared/secret-detail-sheet"
 import type { SecretFormValue } from "@/components/shared/secret-form"
 import type { DecryptedSecret } from "@/components/shared/secret-row"
 import {
@@ -17,6 +18,7 @@ import { deriveProjectEnvironmentKey, encrypt } from "@/lib/crypto"
 import { environmentsApi, peekCached, projectsApi, rotationApi, vaultApi } from "@/lib/api"
 import { twoFactorRefusal, type VaultAccessAction } from "@/lib/api/client"
 import { copyWhenReady } from "@/lib/clipboard"
+import { useEnvironmentLabel } from "@/lib/projects/environment-label"
 import { initialEnvironment } from "@/lib/projects/environments"
 import { useCryptoStore } from "@/stores/crypto"
 import { toast } from "@/stores/toast"
@@ -100,10 +102,6 @@ function getErrorMessage(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback
 }
 
-function getEnvironmentName(environment: Environment | null): string {
-  return environment?.display_name || environment?.name || "environment"
-}
-
 export function useProjectSecrets(projectId: string): UseProjectSecretsResult {
   const cachedEnvironments = peekCached<EnvironmentListResponse>(
     `/api/v1/projects/${projectId}/environments`
@@ -122,6 +120,7 @@ export function useProjectSecrets(projectId: string): UseProjectSecretsResult {
   const copyTimersRef = useRef<number[]>([])
   const t = useTranslations("secrets.client.errors")
   const tRow = useTranslations("secrets.row")
+  const environmentLabel = useEnvironmentLabel()
 
   const [project, setProject] = useState<Project | null>(cachedProject)
   const [environments, setEnvironments] = useState<Environment[]>(cachedEnvironments?.environments ?? [])
@@ -371,7 +370,7 @@ export function useProjectSecrets(projectId: string): UseProjectSecretsResult {
     })
   }, [activeEnv, expirations, visibleSecrets])
 
-  const activeEnvName = getEnvironmentName(activeEnv)
+  const activeEnvName = environmentLabel(activeEnv)
   // A child counts what it resolves to; the stored count is its overrides only.
   const activeSecretCount = isChild
     ? visibleSecrets.length
@@ -582,7 +581,7 @@ export function useProjectSecrets(projectId: string): UseProjectSecretsResult {
           new_value: encrypted.ciphertext,
           iv: encrypted.iv,
           auth_tag: encrypted.authTag,
-          reason: "Manual rotation via web dashboard",
+          reason: MANUAL_ROTATION_REASON,
         })
         const nextSecrets = secrets.map((item) =>
           item.key === secret.key ? { ...item, value: newValue } : item

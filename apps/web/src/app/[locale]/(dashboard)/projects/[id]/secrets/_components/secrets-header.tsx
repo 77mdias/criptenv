@@ -32,7 +32,7 @@ export function SecretsHeader({
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
         <p className="mt-1 font-mono text-sm text-(--text-tertiary)">
-          {activeEnvName} · {activeSecretCount} secrets · vault v{vaultVersion}
+          {t("summary", { environment: activeEnvName, count: activeSecretCount, version: vaultVersion })}
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
