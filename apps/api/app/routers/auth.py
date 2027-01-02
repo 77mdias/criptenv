@@ -16,7 +16,7 @@ from app.schemas.auth import (
     SessionsRevokedResponse,
 )
 from app.middleware.auth import get_current_user, get_current_user_or_api_key
-from app.middleware.second_factor import require_second_factor
+from app.middleware.second_factor import clear_attempts, count_attempt, require_second_factor
 from app.models.user import User
 from app.services.audit_service import AuditService
 from app.services.avatar_service import AvatarService
@@ -438,6 +438,7 @@ async def change_password(
 
 @router.patch("/me", response_model=UserResponse)
 async def update_profile(
+    request: Request,
     data: UpdateProfileRequest,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
@@ -445,14 +446,18 @@ async def update_profile(
     auth_service = AuthService(db)
     email_service = EmailService()
 
-    # Capture old email before potential change
-    old_email = str(current_user.email) if data.email and data.email != str(current_user.email) else None
+    # The profile form sends the address even when only the name changed.
+    new_email = data.email if data.email and data.email != str(current_user.email) else None
+    old_email = str(current_user.email)
+    if new_email:
+        # Whoever holds the address can reset the password, and with the password turn 2FA off.
+        await require_second_factor(request, current_user, db)
 
     try:
         user = await auth_service.update_profile(
             current_user,
             name=data.name,
-            email=data.email
+            email=new_email
         )
     except ValueError as e:
         raise HTTPException(
@@ -461,9 +466,9 @@ async def update_profile(
         )
 
     # Send email change notifications if email was updated
-    if old_email and data.email:
-        email_service.send_email_changed(to=data.email, old_email=old_email)
-        email_service.send_email_changed_alert_to_old(to=old_email, new_email=data.email)
+    if new_email:
+        email_service.send_email_changed(to=new_email, old_email=old_email)
+        email_service.send_email_changed_alert_to_old(to=old_email, new_email=new_email)
 
     return _user_to_response(user)
 
@@ -652,6 +657,8 @@ async def verify_2fa(
     auth_service = AuthService(db)
     email_service = EmailService()
 
+    # Says whether a code is right, so it must not be open to guessing.
+    await count_attempt(current_user)
     success = await auth_service.verify_and_enable_2fa(current_user, data.code)
     if not success:
         raise HTTPException(
@@ -659,6 +666,7 @@ async def verify_2fa(
             detail="Invalid verification code"
         )
 
+    await clear_attempts(current_user)
     email_service.send_2fa_enabled(str(current_user.email))
     return MessageResponse(message="Two-factor authentication enabled successfully.")
 
