@@ -11,6 +11,7 @@ O que a trilha registra quando alguém abre o cofre no dashboard, e até onde el
 | `vault.unlock_failed` | Senha do cofre errada no desbloqueio |
 | `secret.revealed` | Um valor foi mostrado, na lista ou no formulário de edição |
 | `secret.copied` | O botão de copiar foi usado |
+| `secret.version_read` | O servidor entregou uma versão anterior, cifrada (evento gravado por ele) |
 | `vault.exported` | O `.env` do ambiente foi baixado |
 | `integration.synced.pull`, `integration.synced.push` | Valores em texto claro passaram pela API, do ou para o provedor |
 

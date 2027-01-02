@@ -1,8 +1,10 @@
-import { request } from "./client";
+import { request, requestRecorded } from "./client";
 import type {
   SecretExpirationListResponse,
   RotationResponse,
   RotationHistoryResponse,
+  SecretVersionBlob,
+  SecretVersionList,
   ExpirationResponse,
 } from "./client";
 
@@ -20,6 +22,15 @@ export const rotationApi = {
         include_expired: options.includeExpired ? "true" : undefined,
       },
     );
+  },
+
+  listVersions(projectId: string, envId: string, secretKey: string): Promise<SecretVersionList> {
+    return request("GET", `/api/v1/projects/${projectId}/environments/${envId}/secrets/${encodeURIComponent(secretKey)}/versions`);
+  },
+
+  /** One previous value, encrypted. The server records the read before answering. */
+  readVersion(projectId: string, envId: string, secretKey: string, versionId: string): Promise<SecretVersionBlob> {
+    return requestRecorded(`/api/v1/projects/${projectId}/environments/${envId}/secrets/${encodeURIComponent(secretKey)}/versions/${versionId}`);
   },
 
   rotateSecret(

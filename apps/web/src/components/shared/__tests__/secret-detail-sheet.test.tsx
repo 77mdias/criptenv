@@ -6,7 +6,7 @@ import { rotationApi } from "@/lib/api"
 import { renderWithIntl } from "@/test/render-with-intl"
 
 jest.mock("@/lib/api", () => ({
-  rotationApi: { getRotationHistory: jest.fn() },
+  rotationApi: { getRotationHistory: jest.fn(), listVersions: jest.fn() },
 }))
 
 const api = rotationApi as jest.Mocked<typeof rotationApi>
@@ -19,6 +19,7 @@ const baseProps = {
   secretKey: "API_KEY",
   canManageSecrets: true,
   historyVersion: 1,
+  onRevealVersion: jest.fn(),
   onCopy: jest.fn(),
   onRotate: jest.fn(),
   onSetExpiration: jest.fn(),
@@ -28,6 +29,10 @@ const baseProps = {
 describe("SecretDetailSheet", () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    api.listVersions.mockResolvedValue({
+      items: [{ id: "ver-2", version: 2, replaced_at: new Date().toISOString(), replaced_by_name: "Bia" }],
+      keep: 10,
+    })
     api.getRotationHistory.mockResolvedValue({
       items: [
         {
@@ -102,5 +107,32 @@ describe("SecretDetailSheet", () => {
 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
     await waitFor(() => expect(trigger).toHaveFocus())
+  })
+
+  it("lists previous versions without their values, and only lets them open with the vault unlocked", async () => {
+    const { unmount } = renderWithIntl(<SecretDetailSheet {...baseProps} />)
+    expect(await screen.findByText(/por Bia/)).toBeInTheDocument()
+    expect(screen.getByText(/Os últimos 10 valores ficam guardados, cifrados/)).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Revelar a versão 2" })).not.toBeInTheDocument()
+    unmount()
+
+    const onRevealVersion = jest.fn().mockResolvedValueOnce(null).mockResolvedValue("fake-old-value")
+    renderWithIntl(<SecretDetailSheet {...baseProps} secret={{ key: "API_KEY", value: "now" }} onRevealVersion={onRevealVersion} />)
+    // Not released (wrong password, no network): nothing shows.
+    await userEvent.click(await screen.findByRole("button", { name: "Revelar a versão 2" }))
+    expect(screen.queryByText("fake-old-value")).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole("button", { name: "Revelar a versão 2" }))
+    expect(await screen.findByText("fake-old-value")).toBeInTheDocument()
+    expect(onRevealVersion).toHaveBeenCalledWith("ver-2")
+    await userEvent.click(screen.getByRole("button", { name: "Ocultar a versão 2" }))
+    expect(screen.queryByText("fake-old-value")).not.toBeInTheDocument()
+  })
+
+  it("points to the environment that holds an inherited value instead of listing nothing", () => {
+    api.listVersions.mockClear()
+    renderWithIntl(<SecretDetailSheet {...baseProps} secret={{ key: "API_KEY", value: "x", inheritedFrom: "development" }} />)
+    expect(screen.getByText("Este valor vem de development. As versões anteriores ficam lá.")).toBeInTheDocument()
+    expect(api.listVersions).not.toHaveBeenCalled()
   })
 })

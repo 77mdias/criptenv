@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { ExpirationBadge } from "@/components/shared/expiration-badge"
 import type { DecryptedSecret } from "@/components/shared/secret-row"
+import { SecretVersions } from "@/components/shared/secret-versions"
 import { rotationApi } from "@/lib/api"
 import type { Environment, RotationHistoryItem, SecretExpiration } from "@/lib/api"
 import { useEnvironmentLabel } from "@/lib/projects/environment-label"
@@ -27,6 +28,8 @@ interface SecretDetailSheetProps {
   canManageSecrets: boolean
   /** Bumps after a push/rotation so the history is refetched. */
   historyVersion: number
+  /** Opens a previous value; null when it was not released. */
+  onRevealVersion: (versionId: string) => Promise<string | null>
   onCopy: (secret: DecryptedSecret) => void
   onRotate: (secret: DecryptedSecret) => void
   onSetExpiration: (secret: DecryptedSecret) => void
@@ -41,6 +44,7 @@ export function SecretDetailSheet({
   secret,
   canManageSecrets,
   historyVersion,
+  onRevealVersion,
   onCopy,
   onRotate,
   onSetExpiration,
@@ -146,6 +150,24 @@ export function SecretDetailSheet({
               </Button>
             )}
           </div>
+        </section>
+
+        <section className="space-y-3 border-t border-[var(--border)] py-4">
+          <h3 className="text-sm font-semibold text-[var(--text-primary)]">{t("versions")}</h3>
+          {secret?.inheritedFrom ? (
+            <p className="text-sm text-[var(--text-tertiary)]">{t("versionsInherited", { env: secret.inheritedFrom })}</p>
+          ) : (
+            environmentId &&
+            secretKey && (
+              <SecretVersions
+                projectId={projectId}
+                environmentId={environmentId}
+                secretKey={secretKey}
+                refreshKey={historyVersion}
+                onReveal={secret ? onRevealVersion : undefined}
+              />
+            )
+          )}
         </section>
 
         <section className="space-y-3 border-t border-[var(--border)] py-4">

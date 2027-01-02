@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Web: versões anteriores no painel do segredo — 2027-01-02
+
+- **Versões anteriores** aparecem no painel de cada segredo: número, quando foi substituída e por quem. O valor só aparece a pedido, com o cofre aberto, e some em 30 segundos.
+- **Abrir uma versão fica na auditoria**, gravado pelo servidor. Em produção, pede a senha do cofre como os valores atuais.
+- Num valor herdado, o painel diz em qual ambiente está o histórico.
+
 ### Web: nome do segredo fora do endereço que vai ao servidor — 2027-01-02
 
 - **Links para um segredo** usam `#key=NOME` no lugar de `?key=NOME`. O que vem depois do `#` o navegador não envia ao abrir a página. O nome ainda aparece no histórico do próprio navegador e nas chamadas da API sobre aquele segredo.

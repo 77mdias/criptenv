@@ -469,6 +469,27 @@ export interface RotationHistoryItem {
   reason: string | null;
 }
 
+/** A previous value of a secret, without the value. */
+export interface SecretVersion {
+  id: string;
+  version: number;
+  replaced_at: string;
+  replaced_by_name: string | null;
+}
+
+export interface SecretVersionList {
+  /** Newest first. */
+  items: SecretVersion[];
+  /** How many the server keeps per secret. */
+  keep: number;
+}
+
+export interface SecretVersionBlob extends SecretVersion {
+  iv: string;
+  ciphertext: string;
+  auth_tag: string;
+}
+
 export interface RotationHistoryResponse {
   items: RotationHistoryItem[];
   total: number;
@@ -675,6 +696,36 @@ export async function upload<T>(
   }
 }
 
+async function send<T>(method: string, url: string, body?: unknown, headers?: Record<string, string>): Promise<T> {
+  const res = await fetch(url, {
+    method,
+    headers: { "Content-Type": "application/json", ...headers },
+    credentials: "include",
+    body: body ? JSON.stringify(body) : undefined,
+  });
+
+  if (res.status === 204) {
+    return undefined as T;
+  }
+
+  const data = await res.json().catch(() => null);
+
+  if (!res.ok) {
+    throw new ApiError(
+      errorMessage(data, res.status),
+      res.status,
+      data,
+    );
+  }
+
+  return data as T;
+}
+
+/** A GET the server records (audit): every call reaches it, none is answered from the cache. */
+export function requestRecorded<T>(path: string): Promise<T> {
+  return send("GET", buildUrl(path).toString());
+}
+
 export async function request<T>(
   method: string,
   path: string,
@@ -685,30 +736,7 @@ export async function request<T>(
   const url = buildUrl(path, params);
   const cacheKey = url.toString();
 
-  const performFetch = async (): Promise<T> => {
-    const res = await fetch(cacheKey, {
-      method,
-      headers: { "Content-Type": "application/json", ...headers },
-      credentials: "include",
-      body: body ? JSON.stringify(body) : undefined,
-    });
-
-    if (res.status === 204) {
-      return undefined as T;
-    }
-
-    const data = await res.json().catch(() => null);
-
-    if (!res.ok) {
-      throw new ApiError(
-        errorMessage(data, res.status),
-        res.status,
-        data,
-      );
-    }
-
-    return data as T;
-  };
+  const performFetch = () => send<T>(method, cacheKey, body, headers);
 
   if (method === "GET") {
     const fresh = peekCached<T>(path, params);

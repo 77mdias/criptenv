@@ -14,7 +14,7 @@ import {
   type SecretCountMetadata,
   type SecretCountState,
 } from "@/components/shared/secret-counts"
-import { deriveProjectEnvironmentKey, encrypt } from "@/lib/crypto"
+import { decrypt, deriveProjectEnvironmentKey, encrypt } from "@/lib/crypto"
 import { environmentsApi, peekCached, projectsApi, rotationApi, vaultApi } from "@/lib/api"
 import { twoFactorRefusal, type VaultAccessAction } from "@/lib/api/client"
 import { copyWhenReady } from "@/lib/clipboard"
@@ -91,6 +91,8 @@ interface UseProjectSecretsResult {
     /** Records the access first; false (with a notice) when that fails, and the value must stay hidden. */
     authorizeAccess: (action: VaultAccessAction, secretKey?: string) => Promise<boolean>
     reportUnlockFailure: () => void
+    /** Decrypts a previous value, or null (with a notice). The server records the read itself. */
+    readVersion: (secretKey: string, versionId: string) => Promise<string | null>
     rotateSecret: (secret: DecryptedSecret) => Promise<void>
     openExpirationModal: (secret: DecryptedSecret) => void
     closeExpirationModal: () => void
@@ -121,6 +123,7 @@ export function useProjectSecrets(projectId: string): UseProjectSecretsResult {
   const copyTimersRef = useRef<number[]>([])
   const t = useTranslations("secrets.client.errors")
   const tRow = useTranslations("secrets.row")
+  const tDetail = useTranslations("secrets.detail")
   const environmentLabel = useEnvironmentLabel()
 
   const [project, setProject] = useState<Project | null>(cachedProject)
@@ -622,6 +625,24 @@ export function useProjectSecrets(projectId: string): UseProjectSecretsResult {
     [activeEnv, autoSync, keyMaterial, loadVault, projectId, reportAutoSync, resolved, secrets, t, vaultProof, vaultVersion]
   )
 
+  const readVersion = useCallback(
+    async (secretKey: string, versionId: string) => {
+      if (!activeEnvId || !keyMaterial) return null
+      try {
+        const [blob, envKey] = await Promise.all([
+          rotationApi.readVersion(projectId, activeEnvId, secretKey, versionId),
+          deriveProjectEnvironmentKey(keyMaterial, activeEnvId),
+        ])
+        const value = await decrypt(blob.ciphertext, envKey, blob.iv, blob.auth_tag)
+        return useCryptoStore.getState().keyMaterial === keyMaterial ? value : null
+      } catch {
+        toast(tDetail("versionFailed"))
+        return null
+      }
+    },
+    [activeEnvId, keyMaterial, projectId, tDetail]
+  )
+
   const openExpirationModal = useCallback((secret: DecryptedSecret) => {
     setExpirationSecret(secret)
     setExpirationModalOpen(true)
@@ -733,6 +754,7 @@ export function useProjectSecrets(projectId: string): UseProjectSecretsResult {
       copySecret,
       authorizeAccess,
       reportUnlockFailure,
+      readVersion,
       rotateSecret,
       openExpirationModal,
       closeExpirationModal,
