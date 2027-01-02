@@ -1609,7 +1609,11 @@
           "page": "Page (default: 1)",
           "perPage": "Items per page (default: 50, max: 100)",
           "action": "Filter by action, e.g. vault.pushed, secret.rotated, member.added, member.role_changed, invite.created, token.created, api_key.created",
-          "resourceType": "Filter by resource type, e.g. vault, environment, member, invite, integration, ci_token, api_key, project"
+          "resourceType": "Filter by resource type, e.g. vault, environment, member, invite, integration, ci_token, api_key, project",
+          "authType": "Filter by origin: session, api_key or ci_session",
+          "actorId": "Filter by the id of the person who acted",
+          "from": "Only events from this date on (ISO 8601)",
+          "to": "Only events up to this date (ISO 8601)"
         }
       },
       "auth": "Accepts a member session or an API key with the <code>read:audit</code> scope. Only an API key for every environment can have this scope: with <code>environment_scope</code>, creation returns 422 and reading returns 403. Events from restricted environments are shown only to the owner and admins, and never to an API key."

@@ -1609,7 +1609,11 @@
           "page": "Página (por defecto: 1)",
           "perPage": "Elementos por página (por defecto: 50, máx.: 100)",
           "action": "Filtrar por acción, p. ej. vault.pushed, secret.rotated, member.added, member.role_changed, invite.created, token.created, api_key.created",
-          "resourceType": "Filtrar por tipo de recurso, p. ej. vault, environment, member, invite, integration, ci_token, api_key, project"
+          "resourceType": "Filtrar por tipo de recurso, p. ej. vault, environment, member, invite, integration, ci_token, api_key, project",
+          "authType": "Filtrar por origen: session, api_key o ci_session",
+          "actorId": "Filtrar por el id de la persona que actuó",
+          "from": "Solo eventos a partir de esta fecha (ISO 8601)",
+          "to": "Solo eventos hasta esta fecha (ISO 8601)"
         }
       },
       "auth": "Acepta sesión de miembro o API key con el scope <code>read:audit</code>. Solo una API key de todos los entornos puede tener ese scope: con <code>environment_scope</code>, la creación devuelve 422 y la lectura, 403. Los eventos de entornos restringidos solo se muestran al dueño y a los administradores, y nunca a una API key."

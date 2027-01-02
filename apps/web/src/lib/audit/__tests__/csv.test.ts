@@ -16,15 +16,15 @@ describe("toAuditCsv", () => {
   it("writes a header and one quoted row per event, with project name, origin and actor", () => {
     const csv = toAuditCsv(
       [
-        log({ actor: { id: "u1", name: "Ana", email: "ana@x.com", avatar_url: null } }),
+        log({ meta: { secret_key: "API_KEY" }, actor: { id: "u1", name: "Ana", email: "ana@x.com", avatar_url: null } }),
         log({ id: "2", user_id: null, auth_type: "ci_session", action: "secret.rotated", resource_id: null }),
       ],
       new Map([["p1", "api"]]),
     )
     expect(csv.split("\n")).toEqual([
-      "timestamp,project,action,origin,actor,resource_type,resource_id",
-      '"2026-11-11T10:00:00Z","api","vault.pushed","session","Ana","vault","e1"',
-      '"2026-11-11T10:00:00Z","api","secret.rotated","ci_session","","vault",""',
+      "timestamp,project,action,origin,actor,resource_type,resource_id,details",
+      '"2026-11-11T10:00:00Z","api","vault.pushed","session","Ana","vault","e1","{""secret_key"":""API_KEY""}"',
+      '"2026-11-11T10:00:00Z","api","secret.rotated","ci_session","","vault","","{}"',
     ])
   })
 

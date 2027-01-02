@@ -5,14 +5,22 @@
     "exportCsv": "Exportar CSV",
     "exportJson": "Exportar JSON",
     "loadMore": "Cargar más",
-    "retention": "Mostrando los últimos {days} días, según el plan del propietario del proyecto."
+    "retention": "Mostrando los últimos {days} días, según el plan del propietario del proyecto.",
+    "exportNote": "La exportación incluye los eventos cargados en pantalla, con los filtros aplicados."
   },
   "filters": {
     "title": "Filtros",
-    "action": "Acción",
+    "action": "Tipo de evento",
     "resource": "Recurso",
-    "allActions": "Todas",
-    "allResources": "Todos"
+    "allActions": "Todos los eventos",
+    "allResources": "Todos",
+    "actor": "Autor",
+    "allActors": "Todos los autores",
+    "ci": "CI (token)",
+    "apiKey": "Clave de API",
+    "period": "Período",
+    "allTime": "Todo el historial",
+    "lastDays": "Últimos {days} días"
   },
   "errors": {
     "load": "Error al cargar los registros"
@@ -22,7 +30,7 @@
     "description": "Las acciones realizadas en este proyecto aparecerán aquí."
   },
   "actors": {
-    "you": "Tú",
+    "you": "Usted",
     "user": "{name}",
     "ci": "CI",
     "api": "API key",
@@ -66,6 +74,69 @@
     "vault_exported": "{actor} exportó el .env de {environment}",
     "vault_unlocked": "{actor} desbloqueó la bóveda en {environment}",
     "vault_locked": "{actor} bloqueó la bóveda en {environment}",
-    "vault_unlock_failed": "{actor} falló la contraseña de la bóveda en {environment}"
+    "vault_unlock_failed": "{actor} falló la contraseña de la bóveda en {environment}",
+    "environment_deleted": "{actor} eliminó el entorno {environment}",
+    "environment_expired": "El entorno temporal {environment} venció y se eliminó",
+    "integration_updated": "{actor} cambió una integración",
+    "integration_deploy_triggered": "CriptEnv disparó un deploy en el hosting",
+    "vault_pulled": "{actor} descargó los secretos cifrados de {environment}",
+    "vault_resolved_read": "{actor} leyó los secretos cifrados de {environment}"
+  },
+  "types": {
+    "alert_settings_test_webhook": "Prueba del webhook de alertas",
+    "api_key_created": "Clave de API creada",
+    "api_key_revoked": "Clave de API revocada",
+    "api_key_updated": "Clave de API actualizada",
+    "environment_archived": "Entorno archivado",
+    "environment_created": "Entorno creado",
+    "environment_deleted": "Entorno eliminado",
+    "environment_expired": "Entorno temporal vencido",
+    "environment_updated": "Entorno actualizado",
+    "expiration_deleted": "Expiración eliminada",
+    "expiration_set": "Expiración definida",
+    "integration_created": "Integración conectada",
+    "integration_deleted": "Integración desconectada",
+    "integration_deploy_triggered": "Deploy disparado",
+    "integration_synced_pull": "Importación desde el proveedor",
+    "integration_synced_push": "Envío al proveedor",
+    "integration_updated": "Integración actualizada",
+    "invite_accepted": "Invitación aceptada",
+    "invite_created": "Invitación enviada",
+    "invite_deleted": "Invitación eliminada",
+    "invite_revoked": "Invitación revocada",
+    "member_added": "Miembro añadido",
+    "member_removed": "Miembro eliminado",
+    "member_role_changed": "Rol de miembro cambiado",
+    "project_alert_settings_updated": "Alertas del proyecto cambiadas",
+    "project_created": "Proyecto creado",
+    "project_updated": "Proyecto actualizado",
+    "project_vault_rekeyed": "Contraseña de la bóveda cambiada",
+    "secret_copied": "Secreto copiado",
+    "secret_revealed": "Secreto revelado",
+    "secret_rotated": "Secreto rotado",
+    "token_created": "Token de CI creado",
+    "token_deleted": "Token de CI eliminado",
+    "token_revoked": "Token de CI revocado",
+    "vault_exported": ".env exportado",
+    "vault_locked": "Bóveda bloqueada",
+    "vault_pulled": "Secretos cifrados descargados",
+    "vault_pushed": "Secretos guardados",
+    "vault_resolved_read": "Secretos cifrados leídos con herencia",
+    "vault_unlock_failed": "Contraseña de la bóveda incorrecta",
+    "vault_unlocked": "Bóveda desbloqueada"
+  },
+  "entry": {
+    "details": "Detalles técnicos"
+  },
+  "resources": {
+    "project": "proyecto",
+    "vault": "bóveda",
+    "secret": "secreto",
+    "invite": "invitación",
+    "member": "miembro",
+    "environment": "entorno",
+    "integration": "integración",
+    "ci_token": "token de CI",
+    "api_key": "clave de API"
   }
 }

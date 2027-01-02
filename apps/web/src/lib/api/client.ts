@@ -342,6 +342,10 @@ export interface AuditQueryParams {
   per_page?: number;
   action?: string;
   resource_type?: string;
+  auth_type?: "session" | "ci_session" | "api_key";
+  actor_id?: string;
+  /** ISO date-time; events at or after it. */
+  from?: string;
 }
 
 // ─── CI Tokens ───────────────────────────────────────────────────────────────

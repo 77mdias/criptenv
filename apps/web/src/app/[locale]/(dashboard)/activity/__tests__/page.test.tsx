@@ -48,7 +48,7 @@ describe("ActivityPage", () => {
     renderWithIntl(<ActivityPage />)
 
     const day = await screen.findByRole("region")
-    expect(day).toHaveTextContent("vault.pushed")
+    expect(day).toHaveTextContent("Segredos salvos")
     expect(day).toHaveTextContent("api")
     expect(screen.getByText("1 evento nos seus projetos")).toBeInTheDocument()
     expect(meApi.audit).toHaveBeenCalledWith({ page: 1, per_page: 50 })

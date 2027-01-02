@@ -84,11 +84,15 @@ class AuditService:
         resource_type: Optional[str] = None,
         since: Optional[datetime] = None,
         hidden_resource_ids: Optional[set[UUID]] = None,
+        auth_type: Optional[str] = None,
+        actor_id: Optional[UUID] = None,
+        period: tuple[Optional[datetime], Optional[datetime]] = (None, None),
     ) -> tuple[list[AuditLog], int]:
         """`since` is the plan's history window (PlanLimits.audit_since): older rows are hidden, not deleted.
         `hidden_resource_ids`: restricted environments the caller does not reach; their events are left out
-        in the query itself, so the page count stays right."""
-        filters = build_audit_filter_strategies(action, resource_type)
+        in the query itself, so the page count stays right. `period` (from, to) is what the caller asked
+        for and only narrows that window."""
+        filters = build_audit_filter_strategies(action, resource_type, auth_type, actor_id, *period)
         in_window = [AuditLog.project_id == project_id]
         if since is not None:
             in_window.append(AuditLog.created_at >= since)

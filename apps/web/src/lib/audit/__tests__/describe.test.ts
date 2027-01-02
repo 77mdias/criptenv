@@ -8,18 +8,10 @@ import {
   auditMessageKey,
   auditMessageValues,
 } from "../describe"
+import { AUDIT_ACTION_CODES } from "../types"
 
-// Every action the API emits (grep -rhoE 'action=f?"[a-z_.{}]+"' apps/api/app)
-const API_ACTIONS = [
-  "alert_settings.test_webhook", "api_key.created", "api_key.revoked", "api_key.updated",
-  "avatar.deleted", "avatar.updated", "environment.archived", "environment.created",
-  "environment.updated", "expiration.deleted", "expiration.set", "integration.created",
-  "integration.deleted", "integration.synced.push", "integration.synced.pull",
-  "invite.accepted", "invite.created", "invite.deleted", "invite.revoked", "member.added",
-  "member.removed", "member.role_changed", "project.alert_settings_updated", "project.created",
-  "project.deleted", "project.updated", "project.vault_rekeyed", "secret.rotated",
-  "token.created", "token.deleted", "token.revoked", "vault.pushed",
-]
+// Every action the API emits; the two about the account's own photo belong to no project.
+const API_ACTIONS = [...AUDIT_ACTION_CODES, "avatar.deleted", "avatar.updated", "project.deleted"]
 
 function log(overrides: Partial<AuditLog> = {}): AuditLog {
   return {
@@ -57,6 +49,11 @@ describe("translations", () => {
     const catalog = messages as { actions: Record<string, string>; actors: Record<string, string> }
     for (const key of keys) expect(catalog.actions[key]).toBeTruthy()
     for (const actor of ["you", "user", "ci", "api", "system"]) expect(catalog.actors[actor]).toBeTruthy()
+  })
+
+  it.each([["pt-BR", ptBR], ["en", en], ["es", es]])("%s names every event type of the filters", (_locale, messages) => {
+    const { types } = messages as { types: Record<string, string> }
+    expect(Object.keys(types).sort()).toEqual(AUDIT_ACTION_CODES.map((code) => code.replace(/\./g, "_")).sort())
   })
 
   it("has an icon config for every mapped action", () => {

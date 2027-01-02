@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Web e API: filtros e idioma na auditoria do projeto — 2027-01-02
+
+- **Filtros por autor e por período**, além do tipo de evento e do recurso. Autor inclui CI e chave de API.
+- **Tipos de evento, recursos e papéis no idioma da tela**, também em Atividade. O nome técnico fica na dica do texto e na exportação.
+- **Leituras aparecem com nome:** baixar segredos cifrados e excluir ou vencer um ambiente eram mostrados como ação desconhecida.
+- **CSV do projeto** usa o mesmo formato de Atividade, protegido contra fórmula de planilha, com a coluna `details`. Antes a coluna de metadados saía `undefined`.
+- **API:** `GET /api/v1/projects/{id}/audit` aceita `auth_type`, `actor_id`, `from` e `to`.
+
 ### Web e API: sessões reais na Conta e selo de segurança explicado — 2027-01-02
 
 - **"Nenhuma sessão ativa" não aparece mais por engano.** A tela mostrava isso enquanto a lista carregava e também quando a chamada falhava. Agora diz que está carregando ou que falhou, com "Tentar de novo".

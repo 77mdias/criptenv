@@ -1131,7 +1131,7 @@
   "id": "api.audit.list",
   "path": "/docs/api/audit",
   "title": "audit",
-  "text": "List audit logs Returns the project's audit logs, paginated and filterable. Each entry has the actor, action, affected resource, origin (auth_type) and timestamp. Page (default: 1) Items per page (default: 50, max: 100) Filter by action, e.g. vault.pushed, secret.rotated, member.added, member.role_changed, invite.created, token.created, api_key.created Filter by resource type, e.g. vault, environment, member, invite, integration, ci_token, api_key, project"
+  "text": "List audit logs Returns the project's audit logs, paginated and filterable. Each entry has the actor, action, affected resource, origin (auth_type) and timestamp. Page (default: 1) Items per page (default: 50, max: 100) Filter by action, e.g. vault.pushed, secret.rotated, member.added, member.role_changed, invite.created, token.created, api_key.created Filter by resource type, e.g. vault, environment, member, invite, integration, ci_token, api_key, project Filter by origin: session, api_key or ci_session Filter by the id of the person who acted Only events from this date on (ISO 8601) Only events up to this date (ISO 8601)"
  },
  {
   "id": "api.audit.auth",

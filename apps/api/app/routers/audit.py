@@ -3,7 +3,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from uuid import UUID
 
 from app.services.environment_access import hidden_ids
-from typing import Optional
+from datetime import datetime
+from typing import Literal, Optional
 
 from app.database import get_db
 from app.services.plan_limits import PlanLimits
@@ -24,6 +25,10 @@ async def list_audit_logs(
     per_page: int = Query(50, ge=1, le=100),
     action: Optional[str] = None,
     resource_type: Optional[str] = None,
+    auth_type: Optional[Literal["session", "api_key", "ci_session"]] = None,
+    actor_id: Optional[UUID] = None,
+    from_: Optional[datetime] = Query(None, alias="from"),
+    to: Optional[datetime] = None,
     auth_context: AuthContext = Depends(get_current_auth_context),
     db: AsyncSession = Depends(get_db)
 ):
@@ -70,6 +75,9 @@ async def list_audit_logs(
         resource_type=resource_type,
         since=await PlanLimits(db).audit_since(project_uuid),
         hidden_resource_ids=hidden,
+        auth_type=auth_type,
+        actor_id=actor_id,
+        period=(from_, to),
     )
 
     actors = await audit_service.get_actors({log.user_id for log in logs if log.user_id})

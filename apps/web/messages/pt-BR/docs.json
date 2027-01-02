@@ -1609,7 +1609,11 @@
           "page": "Página (padrão: 1)",
           "perPage": "Itens por página (padrão: 50, máx: 100)",
           "action": "Filtrar por ação, ex.: vault.pushed, secret.rotated, member.added, member.role_changed, invite.created, token.created, api_key.created",
-          "resourceType": "Filtrar por tipo de recurso, ex.: vault, environment, member, invite, integration, ci_token, api_key, project"
+          "resourceType": "Filtrar por tipo de recurso, ex.: vault, environment, member, invite, integration, ci_token, api_key, project",
+          "authType": "Filtrar por origem: session, api_key ou ci_session",
+          "actorId": "Filtrar pelo id da pessoa que agiu",
+          "from": "Só eventos a partir desta data (ISO 8601)",
+          "to": "Só eventos até esta data (ISO 8601)"
         }
       },
       "auth": "Aceita sessão de membro ou API key com o escopo <code>read:audit</code>. Só uma API key de todos os ambientes pode ter esse escopo: com <code>environment_scope</code>, a criação retorna 422 e a leitura, 403. Eventos de ambientes restritos aparecem apenas para o dono e os administradores, e nunca para uma API key."

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import { Download, Filter } from "lucide-react";
@@ -8,48 +8,33 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AuditTimeline } from "@/components/shared/audit-timeline";
-import { auditApi, peekCached, projectsApi } from "@/lib/api";
-import type { AuditLog, AuditLogListResponse } from "@/lib/api";
+import { auditApi, membersApi, peekCached, projectsApi } from "@/lib/api";
+import type { AuditLog, AuditLogListResponse, Member } from "@/lib/api";
+import { ACTIVITY_PERIODS } from "@/lib/audit/activity";
+import { toAuditCsv } from "@/lib/audit/csv";
+import { RESOURCE_KEYS, useAuditLabels } from "@/lib/audit/types";
 
-// Stable protocol values (API action / resource_type identifiers) — the
-// "all" entries map to catalogue keys, the rest render as-is.
-const actions = [
-  "",
-  "project.created",
-  "project.updated",
-  "vault.pushed",
-  "vault.unlocked",
-  "vault.unlock_failed",
-  "vault.locked",
-  "vault.exported",
-  "secret.revealed",
-  "secret.copied",
-  "invite.created",
-  "invite.revoked",
-  "member.added",
-  "member.removed",
-  "member.role_changed",
-];
+const selectClass =
+  "h-10 w-full rounded-lg border border-(--border) bg-(--surface) px-3 text-sm text-(--text-primary)";
 
-const resourceTypes = [
-  "",
-  "project",
-  "vault",
-  "secret",
-  "invite",
-  "member",
-  "environment",
-];
+/** Programmatic origins offered next to the members: their events have no person behind them. */
+const ORIGINS = ["ci_session", "api_key"] as const;
 
 export default function AuditPage() {
   const t = useTranslations("audit");
   const params = useParams();
   const projectId = params.id as string;
+  const { actionOptions, resourceLabel } = useAuditLabels();
   const [action, setAction] = useState("");
+  /** "", a member's user id or one of ORIGINS. */
+  const [actor, setActor] = useState("");
+  const [days, setDays] = useState("");
+  const [members, setMembers] = useState<Member[]>([]);
+  const requestRef = useRef(0);
   const [resourceType, setResourceType] = useState("");
-  const cachedInitialLogs = peekCached<AuditLogListResponse>(
-    `/api/v1/projects/${projectId}/audit`,
-    { page: 1, per_page: 20 },
+  // Read once: the cache expires on its own, and a new value here would reload page 1 over "load more".
+  const [cachedInitialLogs] = useState(() =>
+    peekCached<AuditLogListResponse>(`/api/v1/projects/${projectId}/audit`, { page: 1, per_page: 20 }),
   );
   const [logs, setLogs] = useState<AuditLog[]>(cachedInitialLogs?.logs ?? []);
   const [total, setTotal] = useState(cachedInitialLogs?.total ?? 0);
@@ -66,6 +51,10 @@ export default function AuditPage() {
       .plan(projectId)
       .then((plan) => !cancelled && setRetentionDays(plan.limits.audit_retention_days))
       .catch(() => undefined);
+    membersApi
+      .list(projectId)
+      .then((data) => !cancelled && setMembers(data.members))
+      .catch(() => undefined); // the other filters still work
     return () => {
       cancelled = true;
     };
@@ -73,6 +62,8 @@ export default function AuditPage() {
 
   const loadLogs = useCallback(
     async (nextPage: number, append = false, showLoading = true) => {
+      // Only the newest request may write: an older one for other filters can answer last.
+      const request = ++requestRef.current;
       if (append) {
         setLoadingMore(true);
       } else if (showLoading) {
@@ -86,28 +77,34 @@ export default function AuditPage() {
           per_page: 20,
           action: action || undefined,
           resource_type: resourceType || undefined,
+          auth_type: ORIGINS.find((origin) => origin === actor),
+          actor_id: actor && !(ORIGINS as readonly string[]).includes(actor) ? actor : undefined,
+          from: days ? new Date(Date.now() - Number(days) * 86_400_000).toISOString() : undefined,
         });
+        if (request !== requestRef.current) return;
         setLogs((current) => (append ? [...current, ...data.logs] : data.logs));
         setTotal(data.total);
         setPage(data.page);
       } catch (err) {
-        setError(err instanceof Error ? err.message : t("errors.load"));
+        if (request === requestRef.current) setError(err instanceof Error ? err.message : t("errors.load"));
       } finally {
-        setLoading(false);
-        setLoadingMore(false);
+        if (request === requestRef.current) {
+          setLoading(false);
+          setLoadingMore(false);
+        }
       }
     },
-    [action, projectId, resourceType, t],
+    [action, actor, days, projectId, resourceType, t],
   );
 
   useEffect(() => {
-    const hasDefaultFilters = action === "" && resourceType === "";
+    const hasDefaultFilters = !action && !resourceType && !actor && !days;
     const timeoutId = window.setTimeout(() => {
       void loadLogs(1, false, !(hasDefaultFilters && cachedInitialLogs));
     }, 0);
 
     return () => window.clearTimeout(timeoutId);
-  }, [action, cachedInitialLogs, loadLogs, resourceType]);
+  }, [action, actor, cachedInitialLogs, days, loadLogs, resourceType]);
 
   const exportJson = () => {
     const blob = new Blob([JSON.stringify(logs, null, 2)], {
@@ -122,28 +119,7 @@ export default function AuditPage() {
   };
 
   const exportCsv = () => {
-    const headers = [
-      "timestamp",
-      "action",
-      "resource_type",
-      "resource_id",
-      "user_id",
-      "metadata",
-    ];
-    const rows = logs.map((log) => [
-      log.created_at,
-      log.action,
-      log.resource_type,
-      log.resource_id,
-      log.user_id,
-      JSON.stringify(log.metadata),
-    ]);
-    const csv = [
-      headers.join(","),
-      ...rows.map((r) =>
-        r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(","),
-      ),
-    ].join("\n");
+    const csv = toAuditCsv(logs, new Map());
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -196,22 +172,61 @@ export default function AuditPage() {
           <Filter className="h-3.5 w-3.5" />
           {t("filters.title")}
         </div>
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <label className="space-y-1.5">
             <span className="block font-mono text-xs text-(--text-muted)">
               {t("filters.action")}
             </span>
             <select
-              className="h-10 w-full rounded-lg border border-(--border) bg-(--surface) px-3 text-sm text-(--text-primary)"
+              className={selectClass}
               value={action}
               onChange={(event) => {
                 setLoading(true);
                 setAction(event.target.value);
               }}
             >
-              {actions.map((item) => (
-                <option key={item || "all"} value={item}>
-                  {item || t("filters.allActions")}
+              <option value="">{t("filters.allActions")}</option>
+              {actionOptions.map(({ value, label }) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="space-y-1.5">
+            <span className="block font-mono text-xs text-(--text-muted)">{t("filters.actor")}</span>
+            <select
+              className={selectClass}
+              value={actor}
+              onChange={(event) => {
+                setLoading(true);
+                setActor(event.target.value);
+              }}
+            >
+              <option value="">{t("filters.allActors")}</option>
+              {members.map((member) => (
+                <option key={member.user_id} value={member.user_id}>
+                  {member.name || member.email || member.user_id}
+                </option>
+              ))}
+              <option value="ci_session">{t("filters.ci")}</option>
+              <option value="api_key">{t("filters.apiKey")}</option>
+            </select>
+          </label>
+          <label className="space-y-1.5">
+            <span className="block font-mono text-xs text-(--text-muted)">{t("filters.period")}</span>
+            <select
+              className={selectClass}
+              value={days}
+              onChange={(event) => {
+                setLoading(true);
+                setDays(event.target.value);
+              }}
+            >
+              <option value="">{t("filters.allTime")}</option>
+              {ACTIVITY_PERIODS.map((period) => (
+                <option key={period} value={period}>
+                  {t("filters.lastDays", { days: period })}
                 </option>
               ))}
             </select>
@@ -221,21 +236,23 @@ export default function AuditPage() {
               {t("filters.resource")}
             </span>
             <select
-              className="h-10 w-full rounded-lg border border-(--border) bg-(--surface) px-3 text-sm text-(--text-primary)"
+              className={selectClass}
               value={resourceType}
               onChange={(event) => {
                 setLoading(true);
                 setResourceType(event.target.value);
               }}
             >
-              {resourceTypes.map((item) => (
-                <option key={item || "all"} value={item}>
-                  {item || t("filters.allResources")}
+              <option value="">{t("filters.allResources")}</option>
+              {RESOURCE_KEYS.map((item) => (
+                <option key={item} value={item}>
+                  {resourceLabel(item)}
                 </option>
               ))}
             </select>
           </label>
         </div>
+        <p className="mt-3 text-xs text-(--text-tertiary)">{t("page.exportNote")}</p>
       </Card>
 
       {error && (

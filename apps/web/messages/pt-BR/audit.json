@@ -5,14 +5,22 @@
     "exportCsv": "Exportar CSV",
     "exportJson": "Exportar JSON",
     "loadMore": "Carregar mais",
-    "retention": "Mostrando os últimos {days} dias, conforme o plano do dono do projeto."
+    "retention": "Mostrando os últimos {days} dias, conforme o plano do dono do projeto.",
+    "exportNote": "A exportação leva os eventos carregados na tela, com os filtros aplicados."
   },
   "filters": {
     "title": "Filtros",
-    "action": "Ação",
+    "action": "Tipo de evento",
     "resource": "Recurso",
-    "allActions": "Todas",
-    "allResources": "Todos"
+    "allActions": "Todos os eventos",
+    "allResources": "Todos",
+    "actor": "Autor",
+    "allActors": "Todos os autores",
+    "ci": "CI (token)",
+    "apiKey": "Chave de API",
+    "period": "Período",
+    "allTime": "Todo o histórico",
+    "lastDays": "Últimos {days} dias"
   },
   "errors": {
     "load": "Erro ao carregar logs"
@@ -66,6 +74,69 @@
     "vault_exported": "{actor} exportou o .env de {environment}",
     "vault_unlocked": "{actor} desbloqueou o cofre em {environment}",
     "vault_locked": "{actor} bloqueou o cofre em {environment}",
-    "vault_unlock_failed": "{actor} errou a senha do cofre em {environment}"
+    "vault_unlock_failed": "{actor} errou a senha do cofre em {environment}",
+    "environment_deleted": "{actor} excluiu o ambiente {environment}",
+    "environment_expired": "O ambiente temporário {environment} venceu e foi excluído",
+    "integration_updated": "{actor} alterou uma integração",
+    "integration_deploy_triggered": "O CriptEnv disparou um deploy na hospedagem",
+    "vault_pulled": "{actor} baixou os segredos cifrados de {environment}",
+    "vault_resolved_read": "{actor} leu os segredos cifrados de {environment}"
+  },
+  "types": {
+    "alert_settings_test_webhook": "Teste do webhook de alertas",
+    "api_key_created": "Chave de API criada",
+    "api_key_revoked": "Chave de API revogada",
+    "api_key_updated": "Chave de API atualizada",
+    "environment_archived": "Ambiente arquivado",
+    "environment_created": "Ambiente criado",
+    "environment_deleted": "Ambiente excluído",
+    "environment_expired": "Ambiente temporário vencido",
+    "environment_updated": "Ambiente atualizado",
+    "expiration_deleted": "Expiração removida",
+    "expiration_set": "Expiração definida",
+    "integration_created": "Integração conectada",
+    "integration_deleted": "Integração desconectada",
+    "integration_deploy_triggered": "Deploy disparado",
+    "integration_synced_pull": "Importação do provedor",
+    "integration_synced_push": "Envio ao provedor",
+    "integration_updated": "Integração atualizada",
+    "invite_accepted": "Convite aceito",
+    "invite_created": "Convite enviado",
+    "invite_deleted": "Convite excluído",
+    "invite_revoked": "Convite revogado",
+    "member_added": "Membro adicionado",
+    "member_removed": "Membro removido",
+    "member_role_changed": "Papel de membro alterado",
+    "project_alert_settings_updated": "Alertas do projeto alterados",
+    "project_created": "Projeto criado",
+    "project_updated": "Projeto atualizado",
+    "project_vault_rekeyed": "Senha do cofre trocada",
+    "secret_copied": "Segredo copiado",
+    "secret_revealed": "Segredo revelado",
+    "secret_rotated": "Segredo rotacionado",
+    "token_created": "Token de CI criado",
+    "token_deleted": "Token de CI excluído",
+    "token_revoked": "Token de CI revogado",
+    "vault_exported": ".env exportado",
+    "vault_locked": "Cofre bloqueado",
+    "vault_pulled": "Segredos cifrados baixados",
+    "vault_pushed": "Segredos salvos",
+    "vault_resolved_read": "Segredos cifrados lidos com herança",
+    "vault_unlock_failed": "Senha do cofre errada",
+    "vault_unlocked": "Cofre desbloqueado"
+  },
+  "entry": {
+    "details": "Detalhes técnicos"
+  },
+  "resources": {
+    "project": "projeto",
+    "vault": "cofre",
+    "secret": "segredo",
+    "invite": "convite",
+    "member": "membro",
+    "environment": "ambiente",
+    "integration": "integração",
+    "ci_token": "token de CI",
+    "api_key": "chave de API"
   }
 }
