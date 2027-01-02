@@ -39,6 +39,41 @@ async function openFormAndCreate(envValue: string) {
   return mockedKeys.create.mock.calls[0][1]
 }
 
+describe("ApiKeysPanel expiry", () => {
+  async function open() {
+    renderWithIntl(<ApiKeysPanel projectId="p1" />)
+    fireEvent.click(await screen.findByRole("button", { name: /nova chave de api/i }))
+    fireEvent.change(screen.getByPlaceholderText(/produção-ci/i), { target: { value: "ci" } })
+    return screen.getByRole("button", { name: /^criar$/i })
+  }
+
+  it("lasts 90 days unless another term is typed", async () => {
+    const create = await open()
+    expect(screen.getByLabelText("Expira em (dias)")).toHaveValue(90)
+    fireEvent.click(create)
+    await waitFor(() => expect(mockedKeys.create.mock.calls[0][1].expires_in_days).toBe(90))
+  })
+
+  it("never expires only when that is ticked, with a warning", async () => {
+    const create = await open()
+    expect(screen.queryByText(/vale até alguém revogar/)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole("checkbox", { name: "Nunca expira" }))
+    expect(screen.getByText(/vale até alguém revogar/)).toBeInTheDocument()
+    expect(screen.getByLabelText("Expira em (dias)")).toBeDisabled()
+    fireEvent.click(create)
+    await waitFor(() => expect(mockedKeys.create).toHaveBeenCalledTimes(1))
+    expect(mockedKeys.create.mock.calls[0][1].expires_in_days).toBeUndefined()
+  })
+
+  it("does not take an emptied field for never", async () => {
+    const create = await open()
+    fireEvent.change(screen.getByLabelText("Expira em (dias)"), { target: { value: "" } })
+    fireEvent.click(create)
+    expect(screen.getByText("Use de 1 a 365 dias, ou marque Nunca expira.")).toBeInTheDocument()
+    expect(mockedKeys.create).not.toHaveBeenCalled()
+  })
+})
+
 describe("ApiKeysPanel environment scope", () => {
   it("sends the chosen environment name", async () => {
     expect((await openFormAndCreate("development")).environment_scope).toBe("development")

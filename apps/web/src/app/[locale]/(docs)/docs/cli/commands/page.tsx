@@ -215,7 +215,7 @@ CRIPTENV_VAULT_PASSWORD="$VAULT_PASSWORD" criptenv ci deploy --file .env.product
       {
         key: 'ciTokensCreate',
         name: 'criptenv ci tokens create',
-        params: [['--name', 'string', true], ['--scopes', 'string', false], ['--environment', 'string', false], ['--expires-in', 'int', false], ['--project, -p', 'string', false]],
+        params: [['--name', 'string', true], ['--scopes', 'string', false], ['--environment', 'string', false], ['--expires-in', 'int', false], ['--no-expiry', 'flag', false], ['--project, -p', 'string', false]],
         code: `criptenv ci tokens create --name "GitHub Actions"
 # For ci deploy: write access, restricted to one environment
 criptenv ci tokens create --name "Deploy" --scopes read:secrets,write:secrets --environment production`,
@@ -229,7 +229,7 @@ criptenv ci tokens create --name "Deploy" --scopes read:secrets,write:secrets --
       {
         key: 'apiKeysCreate',
         name: 'criptenv api-keys create',
-        params: [['--name, -n', 'string', true], ['--scope, -s', 'string', false], ['--env', 'string', false], ['--expires-days', 'int', false], ['--project, -p', 'string', false]],
+        params: [['--name, -n', 'string', true], ['--scope, -s', 'string', false], ['--env', 'string', false], ['--expires-days', 'int', false], ['--no-expiry', 'flag', false], ['--project, -p', 'string', false]],
         code: `criptenv api-keys create -n "worker" --env production
 criptenv api-keys create -n "audit-export" -s read:audit`,
       },

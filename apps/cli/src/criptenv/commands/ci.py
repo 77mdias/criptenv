@@ -16,6 +16,7 @@ from typing import Optional
 import click
 
 from criptenv.api.client import CriptEnvClient
+from criptenv.commands._expiry import DEFAULT_DAYS, days_or_never, expiry_line
 from criptenv.commands.import_export import _parse_env_file
 from criptenv.commands.integrations import pick_integration
 from criptenv.context import cli_context, resolve_project_id
@@ -434,8 +435,9 @@ def ci_tokens_list(project_id: Optional[str], include_revoked: bool):
 @click.option("--name", required=True, help="Token name (e.g., 'GitHub Actions Deploy')")
 @click.option("--scopes", default="read:secrets", help="Comma-separated scopes (default: read:secrets)")
 @click.option("--environment", "environment_scope", help="Restrict to environment (e.g., production). Default: all environments that are not restricted")
-@click.option("--expires-in", "expires_days", type=int, help="Days until expiration (default: no expiration)")
-def ci_tokens_create(project_id: Optional[str], name: str, scopes: str, environment_scope: Optional[str], expires_days: Optional[int]):
+@click.option("--expires-in", "expires_days", type=click.IntRange(min=1), default=None, help=f"Days until expiration (default: {DEFAULT_DAYS})")
+@click.option("--no-expiry", is_flag=True, help="Create a token that never expires")
+def ci_tokens_create(project_id: Optional[str], name: str, scopes: str, environment_scope: Optional[str], expires_days: Optional[int], no_expiry: bool):
     """Create a new CI token.
 
     Generates a new CI token with specified scopes. The token value
@@ -444,6 +446,7 @@ def ci_tokens_create(project_id: Optional[str], name: str, scopes: str, environm
     Example:
         criptenv ci tokens create --name "Deploy Bot" --scopes "read:secrets,write:secrets" --environment production
     """
+    expires_days = days_or_never(expires_days, no_expiry)
     with cli_context(require_auth=True) as (db, _master_key, client):
         resolved_project_id = resolve_project_id(db, project_id, client)
 
@@ -467,6 +470,7 @@ def ci_tokens_create(project_id: Optional[str], name: str, scopes: str, environm
             click.echo(f"  Scopes: {', '.join(result['token_info']['scopes'])}")
             if result['token_info'].get('environment_scope'):
                 click.echo(f"  Environment: {result['token_info']['environment_scope']}")
+            click.echo(expiry_line(result['token_info'].get('expires_at')))
 
         except Exception as e:
             click.echo(f"Error creating token: {e}", err=True)

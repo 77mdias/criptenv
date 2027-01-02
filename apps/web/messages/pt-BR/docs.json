@@ -1439,8 +1439,9 @@
             "0": "Nome do token",
             "1": "Escopos separados por vírgula (padrão: read:secrets)",
             "2": "Restringe o token a um ambiente",
-            "3": "Dias até expirar (padrão: não expira)",
-            "4": "Projeto"
+            "3": "Dias até expirar (padrão: 90)",
+            "4": "Cria o token sem prazo de validade",
+            "5": "Projeto"
           }
         },
         "ciTokensRevoke": {
@@ -1545,8 +1546,9 @@
             "0": "Nome da chave",
             "1": "read:secrets (padrão) e/ou read:audit",
             "2": "Limita a chave a um ambiente; sem ele, vale para todos os não restritos",
-            "3": "Expiração em dias (1 a 365)",
-            "4": "Projeto ao qual pertence"
+            "3": "Expiração em dias, de 1 a 365 (padrão: 90)",
+            "4": "Cria a chave sem prazo de validade",
+            "5": "Projeto ao qual pertence"
           }
         },
         "cacheStatus": {

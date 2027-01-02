@@ -1439,8 +1439,9 @@
             "0": "Nombre del token",
             "1": "Scopes separados por comas (por defecto: read:secrets)",
             "2": "Restringe el token a un entorno",
-            "3": "Días hasta que caduque (por defecto: no caduca)",
-            "4": "Proyecto"
+            "3": "Días hasta que caduque (por defecto: 90)",
+            "4": "Crea el token sin fecha de caducidad",
+            "5": "Proyecto"
           }
         },
         "ciTokensRevoke": {
@@ -1545,8 +1546,9 @@
             "0": "Nombre de la clave",
             "1": "read:secrets (por defecto) y/o read:audit",
             "2": "Limita la clave a un entorno; sin él, vale para todos los no restringidos",
-            "3": "Expiración en días (1 a 365)",
-            "4": "Proyecto al que pertenece"
+            "3": "Expiración en días, de 1 a 365 (por defecto: 90)",
+            "4": "Crea la clave sin fecha de caducidad",
+            "5": "Proyecto al que pertenece"
           }
         },
         "cacheStatus": {

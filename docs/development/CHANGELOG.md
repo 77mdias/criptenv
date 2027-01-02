@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Web e CLI: tokens e chaves expiram em 90 dias por padrão — 2027-01-02
+
+- **Tokens de CI e chaves de API novos** nascem com prazo de 90 dias. Não expirar passa a ser uma escolha: "Nunca expira" na tela, `--no-expiry` na CLI.
+- **Atenção em scripts:** `criptenv ci tokens create` e `criptenv api-keys create` sem prazo criavam credenciais eternas; agora criam de 90 dias e dizem a data.
+- **Campo vazio** na tela não vira "nunca": pede um número de 1 a 365.
+- Credenciais já criadas não mudam. Na API, omitir o prazo continua criando uma sem expiração.
+
 ### Web e CLI: senha do cofre com 12 caracteres e sem senha comum — 2027-01-02
 
 - **Projeto novo e troca de senha** exigem 12 caracteres e recusam senhas feitas de palavras comuns, anos, repetições ou sequências (`VaultPassw0rd!`, `iloveyou2026`). Uma frase comum com várias palavras passa.

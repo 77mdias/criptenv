@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DEFAULT_EXPIRY_DAYS, ExpiryField, expiryDays, type Expiry } from "@/components/shared/expiry-field";
 import { ciTokensApi, environmentsApi, peekCached } from "@/lib/api";
 import type { CIToken, CITokenListResponse, CITokenWithPlaintext } from "@/lib/api/client";
 
@@ -352,7 +353,7 @@ function CreateTokenModal({
   ]);
   const [environmentScope, setEnvironmentScope] = useState("");
   const [environments, setEnvironments] = useState<{ name: string; restricted: boolean }[]>([]);
-  const [expiresDays, setExpiresDays] = useState<string>("");
+  const [expiry, setExpiry] = useState<Expiry>(DEFAULT_EXPIRY_DAYS);
 
   useEffect(() => {
     // The scope must name an existing environment: offer the list (read when the modal opens, so an
@@ -391,6 +392,9 @@ function CreateTokenModal({
       return;
     }
 
+    const days = expiryDays(expiry);
+    if (days === null) return; // the field says why
+
     try {
       setCreating(true);
       setError(null);
@@ -414,9 +418,9 @@ function CreateTokenModal({
         payload.environment_scope = environmentScope.trim();
       }
 
-      if (expiresDays && parseInt(expiresDays) > 0) {
+      if (days) {
         const expires = new Date();
-        expires.setDate(expires.getDate() + parseInt(expiresDays));
+        expires.setDate(expires.getDate() + days);
         payload.expires_at = expires.toISOString();
       }
 
@@ -535,21 +539,7 @@ function CreateTokenModal({
             </p>
           </div>
 
-          {/* Expiration */}
-          <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider font-mono">
-              {t("ciTokens.modal.expiration")}
-            </label>
-            <input
-              type="number"
-              min="1"
-              className="flex h-10 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] font-mono transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--accent)] focus:ring-offset-2"
-              value={expiresDays}
-              onChange={(e) => setExpiresDays(e.target.value)}
-              placeholder={t("ciTokens.modal.expirationPlaceholder")}
-            />
-            {!expiresDays && <p className="text-xs text-[var(--text-secondary)]">{t("ciTokens.modal.noExpiryWarning")}</p>}
-          </div>
+          <ExpiryField value={expiry} onChange={setExpiry} />
 
           <p className="text-xs text-[var(--text-secondary)]">{t("ciTokens.modal.storeNotice")}</p>
         </div>

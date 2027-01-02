@@ -4,6 +4,7 @@ import asyncio
 
 import click
 
+from criptenv.commands._expiry import DEFAULT_DAYS, days_or_never, expiry_line
 from criptenv.context import async_cli_context, resolve_project_id_async
 
 # API keys are read-only (they live in containers for months): writing is for CI tokens and the logged-in user.
@@ -81,8 +82,11 @@ def api_keys_list(project_id: str | None):
               type=click.Choice(VALID_SCOPES),
               help="read:secrets (encrypted secrets) and/or read:audit (project audit history, only for a key of every environment)")
 @click.option("--env", default=None, help="Restrict the key to one environment (name as shown by 'criptenv env list'). Default: all environments that are not restricted")
-@click.option("--expires-days", type=int, default=None, help="Expiration in days (1-365)")
-def api_keys_create(project_id: str | None, name: str, scope: tuple[str, ...], env: str | None, expires_days: int | None):
+@click.option("--expires-days", type=click.IntRange(1, 365), default=None, help=f"Expiration in days, 1-365 (default: {DEFAULT_DAYS})")
+@click.option("--no-expiry", is_flag=True, help="Create a key that never expires")
+def api_keys_create(
+    project_id: str | None, name: str, scope: tuple[str, ...], env: str | None, expires_days: int | None, no_expiry: bool
+):
     """Create a new API key.
 
     The plaintext key is shown ONLY once — copy it immediately.
@@ -90,9 +94,11 @@ def api_keys_create(project_id: str | None, name: str, scope: tuple[str, ...], e
     \b
     Examples:
         criptenv api-keys create -p <project-id> -n "CI Key"
-        criptenv api-keys create -p <project-id> -n "App container" --env production --expires-days 90
+        criptenv api-keys create -p <project-id> -n "App container" --env production --expires-days 30
         criptenv api-keys create -p <project-id> -n "Audit export" -s read:audit
     """
+    expires_days = days_or_never(expires_days, no_expiry)
+
     async def _do_create():
         async with async_cli_context(require_auth=True) as (db, _mk, client):
             resolved_project_id = await resolve_project_id_async(db, project_id, client)
@@ -123,8 +129,7 @@ def api_keys_create(project_id: str | None, name: str, scope: tuple[str, ...], e
             click.echo(click.style("  IMPORTANT: Copy this key now — it will never be shown again:", fg="yellow", bold=True))
             click.echo(click.style(f"  {result.get('key', 'unknown')}", fg="cyan"))
             click.echo("")
-            if result.get("expires_at"):
-                click.echo(f"  Expires: {result['expires_at']}")
+            click.echo(expiry_line(result.get("expires_at")))
 
     asyncio.run(_do_create())
 

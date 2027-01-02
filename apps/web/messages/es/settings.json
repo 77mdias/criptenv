@@ -61,15 +61,12 @@
       "scopes": "Permisos",
       "envRestriction": "Restricción de entorno (opcional)",
       "allEnvironments": "Todos los entornos",
-      "expiresIn": "Expira en (días, opcional)",
       "create": "Crear",
       "cancel": "Cancelar",
       "restrictedOption": "{name} (restringido)",
       "allHint": "La clave llega a todos los entornos, pero no llega a los entornos restringidos. Para un contenedor, prefiere un solo entorno: si la clave se filtra, solo ese queda expuesto.",
       "auditNeedsAll": "La auditoría es de todo el proyecto: solo una clave para todos los entornos puede leerla.",
-      "expiresPlaceholder": "Vacío = sin expiración",
-      "storeNotice": "La clave se muestra una sola vez, justo después de crearla. Ten listo dónde guardarla, como un gestor de contraseñas.",
-      "noExpiryWarning": "Sin plazo, la clave vale hasta que alguien la revoque. Es mejor definir uno, como 90 días."
+      "storeNotice": "La clave se muestra una sola vez, justo después de crearla. Ten listo dónde guardarla, como un gestor de contraseñas."
     },
     "scopes": {
       "readSecrets": {
@@ -118,8 +115,6 @@
       "scopes": "Permisos *",
       "envRestriction": "Restricción de entorno",
       "envHint": "Llega a todos los entornos, pero no llega a los entornos restringidos: para ellos, crea un token solo para ese entorno.",
-      "expiration": "Expiración (días)",
-      "expirationPlaceholder": "Vacío = sin expiración",
       "nameRequired": "El nombre es obligatorio",
       "scopeRequired": "Selecciona al menos un permiso",
       "createError": "Error al crear el token",
@@ -129,8 +124,7 @@
       "restrictedOption": "{name} (restringido)",
       "envOneHint": "El token solo llega a este entorno.",
       "scopesHint": "Marca solo lo que la automatización usa: si el token se filtra, eso es lo que queda expuesto.",
-      "storeNotice": "El token se muestra una sola vez, justo después de crearlo. Ten listo dónde guardarlo: los secrets de tu CI o un gestor de contraseñas.",
-      "noExpiryWarning": "Sin plazo, el token vale hasta que alguien lo revoque. Es mejor definir uno, como 90 días."
+      "storeNotice": "El token se muestra una sola vez, justo después de crearlo. Ten listo dónde guardarlo: los secrets de tu CI o un gestor de contraseñas."
     },
     "scopes": {
       "readSecrets": {
@@ -256,5 +250,11 @@
     "delete": "Eliminar",
     "deleteTitle": "¿Eliminar {name}?",
     "deleteBody": "Elimina este entorno y solo sus valores propios; el padre no cambia. Los tokens de CI y claves de API creados para él se revocan y el nombre queda libre."
+  },
+  "expiry": {
+    "label": "Expira en (días)",
+    "never": "Nunca expira",
+    "neverWarning": "Sin plazo, vale hasta que alguien lo revoque. Si se filtra, sigue funcionando.",
+    "invalid": "Usa de 1 a {max} días, o marca Nunca expira."
   }
 }
