@@ -8,6 +8,7 @@ from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field, model_validator
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
@@ -17,6 +18,7 @@ from app.middleware.ci_auth import (
     validate_ci_session,
     require_ci_session_scope,
 )
+from app.models.environment import Environment
 from app.models.user import User
 from app.plans import AUTO_SYNC, CI_SYNC, SYNC_REDEPLOY
 from app.schemas.vault import SecretKind
@@ -510,6 +512,25 @@ async def delete_integration(
     )
 
 
+async def _require_ci_reaches_target(db: AsyncSession, ci_session: dict, direction: str, bound: set[UUID]) -> None:
+    """A token limited to an environment is limited at the provider too: not to the target that gets another one.
+
+    A target bound to nobody may be written, as `ci deploy --target` does, but not read: there is no saying whose
+    values are there, and they come in the clear.
+    """
+    scope = ci_session.get("environment_scope")
+    if not scope or (not bound and direction == "push"):
+        return
+    if scope not in set(await db.scalars(select(Environment.name).where(Environment.id.in_(bound)))):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "code": "ENVIRONMENT_ACCESS_DENIED",
+                "message": f"Token is restricted to environment '{scope}', and this target is not bound to it.",
+            },
+        )
+
+
 @router.post("/{integration_id}/sync", response_model=SyncResponse)
 async def sync_integration(
     project_id: str,
@@ -551,15 +572,20 @@ async def sync_integration(
     # The sync is addressed to a provider target, not to a CriptEnv environment. What ties the two is the
     # binding: a target bound to a restricted environment holds that environment's secrets.
     integration = await integration_service.get_integration(integration_uuid, project_id=project_uuid)
-    bound_restricted = {
+    # A provider with a single target ignores the name sent, so any name reaches what is bound there.
+    single_target = integration is not None and integration_service.has_single_target(integration.provider)
+    bound = {
         UUID(env_id) for env_id, target in ((integration.auto_sync_targets or {}) if integration else {}).items()
-        if target == payload.environment
-    } & await restricted_ids(db, project_uuid)
+        if single_target or target == payload.environment
+    }
+    bound_restricted = bound & await restricted_ids(db, project_uuid)
     if ci_session and bound_restricted & await hidden_ids_for_credential(
         db, project_uuid, ci_session.get("environment_scope")
     ):
         # Only a token created for that environment may read or overwrite its target at the provider.
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Integration not found")
+    if ci_session:
+        await _require_ci_reaches_target(db, ci_session, payload.direction, bound)
 
     limits = PlanLimits(db)
     if payload.delete_keys:

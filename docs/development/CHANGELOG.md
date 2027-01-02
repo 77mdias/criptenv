@@ -29,6 +29,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`profile delete`** avisa que os projetos saem junto, e não termina mais com erro depois de excluir.
 - As recusas da API aparecem como texto. A 0.3.0 e a 0.4.0 leem os cofres uma da outra.
 
+### API: token de CI e a hospedagem — 2027-01-02
+
+- **Corrigido:** um token de CI limitado a um ambiente não respeitava o limite na hospedagem. Com `write:integrations`, ele lia, trocava e apagava as variáveis do destino ligado a outro ambiente. Agora recebe 403.
+- **Ler de um destino sem ligação** também é recusado para esse token: não dá para saber de qual ambiente são os valores. Enviar para ele continua valendo, como no `ci deploy --target`.
+- **Render e Cloudflare** têm um destino só e ignoram o nome enviado. Um nome qualquer furava também a proteção do ambiente restrito. Não fura mais.
+- **Não muda** para tokens sem limite de ambiente, nem para quem usa o painel ou a CLI com login.
+
 ### Política de Privacidade 2.2 — 2027-01-02
 
 - **Exclusão da conta (8.1 e 8.2):** o texto passa a dizer o que acontece com projetos que têm outros membros, a transferência de titularidade e o código do 2FA. Novos cadastros registram a versão `2.2`. Os Termos de Uso não mudam.
