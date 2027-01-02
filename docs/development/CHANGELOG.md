@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Web: ambiente, tipo e produção seguros por padrão — 2027-01-02
+
+- **Segredos abre em Development** num projeto novo. Um ambiente padrão definido pelo projeto é respeitado, desde que não seja produção. Vale também para o comando pronto da Visão geral e da busca rápida.
+- **Produção tem sinal próprio** (aba e aviso em vermelho) e pede confirmação para criar, editar ou importar segredos.
+- **Variável nova nasce como Secret.** Escolher Config mostra que o valor fica legível na hospedagem. No `.env` importado, chaves novas também entram como Secret; as que já existem mantêm o tipo.
+- **Sincronizar com o ambiente no ar** pede confirmação, dizendo de qual ambiente para qual conexão. Render e Cloudflare só têm esse destino.
+- **Campo da chave** sem exemplo que pareça preenchido.
+- **Links com `?env=`** continuam no ambiente pedido quando a lista de ambientes recarrega. Antes voltavam para o primeiro.
+
 ### Web: senha do cofre explicada antes de criar o projeto — 2027-01-02
 
 - **Criar projeto:** texto curto sobre o que a senha do cofre faz, aviso de que ela não tem recuperação e uma caixa de confirmação. Os requisitos aparecem antes do erro, há medidor de força (só orienta, não bloqueia), mostrar/ocultar nos dois campos e marca nos obrigatórios. O mínimo continua em 8 caracteres.

@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
+import { AlertTriangle } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { useSearchParams } from "next/navigation"
 import { usePathname, useRouter } from "@/i18n/navigation"
@@ -18,6 +19,7 @@ import type { DecryptedSecret } from "@/components/shared/secret-row"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { canWriteProjectSecrets } from "@/lib/project-permissions"
+import { isProductionEnvironment } from "@/lib/projects/environments"
 import { AutoSyncNotice } from "./_components/auto-sync-notice"
 import { SecretsEmptyState } from "./_components/secrets-empty-state"
 import { SecretsErrorBanner } from "./_components/secrets-error-banner"
@@ -32,7 +34,9 @@ interface SecretsClientProps {
 
 export function SecretsClient({ projectId }: SecretsClientProps) {
   const t = useTranslations("secrets.client");
+  const tProduction = useTranslations("secrets.production")
   const { state, actions } = useProjectSecrets(projectId)
+  const productionName = isProductionEnvironment(state.activeEnv) ? state.activeEnvName : undefined
   const canManageSecrets = canWriteProjectSecrets(state.project?.current_user_role)
   const [permissionOpen, setPermissionOpen] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<DecryptedSecret | null>(null)
@@ -101,6 +105,14 @@ export function SecretsClient({ projectId }: SecretsClientProps) {
     const selectedSet = new Set(selectedSecretKeys)
     return state.secretsWithExpiration.filter((secret) => selectedSet.has(secret.key))
   }, [selectedSecretKeys, state.secretsWithExpiration])
+
+  // A key the environment does not have yet starts as Secret, like in the form; the others keep their type.
+  const importEnvFile = (imported: DecryptedSecret[]) => {
+    const kinds = new Map(state.visibleSecrets.map((secret) => [secret.key, secret.kind]))
+    return actions.importSecrets(
+      imported.map((secret) => ({ ...secret, kind: kinds.has(secret.key) ? kinds.get(secret.key) : "secret" })),
+    )
+  }
 
   const clearSelection = () => setSelection({ environmentId: null, keys: [] })
 
@@ -199,6 +211,13 @@ export function SecretsClient({ projectId }: SecretsClientProps) {
         onSelect={actions.setActiveEnv}
       />
 
+      {productionName && (
+        <p className="flex items-start gap-2 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm font-medium text-(--text-primary)">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" aria-hidden />
+          {tProduction("notice", { environment: productionName })}
+        </p>
+      )}
+
       {state.isProjectUnlocked && state.activeEnv?.parent_id && state.unsetKeys.length > 0 && (
         <Card className="p-4">
           <p className="text-sm font-medium text-(--text-primary)">{t("unsetPanelTitle")}</p>
@@ -276,6 +295,7 @@ export function SecretsClient({ projectId }: SecretsClientProps) {
         title={state.editingSecret ? t("editSecret") : t("newSecret")}
         initialValue={state.editingSecret}
         loading={state.saving}
+        productionName={productionName}
         onOpenChange={actions.setFormOpen}
         onSubmit={actions.saveSecret}
       />
@@ -371,8 +391,9 @@ export function SecretsClient({ projectId }: SecretsClientProps) {
       <PermissionDialog open={permissionOpen} onOpenChange={setPermissionOpen} />
       <ImportModal
         open={state.importOpen}
+        productionName={productionName}
         onOpenChange={actions.setImportOpen}
-        onImport={actions.importSecrets}
+        onImport={importEnvFile}
       />
       <SyncModal
         open={state.isProjectUnlocked && canManageSecrets && (syncOpen || Boolean(syncParam))}

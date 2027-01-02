@@ -131,6 +131,17 @@ describe("SyncModal", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("1 importados, 1 ignorados")
   })
 
+  it("only pushes to production after a confirmation that names both ends", async () => {
+    renderModal({ environmentName: "development", initialIntegrationId: "c1" })
+    await screen.findByLabelText(/integração/i)
+    const submit = screen.getByRole("button", { name: /^sincronizar$/i })
+
+    expect(screen.getByText("Este envio leva development para production de Worker, o ambiente no ar.")).toBeInTheDocument()
+    expect(submit).toBeDisabled()
+    fireEvent.click(screen.getByRole("checkbox", { name: "Confirmo o envio para production." }))
+    expect(submit).toBeEnabled()
+  })
+
   it("does not offer pull for push-only providers", async () => {
     renderModal({ initialIntegrationId: "c1" })
 

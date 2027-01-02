@@ -2,7 +2,7 @@
 
 import { FormEvent, useMemo, useState } from "react"
 import { useTranslations } from "next-intl"
-import { Eye, EyeOff, KeyRound } from "lucide-react"
+import { AlertTriangle, Eye, EyeOff, KeyRound } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -12,11 +12,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { ProductionConfirm } from "@/components/shared/production-confirm"
 import { Input } from "@/components/ui/input"
 import type { SecretKind } from "@/lib/api"
 import { createSecretSchema } from "@/lib/validators/schemas"
 
-const KINDS: SecretKind[] = ["config", "secret"]
+const KINDS: SecretKind[] = ["secret", "config"]
 
 export interface SecretFormValue {
   key: string
@@ -30,6 +31,8 @@ interface SecretFormProps {
   title: string
   initialValue?: SecretFormValue | null
   loading?: boolean
+  /** Set when saving writes to the live environment: asks for an extra confirmation. */
+  productionName?: string
   onOpenChange: (open: boolean) => void
   onSubmit: (value: SecretFormValue) => Promise<void> | void
 }
@@ -39,6 +42,7 @@ export function SecretForm({
   title,
   initialValue,
   loading = false,
+  productionName,
   onOpenChange,
   onSubmit,
 }: SecretFormProps) {
@@ -50,6 +54,7 @@ export function SecretForm({
       title={title}
       initialValue={initialValue}
       loading={loading}
+      productionName={productionName}
       onOpenChange={onOpenChange}
       onSubmit={onSubmit}
     />
@@ -60,19 +65,23 @@ function SecretFormDialog({
   title,
   initialValue,
   loading,
+  productionName,
   onOpenChange,
   onSubmit,
 }: Omit<SecretFormProps, "open">) {
   const t = useTranslations("secrets.form")
   const tKinds = useTranslations("secrets.kinds")
+  const tProduction = useTranslations("secrets.production")
   const secretSchema = useMemo(() => createSecretSchema(t), [t])
   const [keyName, setKeyName] = useState(initialValue?.key ?? "")
   const [value, setValue] = useState(initialValue?.value ?? "")
   const [showValue, setShowValue] = useState(false)
-  const [kind, setKind] = useState<SecretKind>(initialValue?.kind ?? "config")
+  const [kind, setKind] = useState<SecretKind>(initialValue ? (initialValue.kind ?? "config") : "secret")
   // Saving an old variable without picking a type must not turn it into an explicit Config.
   const [kindPicked, setKindPicked] = useState(!initialValue || Boolean(initialValue.kind))
   const [error, setError] = useState<string | null>(null)
+  const [confirmed, setConfirmed] = useState(false)
+  const [confirmError, setConfirmError] = useState(false)
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -83,6 +92,10 @@ function SecretFormDialog({
     }
 
     setError(null)
+    if (productionName && !confirmed) {
+      setConfirmError(true)
+      return
+    }
     await onSubmit({ ...parsed.data, ...(kindPicked ? { kind } : {}) })
   }
 
@@ -94,13 +107,15 @@ function SecretFormDialog({
           <DialogDescription>{t("encryptNote")}</DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={submit} className="space-y-4">
+        <form noValidate onSubmit={submit} className="space-y-4">
           <Input
             label={t("keyLabel")}
-            placeholder="DATABASE_URL"
+            placeholder={t("keyPlaceholder")}
+            helperText={t("keyHelp")}
             value={keyName}
             onChange={(event) => setKeyName(event.target.value.toUpperCase())}
             disabled={Boolean(initialValue)}
+            required
             icon={KeyRound}
           />
           <Input
@@ -111,6 +126,7 @@ function SecretFormDialog({
             onChange={(event) => setValue(event.target.value)}
             autoComplete="off"
             spellCheck={false}
+            required
             suffix={
               <button
                 type="button"
@@ -152,7 +168,21 @@ function SecretFormDialog({
                 </label>
               ))}
             </div>
+            {kind === "config" && (
+              <p role="status" className="flex items-start gap-2 text-sm text-[var(--text-secondary)]">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" aria-hidden />
+                {tKinds("configWarning")}
+              </p>
+            )}
           </fieldset>
+          {productionName && (
+            <ProductionConfirm
+              environmentName={productionName}
+              checked={confirmed}
+              error={confirmError && !confirmed ? tProduction("confirmRequired") : undefined}
+              onChange={setConfirmed}
+            />
+          )}
           {error && <p className="font-mono text-xs text-red-600">{error}</p>}
           <DialogFooter>
             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>

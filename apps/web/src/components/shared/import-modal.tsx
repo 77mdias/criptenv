@@ -12,6 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { ProductionConfirm } from "@/components/shared/production-confirm"
 import { type DecryptedSecret } from "@/components/shared/secret-row"
 import { createSecretSchema } from "@/lib/validators/schemas"
 
@@ -20,6 +21,8 @@ const secretSchema = createSecretSchema((key) => key)
 
 interface ImportModalProps {
   open: boolean
+  /** Set when the import writes to the live environment: asks for an extra confirmation. */
+  productionName?: string
   onOpenChange: (open: boolean) => void
   onImport: (secrets: DecryptedSecret[]) => Promise<unknown> | void
 }
@@ -39,19 +42,22 @@ function parseEnv(text: string): DecryptedSecret[] {
     .filter((secret) => secretSchema.safeParse(secret).success)
 }
 
-export function ImportModal({ open, onOpenChange, onImport }: ImportModalProps) {
+/** Mounted only while open: a cancelled import leaves neither its text nor its confirmation behind. */
+export function ImportModal(props: ImportModalProps) {
+  return props.open ? <ImportModalBody {...props} /> : null
+}
+
+function ImportModalBody({ open, productionName, onOpenChange, onImport }: ImportModalProps) {
   const t = useTranslations("secrets.import")
   const [text, setText] = useState("")
   const [loading, setLoading] = useState(false)
+  const [confirmed, setConfirmed] = useState(false)
   const preview = useMemo(() => parseEnv(text), [text])
-
-  if (!open) return null
 
   const submit = async () => {
     setLoading(true)
     try {
       await onImport(preview)
-      setText("")
       onOpenChange(false)
     } finally {
       setLoading(false)
@@ -71,6 +77,11 @@ export function ImportModal({ open, onOpenChange, onImport }: ImportModalProps) 
           onChange={(event) => setText(event.target.value)}
           placeholder={"DATABASE_URL=postgres://...\nAPI_KEY=sk_..."}
         />
+        {productionName && (
+          <div className="mt-4">
+            <ProductionConfirm environmentName={productionName} checked={confirmed} onChange={setConfirmed} />
+          </div>
+        )}
         <div className="mt-4 flex flex-col-reverse items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="font-mono text-xs text-[var(--text-muted)]">
             {t("validCount", { count: preview.length })}
@@ -79,7 +90,7 @@ export function ImportModal({ open, onOpenChange, onImport }: ImportModalProps) 
             <Button variant="secondary" onClick={() => onOpenChange(false)}>
               {t("cancel")}
             </Button>
-            <Button icon={Upload} loading={loading} disabled={preview.length === 0} onClick={submit}>
+            <Button icon={Upload} loading={loading} disabled={preview.length === 0 || (Boolean(productionName) && !confirmed)} onClick={submit}>
               {t("submit")}
             </Button>
           </DialogFooter>

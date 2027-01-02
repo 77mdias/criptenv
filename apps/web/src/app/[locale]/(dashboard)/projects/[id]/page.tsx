@@ -15,6 +15,7 @@ import type { AuditLog, OverviewResponse } from "@/lib/api";
 import type { SecretMatrixResponse } from "@/lib/api/projects";
 import { useAuditDescriber } from "@/lib/audit/describe";
 import { buildAttentionItems } from "@/lib/dashboard/attention";
+import { initialEnvironment } from "@/lib/projects/environments";
 
 export default function ProjectOverviewPage() {
   const t = useTranslations("dashboard.projectOverview");
@@ -53,8 +54,7 @@ export default function ProjectOverviewPage() {
     () => (overview ? buildAttentionItems(overview).filter((item) => item.projectId === projectId) : []),
     [overview, projectId]
   );
-  const defaultEnvironment =
-    matrix?.environments.find((env) => env.is_default)?.name ?? matrix?.environments[0]?.name ?? "production";
+  const snippetEnvironment = initialEnvironment(matrix?.environments ?? [])?.name ?? "development";
 
   if (error) {
     return <p className="font-mono text-sm text-red-600">{error}</p>;
@@ -140,7 +140,7 @@ export default function ProjectOverviewPage() {
         </Card>
       </div>
 
-      <UsageSnippets projectId={projectId} environment={defaultEnvironment} />
+      <UsageSnippets projectId={projectId} environment={snippetEnvironment} />
     </div>
   );
 }

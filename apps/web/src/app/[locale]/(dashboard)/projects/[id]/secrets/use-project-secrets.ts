@@ -16,6 +16,7 @@ import {
 import { deriveProjectEnvironmentKey, encrypt } from "@/lib/crypto"
 import { environmentsApi, peekCached, projectsApi, rotationApi, vaultApi } from "@/lib/api"
 import { twoFactorRefusal } from "@/lib/api/client"
+import { initialEnvironment } from "@/lib/projects/environments"
 import { useCryptoStore } from "@/stores/crypto"
 import { toast } from "@/stores/toast"
 import type {
@@ -121,7 +122,7 @@ export function useProjectSecrets(projectId: string): UseProjectSecretsResult {
   const [project, setProject] = useState<Project | null>(cachedProject)
   const [environments, setEnvironments] = useState<Environment[]>(cachedEnvironments?.environments ?? [])
   const [activeEnv, setActiveEnvState] = useState<Environment | null>(
-    cachedEnvironments?.environments[0] ?? null
+    initialEnvironment(cachedEnvironments?.environments ?? [])
   )
   const [secrets, setSecrets] = useState<DecryptedSecret[]>([])
   const [resolved, setResolved] = useState<DecryptedSecret[]>([])
@@ -260,10 +261,12 @@ export function useProjectSecrets(projectId: string): UseProjectSecretsResult {
             ? { counts: {}, versions: {} }
             : syncSecretCountState(data.environments, currentState)
         )
-        setActiveEnvState((current) => {
-          const nextEnv = data.environments[0] ?? null
-          return current?.id === nextEnv?.id ? current : nextEnv
-        })
+        // Keeps an environment already open (`?env=` or a tab): only a missing one is replaced.
+        setActiveEnvState((current) =>
+          data.environments.some((environment) => environment.id === current?.id)
+            ? current
+            : initialEnvironment(data.environments)
+        )
 
         if (data.environments.length > 0) {
           const versionResults = await Promise.allSettled(

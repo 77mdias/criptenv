@@ -1,9 +1,10 @@
 "use client"
 
-import { Lock } from "lucide-react"
+import { AlertTriangle, Lock } from "lucide-react"
 import { useTranslations } from "next-intl"
 
 import type { Environment } from "@/lib/api"
+import { isProductionEnvironment } from "@/lib/projects/environments"
 import { cn } from "@/lib/utils"
 
 interface EnvSelectorProps {
@@ -20,11 +21,13 @@ export function EnvSelector({
   onSelect,
 }: EnvSelectorProps) {
   const t = useTranslations("settings.environments")
+  const tProduction = useTranslations("secrets.production")
   return (
     <div className="flex gap-1 overflow-x-auto border-b border-[var(--border)]" role="tablist">
       {environments.map((environment) => {
         const active = environment.id === activeEnvironmentId
         const label = environment.display_name || environment.name
+        const production = isProductionEnvironment(environment)
 
         return (
           <button
@@ -35,13 +38,18 @@ export function EnvSelector({
             onClick={() => onSelect(environment)}
             className={cn(
               "min-h-10 shrink-0 border-b-2 px-4 py-2.5 text-sm font-medium transition-colors",
-              active
+              active && production
+                ? "border-red-500 bg-red-500/10 text-red-600 dark:text-red-400"
+                : active
                 ? "border-[var(--accent)] text-[var(--text-primary)]"
                 : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]"
             )}
           >
             {environment.restricted && (
               <Lock className="mr-1.5 inline h-3.5 w-3.5 align-[-2px]" aria-label={t("restricted")} />
+            )}
+            {production && (
+              <AlertTriangle className="mr-1.5 inline h-3.5 w-3.5 align-[-2px] text-red-500" aria-label={tProduction("badge")} />
             )}
             {label}
             <span className="ml-2 font-mono text-xs text-[var(--text-muted)]">

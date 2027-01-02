@@ -24,4 +24,17 @@ describe("EnvSelector", () => {
       screen.getByLabelText("Restrito a administradores"),
     )
   })
+
+  it("marks production, and only production, as the live environment", () => {
+    renderWithIntl(
+      <EnvSelector
+        environments={[env("production", false), env("development", false)]}
+        activeEnvironmentId="development"
+        onSelect={() => {}}
+      />,
+    )
+
+    expect(screen.getByRole("tab", { name: /production/ })).toContainElement(screen.getByLabelText("ambiente no ar"))
+    expect(screen.getAllByLabelText("ambiente no ar")).toHaveLength(1)
+  })
 })

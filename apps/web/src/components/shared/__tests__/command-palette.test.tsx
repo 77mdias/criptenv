@@ -72,14 +72,14 @@ describe("CommandPalette", () => {
     })
     fireEvent.change(input, { target: { value: "stripe" } })
     fireEvent.keyDown(input, { key: "Enter" })
-    expect(useRouter().push).toHaveBeenCalledWith("/projects/p1/secrets?key=STRIPE_KEY")
+    expect(useRouter().push).toHaveBeenCalledWith("/projects/p1/secrets?key=STRIPE_KEY&env=e-prod")
   })
 
-  it("copies a CLI command for the open project and its default environment", () => {
+  it("copies a CLI command for the open project, never pointing at production by default", () => {
     const input = open("/projects/p1", { "/api/v1/me/overview": overview })
     fireEvent.change(input, { target: { value: "rodar" } })
     fireEvent.keyDown(input, { key: "Enter" })
-    expect(navigator.clipboard.writeText).toHaveBeenCalledWith("criptenv run -p p1 -e production -- ")
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith("criptenv run -p p1 -e development -- ")
   })
 
   it("still lists the screens when nothing is cached", () => {
