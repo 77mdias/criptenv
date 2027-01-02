@@ -40,6 +40,11 @@ class IntegrationService:
     def __init__(self, db: AsyncSession):
         self.db = db
 
+    def has_single_target(self, provider_name: str) -> bool:
+        """Render and Cloudflare: whatever environment a sync names, it reaches the same variables."""
+        provider = self._get_provider(provider_name)
+        return provider is not None and len(provider.get_environments({})) == 1
+
     def _get_provider(self, provider: str):
         """Return registered provider by name."""
         return get_provider(provider)

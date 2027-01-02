@@ -28,9 +28,9 @@ def synced(monkeypatch):
     return sync
 
 
-async def _integration(world, seed):
+async def _integration(world, seed, provider="vercel"):
     integration = Integration(
-        id=uuid4(), project_id=world.project.id, provider="render", name="DB", config={},
+        id=uuid4(), project_id=world.project.id, provider=provider, name="DB", config={},
         auto_sync_targets={str(world.secret.id): "production", str(world.envs["staging"].id): "preview"},
     )
     await seed(integration)
@@ -53,6 +53,16 @@ async def test_ci_session_not_scoped_to_it_cannot_sync_its_provider_target(
 
     for scope in (None, "staging"):
         _as_ci(monkeypatch, scope)
+        assert (await client.post(url, json=body)).status_code == 404
+    synced.assert_not_awaited()
+
+
+@pytest.mark.parametrize("provider", ["render", "cloudflare"])
+async def test_another_target_name_does_not_get_around_it_where_there_is_only_one(monkeypatch, client, world, seed, synced, provider):
+    _, url = await _integration(world, seed, provider)
+    _as_ci(monkeypatch, None)
+    for direction in ("push", "pull"):
+        body = {"direction": direction, "environment": "anything", "secrets": [{"key": "A", "value": "1"}]}
         assert (await client.post(url, json=body)).status_code == 404
     synced.assert_not_awaited()
 

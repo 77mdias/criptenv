@@ -323,14 +323,18 @@ def provider(monkeypatch):
     return fake
 
 
-@pytest.fixture
-def ci(monkeypatch):
+def _as_ci(monkeypatch, environment_scope):
     """Requests carrying CI_HEADERS are a CI session with the write:integrations scope."""
     async def _session(token, project_id):
         return {"scopes": ["write:integrations"], "permissions": ["write:integrations"],
-                "session_id": "sess", "ci_token_id": "tok", "environment_scope": None}
+                "session_id": "sess", "ci_token_id": "tok", "environment_scope": environment_scope}
 
     monkeypatch.setattr(integrations_router, "validate_ci_session", _session)
+
+
+@pytest.fixture
+def ci(monkeypatch):
+    _as_ci(monkeypatch, None)
 
 
 def _push(*keys, delete=None, environment="production"):
@@ -514,6 +518,43 @@ async def test_ci_session_sync_works_with_the_feature(client, world, provider, c
 
     assert (r.status_code, r.json()["success"]) == (200, True)
     assert provider.pushed == [("production", ["A"])]
+
+
+@pytest.mark.parametrize("scope, target, push, pull", [
+    ("production", "production", 200, 200),
+    ("staging", "production", 403, 403),
+    (None, "production", 200, 200),
+    ("staging", "development", 200, 403),  # bound to nobody: `ci deploy --target` writes there, but whose values are they?
+])
+async def test_a_ci_token_limited_to_an_environment_is_limited_at_the_provider(
+    client, world, provider, monkeypatch, scope, target, push, pull,
+):
+    _, project, envs = await world("max")
+    conn = await _connect(client, project)
+    bound = await client.patch(_url(project, conn), json={"auto_sync_targets": {envs["production"]: "production"}})
+    assert bound.status_code == 200, bound.text
+    _as_ci(monkeypatch, scope)
+
+    sent = await client.post(_url(project, conn, "/sync"), json=_push("A", delete=["B"], environment=target), headers=CI_HEADERS)
+    read = await client.post(_url(project, conn, "/sync"), json={"direction": "pull", "environment": target}, headers=CI_HEADERS)
+
+    assert (sent.status_code, read.status_code) == (push, pull)
+    assert provider.pushed == ([(target, ["A"])] if push == 200 else [])
+    assert provider.deleted == ([(target, ["B"])] if push == 200 else [])
+    for refused in (r for r in (sent, read) if r.status_code == 403):
+        assert refused.json()["detail"]["code"] == "ENVIRONMENT_ACCESS_DENIED"
+
+
+async def test_another_name_does_not_get_around_it_on_a_provider_with_a_single_target(client, world, provider, monkeypatch):
+    _, project, envs = await world("max")
+    conn = await _connect(client, project)
+    await client.patch(_url(project, conn), json={"auto_sync_targets": {envs["production"]: "production"}})
+    monkeypatch.setattr(provider, "get_environments", lambda config: ["production"])
+    _as_ci(monkeypatch, "staging")
+
+    for body in (_push("A", environment="staging"), {"direction": "pull", "environment": "staging"}):
+        assert (await client.post(_url(project, conn, "/sync"), json=body, headers=CI_HEADERS)).status_code == 403
+    assert provider.pushed == []
 
 
 async def test_ci_session_can_still_list_integrations_on_free(client, world, provider, ci):
