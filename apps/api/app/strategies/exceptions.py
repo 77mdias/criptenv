@@ -54,6 +54,18 @@ class BillingConflict(DomainError):
         super().__init__(detail, status_code=409)
 
 
+class AccountOwnsSharedProjects(DomainError):
+    """409: deleting the account would delete projects that other people use. `projects` is [{id, name}]."""
+
+    def __init__(self, projects: list[dict]):
+        self.projects = projects
+        super().__init__(
+            f"You own projects with other members: {', '.join(project['name'] for project in projects)}. "
+            "Remove the members or delete the projects first.",
+            status_code=409,
+        )
+
+
 class BillingProviderError(DomainError):
     """502: Mercado Pago did not do what billing needed; nothing was changed on our side."""
 

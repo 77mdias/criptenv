@@ -109,6 +109,8 @@ class CriptEnvClient:
                     "Run `criptenv login` to authenticate again.",
                     server_detail=str(detail),
                 )
+            if isinstance(detail, dict) and detail.get("message"):
+                detail = detail["message"]  # {"code", "message", ...}: the code is for programs
             raise CriptEnvAPIError(response.status_code, str(detail))
         return response
 

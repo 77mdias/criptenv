@@ -117,7 +117,8 @@
     "description": "Irreversible actions on this account",
     "deleteAccount": "Delete account",
     "deleteAccountDescription": "Permanently removes your projects, secrets and sessions",
-    "confirmWord": "DELETE"
+    "confirmWord": "DELETE",
+    "sharedProjects": "You own these projects and they have other members. Remove the members or delete the project, then try again. Nothing was deleted."
   },
   "avatar": {
     "invalidType": "Only PNG or JPG images are allowed.",

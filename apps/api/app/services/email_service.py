@@ -248,8 +248,8 @@ Need help? Visit {settings.FRONTEND_URL}/support
           Your CriptEnv account has been permanently deleted. We're sorry to see you go.
         </p>
         <p style="margin:0 0 16px;font-size:15px;color:#374151;line-height:1.6;">
-          All data associated with your account — including projects, environments, encrypted vault blobs,
-          API keys, and audit logs — has been permanently removed from our systems in accordance with
+          All data associated with your account — including the projects you owned, with their environments,
+          encrypted vault blobs, API keys, and audit logs — has been permanently removed from our systems in accordance with
           our data retention policy. This action is irreversible.
         </p>
         <p style="margin:0 0 16px;font-size:15px;color:#374151;line-height:1.6;">
@@ -270,7 +270,7 @@ Need help? Visit {settings.FRONTEND_URL}/support
 
 Your CriptEnv account has been permanently deleted. We're sorry to see you go.
 
-All data associated with your account — including projects, environments, encrypted vault blobs, API keys, and audit logs — has been permanently removed from our systems in accordance with our data retention policy. This action is irreversible.
+All data associated with your account — including the projects you owned, with their environments, encrypted vault blobs, API keys, and audit logs — has been permanently removed from our systems in accordance with our data retention policy. This action is irreversible.
 
 If you did not initiate this deletion, please contact our security team immediately.
 

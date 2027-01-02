@@ -117,7 +117,8 @@
     "description": "Acciones irreversibles en esta cuenta",
     "deleteAccount": "Eliminar cuenta",
     "deleteAccountDescription": "Elimina permanentemente tus proyectos, secrets y sesiones",
-    "confirmWord": "ELIMINAR"
+    "confirmWord": "ELIMINAR",
+    "sharedProjects": "Estos proyectos son tuyos y tienen otros miembros. Quita a los miembros o elimina el proyecto e inténtalo de nuevo. No se eliminó nada."
   },
   "avatar": {
     "invalidType": "Solo se permiten imágenes PNG o JPG.",

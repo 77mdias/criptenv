@@ -19,7 +19,7 @@ from app.middleware.auth import get_current_user, get_current_user_or_api_key
 from app.models.user import User
 from app.services.audit_service import AuditService
 from app.services.avatar_service import AvatarService
-from app.strategies.exceptions import BillingProviderError
+from app.strategies.exceptions import AccountOwnsSharedProjects, BillingProviderError
 import logging
 
 router = APIRouter(prefix="/api/auth", tags=["Authentication"])
@@ -596,16 +596,30 @@ async def delete_account(
 
     auth_service = AuthService(db)
     email_service = EmailService()
-    email = str(current_user.email)
+    user_id, email, avatar_url = current_user.id, str(current_user.email), current_user.avatar_url
 
     try:
         await auth_service.delete_account(current_user)
+    except AccountOwnsSharedProjects as e:
+        raise HTTPException(
+            status_code=e.status_code,
+            detail={"code": "ACCOUNT_OWNS_SHARED_PROJECTS", "message": e.detail, "projects": e.projects},
+        )
     except BillingProviderError as e:
         # The subscription could not be stopped at Mercado Pago: the account stays, nothing was deleted.
         raise HTTPException(status_code=e.status_code, detail=e.detail)
 
-    # Only once the account is really gone.
-    email_service.send_account_deleted(email)
+    await db.commit()
+    # Only now that the account is really gone, and nothing here may answer that it is not.
+    if avatar_url:
+        try:
+            await AvatarService().delete_avatar(user_id)
+        except Exception as e:
+            logger.error("Could not remove the avatar of the deleted account %s: %s", user_id, type(e).__name__)
+    try:
+        email_service.send_account_deleted(email)
+    except Exception as e:
+        logger.error("Could not send the deletion notice of account %s: %s", user_id, type(e).__name__)
     return MessageResponse(message="Account deleted successfully.")
 
 

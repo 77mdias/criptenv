@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### API e web: excluir projeto, conta e token de CI — 2027-01-02
+
+- **Corrigido:** um projeto que já teve rotação, data de validade ou sessão de CI não podia ser excluído; uma conta dona de qualquer projeto também não; nem um token de CI já usado. O banco recusava, porque sobravam linhas apontando para o que saía.
+- **Conta dona de projeto com outros membros:** a exclusão é recusada (409) e a tela lista os projetos, com link. Remova os membros ou exclua o projeto antes. Sem outros membros, os projetos saem junto com a conta.
+- **Assinatura:** só é cancelada no Mercado Pago depois que o banco aceitou toda a exclusão. Antes, uma falha deixava a conta sem o plano.
+- **A foto de perfil** também é apagada, como a Política de Privacidade promete. Se o e-mail de aviso ou a foto falharem, a exclusão continua valendo.
+- **CLI:** `profile delete` avisa que os projetos saem junto, e as recusas da API aparecem como texto.
+
 ### Web: versões anteriores no painel do segredo — 2027-01-02
 
 - **Versões anteriores** aparecem no painel de cada segredo: número, quando foi substituída e por quem. O valor só aparece a pedido, com o cofre aberto, e some em 30 segundos.
