@@ -19,7 +19,6 @@
     "twoFASetupError": "Error al configurar 2FA",
     "twoFAEnabled": "2FA activado con éxito.",
     "invalidCode": "Código inválido",
-    "disable2FAPrompt": "Escribe tu contraseña para desactivar el 2FA:",
     "twoFADisabled": "2FA desactivado con éxito.",
     "twoFADisableError": "Error al desactivar 2FA",
     "oauthUnlinked": "Cuenta {provider} desvinculada.",
@@ -32,7 +31,9 @@
     "sessionRevokeError": "Error al cerrar la sesión",
     "sessionsRevoked": "{count} sesión(es) cerrada(s). Las demás conexiones se desconectarán.",
     "noOtherSessions": "No hay otras sesiones activas para cerrar.",
-    "sessionsRevokeError": "Error al cerrar las sesiones"
+    "sessionsRevokeError": "Error al cerrar las sesiones",
+    "passwordLinkSent": "Enviamos el enlace a tu correo actual.",
+    "passwordLinkError": "No se pudo enviar el enlace. Inténtalo de nuevo."
   },
   "profile": {
     "name": "Nombre",
@@ -48,7 +49,10 @@
     "publicInfo": "Tu información pública",
     "verifyEmailTitle": "Verifica tu correo para desbloquear todas las funciones",
     "twoFAActiveTitle": "2FA activo en esta cuenta",
-    "twoFAActive": "2FA activo"
+    "twoFAActive": "2FA activo",
+    "emailNeedsPassword": "Para cambiar el correo, confirma tu contraseña.",
+    "emailNeedsPasswordFirst": "Tu cuenta aún no tiene contraseña. Para cambiar el correo, crea una antes: el enlace va a tu correo actual.",
+    "sendPasswordLink": "Enviar el enlace para crear la contraseña"
   },
   "security": {
     "title": "Seguridad",
@@ -141,6 +145,14 @@
     "twoFactorRequired": "Escribe el código de tu app de autenticación para confirmar.",
     "twoFactorInvalid": "Código inválido. Revísalo e inténtalo de nuevo.",
     "twoFactorLocked": "Demasiados intentos. Espera unos minutos e inténtalo de nuevo."
+  },
+  "twoFactorDialog": {
+    "onTitle": "Activar el 2FA",
+    "onDescription": "Después configuras la app de autenticación y guardas los códigos de recuperación.",
+    "offTitle": "Desactivar el 2FA",
+    "offDescription": "Tu cuenta entrará sin el código, y eliminar secrets, proyectos o la cuenta dejará de pedirlo.",
+    "password": "Tu contraseña",
+    "wrongPassword": "Contraseña incorrecta. Compruébala e inténtalo de nuevo."
   },
   "header": {
     "signOut": "Cerrar sesión"

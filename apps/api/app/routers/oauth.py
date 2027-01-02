@@ -85,6 +85,7 @@ def _user_to_response(user: User) -> UserResponse:
         avatar_url=user.avatar_url,
         email_verified=user.email_verified,
         two_factor_enabled=user.two_factor_enabled,
+        has_password=bool(user.password_hash),
         created_at=user.created_at,
         updated_at=user.updated_at,
         last_login_at=user.last_login_at,

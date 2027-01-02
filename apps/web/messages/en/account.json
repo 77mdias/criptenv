@@ -19,7 +19,6 @@
     "twoFASetupError": "Failed to set up 2FA",
     "twoFAEnabled": "2FA enabled successfully.",
     "invalidCode": "Invalid code",
-    "disable2FAPrompt": "Enter your password to disable 2FA:",
     "twoFADisabled": "2FA disabled successfully.",
     "twoFADisableError": "Failed to disable 2FA",
     "oauthUnlinked": "Account {provider} unlinked.",
@@ -32,7 +31,9 @@
     "sessionRevokeError": "Failed to end session",
     "sessionsRevoked": "{count} session(s) ended. Other connections will be signed out.",
     "noOtherSessions": "No other active sessions to end.",
-    "sessionsRevokeError": "Failed to end sessions"
+    "sessionsRevokeError": "Failed to end sessions",
+    "passwordLinkSent": "We sent the link to your current e-mail.",
+    "passwordLinkError": "The link could not be sent. Try again."
   },
   "profile": {
     "name": "Name",
@@ -48,7 +49,10 @@
     "publicInfo": "Your public information",
     "verifyEmailTitle": "Verify your email to unlock every feature",
     "twoFAActiveTitle": "2FA active on this account",
-    "twoFAActive": "2FA active"
+    "twoFAActive": "2FA active",
+    "emailNeedsPassword": "To change the e-mail, confirm your password.",
+    "emailNeedsPasswordFirst": "Your account has no password yet. To change the e-mail, create one first: the link goes to your current e-mail.",
+    "sendPasswordLink": "Send the link to create a password"
   },
   "security": {
     "title": "Security",
@@ -141,6 +145,14 @@
     "twoFactorRequired": "Enter the code from your authenticator app to confirm.",
     "twoFactorInvalid": "Invalid code. Check it and try again.",
     "twoFactorLocked": "Too many attempts. Wait a few minutes and try again."
+  },
+  "twoFactorDialog": {
+    "onTitle": "Turn on 2FA",
+    "onDescription": "Next, you set up the authenticator app and keep the recovery codes.",
+    "offTitle": "Turn off 2FA",
+    "offDescription": "Your account will sign in without the code, and deleting secrets, projects or the account will no longer ask for it.",
+    "password": "Your password",
+    "wrongPassword": "Wrong password. Check it and try again."
   },
   "header": {
     "signOut": "Sign out"

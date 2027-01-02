@@ -79,14 +79,17 @@ def profile_group():
 @click.option("--name", "-n", default=None, help="New name")
 @click.option("--email", "-e", default=None, help="New email")
 def profile_update(name: str | None, email: str | None):
-    """Update your profile information."""
+    """Update your profile information. Changing the e-mail asks for your password."""
     if not name and not email:
         click.echo("Error: Provide at least one of --name or --email", err=True)
         raise SystemExit(1)
+    password = getpass.getpass("Password: ") if email else None
 
     with cli_context(require_auth=True) as (_db, _mk, client):
         try:
-            result = run_with_second_factor(lambda code: client.update_profile(name=name, email=email, two_factor_code=code))
+            result = run_with_second_factor(
+                lambda code: client.update_profile(name=name, email=email, password=password, two_factor_code=code)
+            )
         except Exception as e:
             click.echo(f"Error: {e}", err=True)
             raise SystemExit(1)
@@ -122,12 +125,17 @@ def two_fa_group():
     pass
 
 
+def _account_password() -> str | None:
+    return getpass.getpass("Password (leave empty if you only sign in with Google, GitHub or Discord): ") or None
+
+
 @two_fa_group.command("setup")
 def two_fa_setup():
-    """Set up two-factor authentication."""
+    """Set up two-factor authentication. Asks for the password, if the account has one."""
+    password = _account_password()
     with cli_context(require_auth=True) as (_db, _mk, client):
         try:
-            result = run_with_second_factor(client.setup_2fa)
+            result = run_with_second_factor(lambda code: client.setup_2fa(password, code))
         except Exception as e:
             click.echo(f"Error: {e}", err=True)
             raise SystemExit(1)
@@ -161,12 +169,12 @@ def two_fa_verify(code: str):
 
 @two_fa_group.command("disable")
 def two_fa_disable():
-    """Disable two-factor authentication."""
-    password = getpass.getpass("Password: ")
+    """Disable two-factor authentication. Asks for the password, if the account has one, and a code."""
+    password = _account_password()
 
     with cli_context(require_auth=True) as (_db, _mk, client):
         try:
-            result = run_async(client.disable_2fa(password))
+            result = run_with_second_factor(lambda code: client.disable_2fa(password, code))
         except Exception as e:
             click.echo(f"Error: {e}", err=True)
             raise SystemExit(1)

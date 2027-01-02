@@ -55,7 +55,8 @@ class AuthService:
         return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
 
     def verify_password(self, plain_password: str, hashed_password: str) -> bool:
-        return bcrypt.checkpw(plain_password.encode("utf-8"), hashed_password.encode("utf-8"))
+        # An account created with Google, GitHub or Discord has no password: nothing matches it.
+        return bool(hashed_password) and bcrypt.checkpw(plain_password.encode("utf-8"), hashed_password.encode("utf-8"))
 
     def generate_session_token(self) -> str:
         return secrets.token_urlsafe(64)
@@ -730,16 +731,12 @@ class AuthService:
             return True
         return False
 
-    async def disable_2fa(self, user: User, password: str) -> bool:
-        """Disable 2FA after verifying the user's password."""
-        if not self.verify_password(password, user.password_hash):
-            return False
-
+    async def disable_2fa(self, user: User) -> None:
+        """Turn 2FA off. Who asked for it was checked by the route."""
         user.two_factor_enabled = False
         user.two_factor_secret = None
         user.two_factor_backup_codes = []
         await self.db.flush()
-        return True
 
     # ─── Email Verification ──────────────────────────────────────────────────
 

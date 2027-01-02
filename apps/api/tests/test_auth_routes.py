@@ -32,6 +32,7 @@ def make_user():
         avatar_url=None,
         email_verified=True,
         two_factor_enabled=False,
+        password_hash="hash",
         created_at=now,
         updated_at=now,
         last_login_at=now,

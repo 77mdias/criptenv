@@ -23,13 +23,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from main import app  # noqa: E402
 
 from app.database import get_db  # noqa: E402
-from app.middleware.auth import get_current_user, get_current_web_user  # noqa: E402
+from app.middleware.auth import get_current_user, get_current_user_or_api_key, get_current_web_user  # noqa: E402
 from app.middleware.second_factor import MAX_ATTEMPTS, TWO_FACTOR_HEADER  # noqa: E402
 from app.models.environment import Environment  # noqa: E402
 from app.models.member import ProjectMember  # noqa: E402
 from app.models.project import Project  # noqa: E402
 from app.models.user import Session, User  # noqa: E402
 from app.models.vault import VaultBlob  # noqa: E402
+from app.services.auth_service import AuthService  # noqa: E402
 from app.services.email_service import EmailService  # noqa: E402
 from app.services.vault_service import compute_blob_checksum  # noqa: E402
 
@@ -122,16 +123,37 @@ async def signed_in(client, factory, monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_changing_the_email_asks_for_the_code(client, signed_in):
-    """The address resets the password, and the password turns 2FA off."""
-    user, stored = await signed_in(two_factor=True)
+@pytest.mark.parametrize("two_factor", [True, False])
+async def test_changing_the_email_asks_for_the_password_and_the_code(client, factory, signed_in, two_factor):
+    """The address resets the password: without this, a stolen session takes the account over."""
+    user, stored = await signed_in(two_factor=two_factor)
+    async with factory() as db:
+        (await db.get(User, user.id)).password_hash = AuthService(db).hash_password("a-long-password")
+        await db.commit()
     change = {"name": "Ana", "email": "mallory@example.com"}
-    refused = await client.patch("/api/auth/me", json=change)
-    assert (refused.status_code, _refusal(refused)) == (403, "TWO_FACTOR_REQUIRED")
-    assert (await stored()).email == user.email
+    right = {**change, "password": "a-long-password"}
 
-    assert (await client.patch("/api/auth/me", json=change, headers=_code())).status_code == 200
+    refused = [await client.patch("/api/auth/me", json=body, headers=_code() if two_factor else {})
+               for body in (change, {**change, "password": "another-password"})]
+    assert [(r.status_code, _refusal(r)) for r in refused] == [(403, "PASSWORD_INCORRECT")] * 2
+    if two_factor:
+        no_code = await client.patch("/api/auth/me", json=right)
+        assert (no_code.status_code, _refusal(no_code)) == (403, "TWO_FACTOR_REQUIRED")
+    assert ((await stored()).email, (await stored()).name) == (user.email, user.name)
+
+    assert (await client.patch("/api/auth/me", json=right, headers=_code() if two_factor else {})).status_code == 200
     assert ((await stored()).email, (await stored()).email_verified) == ("mallory@example.com", False)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("two_factor", [True, False])
+async def test_an_account_with_no_password_creates_one_before_changing_the_email(client, signed_in, two_factor):
+    """Not even with a code: a stolen session could have turned 2FA on with its own authenticator."""
+    user, stored = await signed_in(two_factor=two_factor)
+    change = {"email": "mallory@example.com", "password": "whatever-it-is"}
+    refused = await client.patch("/api/auth/me", json=change, headers=_code() if two_factor else {})
+    assert (refused.status_code, _refusal(refused)) == (403, "PASSWORD_NOT_SET")
+    assert (await stored()).email == user.email
 
 
 @pytest.mark.asyncio
@@ -163,6 +185,59 @@ async def test_turning_2fa_on_for_the_first_time_asks_for_nothing(client, factor
         await db.commit()
     app.dependency_overrides[get_current_user] = lambda: user
     assert (await client.post("/api/auth/2fa/setup")).status_code == 200
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("password", ["a-long-password", None])
+async def test_turning_2fa_off_asks_for_the_code_and_for_the_password_if_there_is_one(client, factory, signed_in, password):
+    """An account created with Google, GitHub or Discord has no password: it used to answer 500."""
+    user, stored = await signed_in(two_factor=True)
+    async with factory() as db:
+        (await db.get(User, user.id)).password_hash = AuthService(db).hash_password(password) if password else ""
+        await db.commit()
+    off, right = "/api/auth/2fa/disable", {"password": password} if password else {}
+    backup = {TWO_FACTOR_HEADER: BACKUP_CODE}
+
+    if password:
+        for wrong in ({}, {"password": "another-password"}):
+            answer = await client.post(off, json=wrong, headers=backup)
+            assert (answer.status_code, _refusal(answer)) == (403, "PASSWORD_INCORRECT")
+        # The wrong password did not spend the backup code.
+        assert (await stored()).two_factor_backup_codes == [_sha(BACKUP_CODE)]
+    refused = [await client.post(off, json=right), await client.post(off, json=right, headers=_wrong_code())]
+    assert [(r.status_code, _refusal(r)) for r in refused] == [(403, "TWO_FACTOR_REQUIRED"), (403, "TWO_FACTOR_INVALID")]
+    assert (await stored()).two_factor_enabled is True
+
+    assert (await client.post(off, json=right, headers=backup)).status_code == 200
+    now = await stored()
+    assert (now.two_factor_enabled, now.two_factor_secret, now.two_factor_backup_codes) == (False, None, [])
+
+
+@pytest.mark.asyncio
+async def test_turning_2fa_on_asks_for_the_password(client, factory, signed_in):
+    """Otherwise a stolen session turns it on with its own authenticator, and the owner cannot turn it off."""
+    user, stored = await signed_in(two_factor=False)
+    async with factory() as db:
+        (await db.get(User, user.id)).password_hash = AuthService(db).hash_password("a-long-password")
+        await db.commit()
+    for body in ({}, {"json": {}}, {"json": {"password": "another-password"}}):
+        refused = await client.post("/api/auth/2fa/setup", **body)
+        assert (refused.status_code, _refusal(refused)) == (403, "PASSWORD_INCORRECT")
+    assert (await stored()).two_factor_secret is None
+    assert (await client.post("/api/auth/2fa/setup", json={"password": "a-long-password"})).status_code == 200
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("has_password", [True, False])
+async def test_the_session_says_whether_there_is_a_password_and_none_matches_when_there_is_not(client, factory, signed_in, monkeypatch, has_password):
+    user, _stored = await signed_in(two_factor=False)
+    async with factory() as db:
+        (await db.get(User, user.id)).password_hash = AuthService(db).hash_password("a-long-password") if has_password else ""
+        await db.commit()
+    monkeypatch.setitem(app.dependency_overrides, get_current_user_or_api_key, app.dependency_overrides[get_current_user])
+    assert (await client.get("/api/auth/session")).json()["has_password"] is has_password
+    signin = await client.post("/api/auth/signin", json={"email": user.email, "password": "whatever-it-is"})
+    assert (signin.status_code, signin.json()["detail"]) == (401, "Invalid email or password")
 
 
 # ─── Personal vault: deleting an item ───────────────────────────────────────

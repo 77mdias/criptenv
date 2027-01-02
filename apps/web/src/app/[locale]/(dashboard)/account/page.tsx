@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Input } from "@/components/ui/input"
+import { passwordRefused } from "@/lib/api/client"
 import { authApi, peekCached } from "@/lib/api"
 import { useAuthStore } from "@/stores/auth"
 import type { SessionResponse, User as UserType } from "@/lib/api"
@@ -25,6 +26,7 @@ import { DeleteAccountCard } from "./_components/delete-account-card"
 import { LinkedAccountsCard, type ProviderKey } from "./_components/linked-accounts-card"
 import { SessionsCard } from "./_components/sessions-card"
 import { PlanCard } from "./_components/plan-card"
+import { TwoFactorDialog, type TwoFactorSetup } from "./_components/two-factor-dialog"
 
 // ─── Local helpers ────────────────────────────────────────────────────────────
 
@@ -156,6 +158,8 @@ export default function AccountPage() {
   const [editingProfile, setEditingProfile] = useState(false)
   const [editName, setEditName] = useState("")
   const [editEmail, setEditEmail] = useState("")
+  const [emailPassword, setEmailPassword] = useState("")
+  const [emailPasswordError, setEmailPasswordError] = useState(false)
 
   // Change password
   const [showChangePassword, setShowChangePassword] = useState(false)
@@ -165,6 +169,7 @@ export default function AccountPage() {
 
   // 2FA
   const [show2FASetup, setShow2FASetup] = useState(false)
+  const [twoFactorDialog, setTwoFactorDialog] = useState<"on" | "off" | null>(null)
   const [twoFASecretUri, setTwoFASecretUri] = useState("")
   const [twoFABackupCodes, setTwoFABackupCodes] = useState<string[]>([])
   const [twoFACode, setTwoFACode] = useState("")
@@ -334,20 +339,36 @@ export default function AccountPage() {
     }
   }
 
-  const emailFactor = useSecondFactor(editEmail !== (currentUser?.email ?? ""))
+  const emailChanged = editEmail !== (currentUser?.email ?? "")
+  const canChangeEmail = currentUser?.has_password !== false
+  const emailFactor = useSecondFactor(emailChanged && canChangeEmail)
+  const profileReady = !emailChanged || (canChangeEmail && emailPassword.length > 0 && emailFactor.ready)
   const handleUpdateProfile = async () => {
-    if (!emailFactor.ready) return
+    if (!profileReady) return
+    setEmailPasswordError(false)
     try {
       let updated: UserType | undefined
       const done = await emailFactor.run(async (code) => {
-        updated = await authApi.updateProfile({ name: editName, email: editEmail }, code)
+        const password = emailChanged ? { password: emailPassword } : {}
+        updated = await authApi.updateProfile({ name: editName, email: editEmail, ...password }, code)
       })
       if (!done || !updated) return
       setUser(updated)
       setEditingProfile(false)
       showMessage(t("messages.profileUpdated"))
     } catch (err) {
-      showMessage(err instanceof Error ? err.message : t("messages.profileUpdateError"), true)
+      if (passwordRefused(err)) setEmailPasswordError(true)
+      else showMessage(err instanceof Error ? err.message : t("messages.profileUpdateError"), true)
+    }
+  }
+
+  // The link goes to the current address: whoever only holds this session does not get it.
+  const handleCreatePassword = async () => {
+    try {
+      await authApi.forgotPassword({ email: currentUser?.email ?? "" })
+      showMessage(t("messages.passwordLinkSent"))
+    } catch (err) {
+      showMessage(err instanceof Error ? err.message : t("messages.passwordLinkError"), true)
     }
   }
 
@@ -376,15 +397,11 @@ export default function AccountPage() {
     }
   }
 
-  const handleSetup2FA = async () => {
-    try {
-      const data = await authApi.setup2FA()
-      setTwoFASecretUri(data.secret_uri)
-      setTwoFABackupCodes(data.backup_codes)
-      setShow2FASetup(true)
-    } catch (err) {
-      showMessage(err instanceof Error ? err.message : t("messages.twoFASetupError"), true)
-    }
+  const handle2FAStarted = (data: TwoFactorSetup) => {
+    setTwoFactorDialog(null)
+    setTwoFASecretUri(data.secret_uri)
+    setTwoFABackupCodes(data.backup_codes)
+    setShow2FASetup(true)
   }
 
   const handleVerify2FA = async () => {
@@ -405,19 +422,13 @@ export default function AccountPage() {
     }
   }
 
-  const handleDisable2FA = async () => {
-    const pwd = window.prompt(t("messages.disable2FAPrompt"))
-    if (!pwd) return
-    try {
-      await authApi.disable2FA({ password: pwd })
-      showMessage(t("messages.twoFADisabled"))
-      const updated = await authApi.session()
-      setUser(updated)
-      // The menu counter and the security card read the 2FA state from the store.
-      useAuthStore.getState().setUser(updated)
-    } catch (err) {
-      showMessage(err instanceof Error ? err.message : t("messages.twoFADisableError"), true)
-    }
+  const handle2FADisabled = async () => {
+    setTwoFactorDialog(null)
+    showMessage(t("messages.twoFADisabled"))
+    const updated = await authApi.session()
+    setUser(updated)
+    // The menu counter and the security card read the 2FA state from the store.
+    useAuthStore.getState().setUser(updated)
   }
 
   const handleUnlinkOAuth = async () => {
@@ -554,9 +565,29 @@ export default function AccountPage() {
                     className="font-mono"
                   />
                 </div>
+                {emailChanged && canChangeEmail && (
+                  <Input
+                    type="password"
+                    label={t("security.currentPassword")}
+                    value={emailPassword}
+                    onChange={(e) => setEmailPassword(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === "Enter") void handleUpdateProfile() }}
+                    autoComplete="current-password"
+                    error={emailPasswordError ? t("twoFactorDialog.wrongPassword") : undefined}
+                    helperText={t("profile.emailNeedsPassword")}
+                  />
+                )}
+                {emailChanged && !canChangeEmail && (
+                  <div role="status" className="space-y-2 text-sm text-[var(--text-secondary)]">
+                    <p>{t("profile.emailNeedsPasswordFirst")}</p>
+                    <Button size="sm" variant="secondary" onClick={() => void handleCreatePassword()}>
+                      {t("profile.sendPasswordLink")}
+                    </Button>
+                  </div>
+                )}
                 <SecondFactorField factor={emailFactor} onEnter={() => void handleUpdateProfile()} />
                 <div className="flex gap-2 pt-2">
-                  <Button size="sm" disabled={!emailFactor.ready} onClick={handleUpdateProfile}>
+                  <Button size="sm" disabled={!profileReady} onClick={handleUpdateProfile}>
                     <Check className="h-4 w-4 mr-1" /> {t("profile.save")}
                   </Button>
                   <Button size="sm" variant="secondary" onClick={() => setEditingProfile(false)}>
@@ -578,6 +609,8 @@ export default function AccountPage() {
                   <Button size="sm" variant="secondary" className="shrink-0" onClick={() => {
                     setEditName(currentUser?.name || "")
                     setEditEmail(currentUser?.email || "")
+                    setEmailPassword("")
+                    setEmailPasswordError(false)
                     setEditingProfile(true)
                   }}>
                     <Edit2 className="h-4 w-4 mr-1" /> {t("profile.edit")}
@@ -753,11 +786,11 @@ export default function AccountPage() {
                   </div>
                 </div>
                 {currentUser?.two_factor_enabled ? (
-                  <Button size="sm" variant="secondary" className="shrink-0 text-red-600 hover:bg-red-500/10" onClick={handleDisable2FA}>
+                  <Button size="sm" variant="secondary" className="shrink-0 text-red-600 hover:bg-red-500/10" onClick={() => setTwoFactorDialog("off")}>
                     {t("security.deactivate")}
                   </Button>
                 ) : (
-                  <Button size="sm" variant="secondary" className="shrink-0" onClick={handleSetup2FA}>
+                  <Button size="sm" variant="secondary" className="shrink-0" onClick={() => setTwoFactorDialog("on")}>
                     {t("security.activate")}
                   </Button>
                 )}
@@ -766,6 +799,16 @@ export default function AccountPage() {
           </div>
         </div>
       </Card>
+
+      {twoFactorDialog && (
+        <TwoFactorDialog
+          turnOn={twoFactorDialog === "on"}
+          hasPassword={currentUser?.has_password !== false}
+          onClose={() => setTwoFactorDialog(null)}
+          onStarted={handle2FAStarted}
+          onDisabled={() => void handle2FADisabled()}
+        />
+      )}
 
       <LinkedAccountsCard
         accounts={oauthAccounts}
@@ -805,7 +848,7 @@ export default function AccountPage() {
           <SecuritySummaryCard
             emailVerified={!!currentUser?.email_verified}
             twoFactorEnabled={!!currentUser?.two_factor_enabled}
-            onEnable2FA={handleSetup2FA}
+            onEnable2FA={() => setTwoFactorDialog("on")}
           />
         </aside>
       </div>

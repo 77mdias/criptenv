@@ -82,9 +82,9 @@ SCHEDULER_INTERVAL_HOURS=24
 | POST | `/api/auth/forgot-password` | Request password reset |
 | POST | `/api/auth/reset-password` | Reset password with token |
 | POST | `/api/auth/change-password` | Change password |
-| POST | `/api/auth/2fa/setup` | Setup TOTP 2FA |
+| POST | `/api/auth/2fa/setup` | Setup TOTP 2FA (password, if the account has one) |
 | POST | `/api/auth/2fa/verify` | Verify TOTP |
-| POST | `/api/auth/2fa/disable` | Disable 2FA |
+| POST | `/api/auth/2fa/disable` | Disable 2FA (password, if the account has one, and `X-2FA-Code`) |
 
 ### OAuth `/api/auth/oauth`
 

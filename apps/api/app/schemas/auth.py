@@ -36,6 +36,7 @@ class UserResponse(BaseModel):
     avatar_url: Optional[str] = None
     email_verified: bool
     two_factor_enabled: bool
+    has_password: bool = Field(..., description="False for an account that only signs in with Google, GitHub or Discord")
     terms_accepted_at: Optional[datetime] = None
     terms_version: Optional[str] = None
     created_at: datetime
@@ -110,6 +111,7 @@ class ChangePasswordRequest(BaseModel):
 class UpdateProfileRequest(BaseModel):
     name: Optional[str] = Field(None, min_length=1, max_length=255)
     email: Optional[EmailStr] = None
+    password: Optional[str] = Field(None, description="Required to change the e-mail")
 
 
 class TwoFactorSetupResponse(BaseModel):
@@ -121,8 +123,9 @@ class TwoFactorVerifyRequest(BaseModel):
     code: str = Field(..., min_length=6, max_length=6)
 
 
-class TwoFactorDisableRequest(BaseModel):
-    password: str = Field(..., min_length=1)
+class TwoFactorPasswordRequest(BaseModel):
+    """To turn 2FA on or off."""
+    password: Optional[str] = Field(None, description="Required when the account has one")
 
 
 class TwoFactorChallengeVerifyRequest(BaseModel):
