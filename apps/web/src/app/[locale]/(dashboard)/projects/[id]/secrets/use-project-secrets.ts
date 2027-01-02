@@ -86,7 +86,8 @@ interface UseProjectSecretsResult {
     dismissAutoSync: () => void
     /** Sends the open environment again to its bound connections, with the removals still owed. */
     resendAutoSync: () => void
-    copySecret: (secret: DecryptedSecret) => Promise<void>
+    /** `confirmed`: a password check still running; nothing is recorded or copied if it rejects. */
+    copySecret: (secret: DecryptedSecret, confirmed?: Promise<void>) => Promise<void>
     /** Records the access first; false (with a notice) when that fails, and the value must stay hidden. */
     authorizeAccess: (action: VaultAccessAction, secretKey?: string) => Promise<boolean>
     reportUnlockFailure: () => void
@@ -559,11 +560,19 @@ export function useProjectSecrets(projectId: string): UseProjectSecretsResult {
   )
   const reportUnlockFailure = useCallback(() => reportAccess("vault.unlock_failed"), [reportAccess])
 
-  const copySecret = useCallback(async (secret: DecryptedSecret) => {
-    const recorded = recordAccess("secret.copied", secret.key)
+  const copySecret = useCallback(async (secret: DecryptedSecret, confirmed: Promise<void> = Promise.resolve()) => {
+    const recorded = confirmed.then(() => recordAccess("secret.copied", secret.key))
     try {
-      await copyWhenReady(recorded.then(() => secret.value))
+      await copyWhenReady(
+        recorded.then(() => {
+          // Locked meanwhile: nothing leaves a closed vault.
+          if (useCryptoStore.getState().keyMaterial !== keyMaterial) throw new Error("locked")
+          return secret.value
+        })
+      )
     } catch {
+      // A wrong password is said where it was typed.
+      if (await confirmed.then(() => false, () => true)) return
       toast(tRow(await recorded.then(() => "copyFailed" as const, () => "notRecorded" as const)))
       return
     }
@@ -578,7 +587,7 @@ export function useProjectSecrets(projectId: string): UseProjectSecretsResult {
         navigator.clipboard.writeText("").catch(() => undefined)
       }, 30000),
     ]
-  }, [recordAccess, tRow])
+  }, [keyMaterial, recordAccess, tRow])
 
   const rotateSecret = useCallback(
     async (secret: DecryptedSecret) => {

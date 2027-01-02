@@ -88,6 +88,31 @@ describe("access trail of the secrets page", () => {
     await expect(act(() => result.current.actions.authorizeAccess("secret.revealed", "API_KEY"))).resolves.toBe(false)
   })
 
+  it("copies nothing when the vault is locked while the access is being recorded", async () => {
+    const result = await openProject()
+    act(() => result.current.actions.unlockVault({ keyMaterial: {} as CryptoKey, vaultProof: "proof" }))
+    let finish = () => {}
+    recordAccess.mockReturnValueOnce(new Promise((resolve) => (finish = () => resolve(undefined))))
+
+    const copying = result.current.actions.copySecret(secret)
+    act(() => result.current.actions.lockVault())
+    await act(async () => {
+      finish()
+      await copying
+    })
+    expect(writeText).not.toHaveBeenCalled()
+  })
+
+  it("records and copies nothing when the password asked for a production value is wrong", async () => {
+    const result = await openProject()
+    useToastStore.getState().dismiss()
+
+    await act(() => result.current.actions.copySecret(secret, Promise.reject(new Error("wrong password"))))
+    expect(recordAccess).not.toHaveBeenCalled()
+    expect(writeText).not.toHaveBeenCalled()
+    expect(useToastStore.getState().message).toBeNull()
+  })
+
   it("drops the values of the environment it leaves, even while the next one has not loaded", async () => {
     const blob = { key_id: "API_KEY", ciphertext: "live-canary", iv: "", auth_tag: "", version: 1, kind: null }
     jest.mocked(vaultApi.pull).mockImplementation(async (_project, environmentId) =>

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Web: produção pede a senha do cofre de novo — 2027-01-02
+
+- **Revelar, copiar e exportar valores de produção** pedem a senha do cofre quando ela foi digitada há mais de 5 minutos. Desbloquear o cofre já conta.
+- **Vale para valores herdados:** um ambiente filho que mostra um valor de produção também pede.
+- **Senha errada não libera nada** e fica na auditoria, sem a senha.
+- Protege uma tela esquecida aberta. Os limites estão em `docs/security/access-audit.md`.
+
 ### Web e CLI: tokens e chaves expiram em 90 dias por padrão — 2027-01-02
 
 - **Tokens de CI e chaves de API novos** nascem com prazo de 90 dias. Não expirar passa a ser uma escolha: "Nunca expira" na tela, `--no-expiry` na CLI.
