@@ -80,7 +80,8 @@
     "integration_updated": "{actor} alterou uma integração",
     "integration_deploy_triggered": "O CriptEnv disparou um deploy na hospedagem",
     "vault_pulled": "{actor} baixou os segredos cifrados de {environment}",
-    "vault_resolved_read": "{actor} leu os segredos cifrados de {environment}"
+    "vault_resolved_read": "{actor} leu os segredos cifrados de {environment}",
+    "secret_version_read": "{actor} abriu uma versão anterior de {key} em {environment}"
   },
   "types": {
     "alert_settings_test_webhook": "Teste do webhook de alertas",
@@ -123,7 +124,8 @@
     "vault_pushed": "Segredos salvos",
     "vault_resolved_read": "Segredos cifrados lidos com herança",
     "vault_unlock_failed": "Senha do cofre errada",
-    "vault_unlocked": "Cofre desbloqueado"
+    "vault_unlocked": "Cofre desbloqueado",
+    "secret_version_read": "Versão anterior aberta"
   },
   "entry": {
     "details": "Detalhes técnicos"

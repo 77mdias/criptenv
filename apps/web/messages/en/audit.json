@@ -80,7 +80,8 @@
     "integration_updated": "{actor} changed an integration",
     "integration_deploy_triggered": "CriptEnv triggered a deploy at the hosting provider",
     "vault_pulled": "{actor} downloaded the encrypted secrets of {environment}",
-    "vault_resolved_read": "{actor} read the encrypted secrets of {environment}"
+    "vault_resolved_read": "{actor} read the encrypted secrets of {environment}",
+    "secret_version_read": "{actor} opened a previous version of {key} in {environment}"
   },
   "types": {
     "alert_settings_test_webhook": "Alert webhook tested",
@@ -123,7 +124,8 @@
     "vault_pushed": "Secrets saved",
     "vault_resolved_read": "Encrypted secrets read with inheritance",
     "vault_unlock_failed": "Wrong vault password",
-    "vault_unlocked": "Vault unlocked"
+    "vault_unlocked": "Vault unlocked",
+    "secret_version_read": "Previous version opened"
   },
   "entry": {
     "details": "Technical details"

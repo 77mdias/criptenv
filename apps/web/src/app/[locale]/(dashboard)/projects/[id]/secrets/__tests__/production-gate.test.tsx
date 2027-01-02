@@ -11,6 +11,11 @@ import { useProjectSecrets } from "../use-project-secrets"
 
 jest.mock("../use-project-secrets", () => ({ useProjectSecrets: jest.fn() }))
 jest.mock("@/lib/crypto", () => ({ unlockProjectVault: jest.fn() }))
+jest.mock("@/components/shared/secret-detail-sheet", () => ({
+  SecretDetailSheet: ({ onRevealVersion }: { onRevealVersion: (id: string) => Promise<string | null> }) => (
+    <button onClick={() => void onRevealVersion("v1")}>open version</button>
+  ),
+}))
 jest.mock("next/navigation", () => ({
   ...jest.requireActual("next/navigation"),
   useSearchParams: () => new URLSearchParams(),
@@ -26,6 +31,7 @@ const CHILD = { id: "e-wt", name: "development/wt-x", parent_id: "e-dev" }
 const authorizeAccess = jest.fn()
 const copySecret = jest.fn()
 const openEditForm = jest.fn()
+const readVersion = jest.fn()
 const reportUnlockFailure = jest.fn()
 
 function open(environment: object, secret: object = { key: "API_KEY", value: "fake-live-value" }, state: object = {}) {
@@ -35,7 +41,7 @@ function open(environment: object, secret: object = { key: "API_KEY", value: "fa
       activeEnvName: "Ambiente", secrets: [secret], visibleSecrets: [secret], secretsWithExpiration: [secret], unsetKeys: [],
       expirations: [], secretCounts: {}, activeSecretCount: 1, vaultVersion: 1, isProjectUnlocked: true, exportOpen: false, ...state,
     },
-    actions: { authorizeAccess, copySecret, openEditForm, reportUnlockFailure, setFormOpen: jest.fn(), setExportOpen: jest.fn() },
+    actions: { authorizeAccess, copySecret, openEditForm, readVersion, reportUnlockFailure, setFormOpen: jest.fn(), setExportOpen: jest.fn() },
   } as never)
   renderWithIntl(<SecretsClient projectId="p1" />)
 }
@@ -136,6 +142,18 @@ describe("production gate", () => {
     await type("errada")
     const [, confirmed] = copySecret.mock.calls[0]
     await expect(confirmed).rejects.toThrow()
+  })
+
+  it("covers a previous value", async () => {
+    window.history.replaceState(null, "", "/projects/p1/secrets#key=API_KEY")
+    open(PROD)
+    await typedAgo(PASSWORD_GRACE_MS + 1000)
+    await userEvent.click(screen.getByText("open version"))
+    expect(gate()).toBeInTheDocument()
+    expect(readVersion).not.toHaveBeenCalled()
+
+    await type("girafa azul")
+    await waitFor(() => expect(readVersion).toHaveBeenCalledWith("API_KEY", "v1"))
   })
 
   it("covers a production value inherited by another environment, and only that", async () => {

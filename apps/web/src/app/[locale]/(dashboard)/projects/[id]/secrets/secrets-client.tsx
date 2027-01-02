@@ -156,6 +156,13 @@ export function SecretsClient({ projectId }: SecretsClientProps) {
     } else actions.openEditForm(secret)
   }
 
+  const revealVersion = (versionId: string) =>
+    new Promise<string | null>((resolve) => {
+      const open = async () => resolve(detailKey ? await actions.readVersion(detailKey, versionId) : null)
+      if (productionName) gate.ask((confirmed) => void confirmed.then(open, () => undefined), () => resolve(null))
+      else void open()
+    })
+
   const clearSelection = () => setSelection({ environmentId: null, keys: [] })
 
   const handleSelectSecret = (secret: DecryptedSecret, selected: boolean) => {
@@ -338,6 +345,7 @@ export function SecretsClient({ projectId }: SecretsClientProps) {
         )}
         canManageSecrets={canManageSecrets}
         historyVersion={state.vaultVersion}
+        onRevealVersion={revealVersion}
         onCopy={copy}
         onRotate={setRotateTarget}
         onSetExpiration={actions.openExpirationModal}

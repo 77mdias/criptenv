@@ -34,6 +34,7 @@ export const AUDIT_ACTION_CODES = [
   "secret.copied",
   "secret.revealed",
   "secret.rotated",
+  "secret.version_read",
   "token.created",
   "token.deleted",
   "token.revoked",
@@ -54,7 +55,7 @@ const TYPE_KEYS = [
   "integration_deploy_triggered", "integration_synced_pull", "integration_synced_push", "integration_updated",
   "invite_accepted", "invite_created", "invite_deleted", "invite_revoked", "member_added", "member_removed",
   "member_role_changed", "project_alert_settings_updated", "project_created", "project_updated",
-  "project_vault_rekeyed", "secret_copied", "secret_revealed", "secret_rotated", "token_created",
+  "project_vault_rekeyed", "secret_copied", "secret_revealed", "secret_rotated", "secret_version_read", "token_created",
   "token_deleted", "token_revoked", "vault_exported", "vault_locked", "vault_pulled", "vault_pushed",
   "vault_resolved_read", "vault_unlock_failed", "vault_unlocked",
 ] as const

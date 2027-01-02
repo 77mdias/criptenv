@@ -1,4 +1,5 @@
 import { peekCached, request } from "../client"
+import { rotationApi } from "../rotation"
 
 describe("api client", () => {
   beforeEach(() => {
@@ -19,6 +20,17 @@ describe("api client", () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(peekCached<{ ok: boolean }>("/api/test-cache")).toEqual({ ok: true })
+  })
+
+  it("asks the server every time for a previous value: each read is recorded there", async () => {
+    const fetchMock = jest.fn().mockResolvedValue({ json: async () => ({ ciphertext: "c" }), ok: true, status: 200 })
+    global.fetch = fetchMock as typeof fetch
+
+    await rotationApi.readVersion("p1", "e1", "A/B", "v1")
+    await rotationApi.readVersion("p1", "e1", "A/B", "v1")
+
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(fetchMock.mock.calls[0][0]).toMatch(/\/secrets\/A%2FB\/versions\/v1$/)
   })
 
   it("throws ApiError with response detail on failed requests", async () => {

@@ -11,7 +11,7 @@ import { useProjectSecrets } from "../use-project-secrets"
 jest.mock("@/lib/api", () => ({
   environmentsApi: { list: jest.fn() },
   projectsApi: { get: jest.fn() },
-  rotationApi: { listExpiring: jest.fn() },
+  rotationApi: { listExpiring: jest.fn(), readVersion: jest.fn() },
   vaultApi: { pull: jest.fn(), getVersion: jest.fn(), recordAccess: jest.fn() },
   peekCached: () => null,
 }))
@@ -111,6 +111,20 @@ describe("access trail of the secrets page", () => {
     expect(recordAccess).not.toHaveBeenCalled()
     expect(writeText).not.toHaveBeenCalled()
     expect(useToastStore.getState().message).toBeNull()
+  })
+
+  it("decrypts a previous version, and gives nothing back when the server refuses it", async () => {
+    const result = await openProject()
+    act(() => result.current.actions.unlockVault({ keyMaterial: {} as CryptoKey, vaultProof: "proof" }))
+    await waitFor(() => expect(result.current.state.vaultLoading).toBe(false))
+
+    jest.mocked(rotationApi.readVersion).mockResolvedValueOnce({ ciphertext: "old-canary", iv: "", auth_tag: "" } as never)
+    await act(async () => expect(await result.current.actions.readVersion("API_KEY", "v1")).toBe("old-canary"))
+    expect(rotationApi.readVersion).toHaveBeenCalledWith("p1", "e-dev", "API_KEY", "v1")
+
+    jest.mocked(rotationApi.readVersion).mockRejectedValueOnce(new Error("offline"))
+    await act(async () => expect(await result.current.actions.readVersion("API_KEY", "v1")).toBeNull())
+    expect(useToastStore.getState().message).toMatch(/Não foi possível abrir esta versão/)
   })
 
   it("drops the values of the environment it leaves, even while the next one has not loaded", async () => {

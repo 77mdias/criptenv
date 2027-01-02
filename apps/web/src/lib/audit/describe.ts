@@ -45,7 +45,7 @@ export const AUDIT_MESSAGE_KEYS = [
   "integration_deleted", "integration_deploy_triggered", "integration_synced", "integration_updated", "invite_accepted", "invite_created",
   "invite_deleted", "invite_revoked", "member_added", "member_removed", "member_role_changed",
   "project_alert_settings_updated", "project_created", "project_deleted", "project_updated",
-  "project_vault_rekeyed", "secret_copied", "secret_revealed", "secret_rotated", "token_created", "token_deleted", "token_revoked",
+  "project_vault_rekeyed", "secret_copied", "secret_revealed", "secret_rotated", "secret_version_read", "token_created", "token_deleted", "token_revoked",
   "vault_exported", "vault_locked", "vault_pulled", "vault_pushed", "vault_resolved_read", "vault_unlock_failed", "vault_unlocked", "unknown",
 ] as const
 type AuditMessageKey = (typeof AUDIT_MESSAGE_KEYS)[number]
@@ -85,6 +85,7 @@ export const AUDIT_ACTIONS: Record<Exclude<AuditMessageKey, "unknown">, { icon: 
   secret_copied: { icon: Clipboard, tone: "outline" },
   secret_revealed: { icon: Eye, tone: "outline" },
   secret_rotated: { icon: RefreshCw, tone: "warning" },
+  secret_version_read: { icon: Eye, tone: "outline" },
   token_created: { icon: KeyRound, tone: "success" },
   token_deleted: { icon: KeyRound, tone: "danger" },
   token_revoked: { icon: KeyRound, tone: "danger" },
