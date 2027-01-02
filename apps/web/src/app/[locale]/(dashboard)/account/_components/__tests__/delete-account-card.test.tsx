@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event"
 
 import { authApi } from "@/lib/api"
 import { ApiError } from "@/lib/api/client"
+import { useAuthStore } from "@/stores/auth"
 import { renderWithIntl } from "@/test/render-with-intl"
 
 import { DeleteAccountCard } from "../delete-account-card"
@@ -25,6 +26,7 @@ async function confirm(word = "DELETAR") {
 
 describe("DeleteAccountCard", () => {
   beforeEach(() => deleteAccount.mockReset())
+  afterEach(() => useAuthStore.setState({ user: null }))
 
   it("names the projects with other members, linked to where they are solved, and deletes nothing", async () => {
     deleteAccount.mockRejectedValue(new ApiError("You own projects", 409, {
@@ -56,6 +58,28 @@ describe("DeleteAccountCard", () => {
     deleteAccount.mockReturnValue(new Promise(() => {}))
     await confirm()
     expect(screen.getByRole("button", { name: "Cancelar" })).toBeDisabled()
+  })
+
+  it("asks for the 2FA code, and deletes nothing with a wrong one", async () => {
+    useAuthStore.setState({ user: { id: "u1", email: "a@example.com", name: "A", kdf_salt: "s", avatar_url: null, two_factor_enabled: true } })
+    deleteAccount.mockRejectedValueOnce(new ApiError("no", 403, { detail: { code: "TWO_FACTOR_INVALID" } }))
+    const onDeleted = jest.fn()
+    renderWithIntl(<DeleteAccountCard onDeleted={onDeleted} onError={jest.fn()} />)
+    await userEvent.click(screen.getByRole("button", { name: "Excluir conta" }))
+    await userEvent.type(screen.getByPlaceholderText("DELETAR"), "DELETAR")
+    const remove = screen.getByRole("button", { name: "Deletar permanentemente" })
+    expect(remove).toBeDisabled()
+
+    const code = screen.getByLabelText("Código de verificação")
+    await userEvent.type(code, "111111")
+    await userEvent.click(remove)
+    expect(await screen.findByText(/Código inválido/)).toBeInTheDocument()
+    expect(onDeleted).not.toHaveBeenCalled()
+
+    deleteAccount.mockResolvedValue({ message: "ok" })
+    await userEvent.type(code, "123456{Enter}")
+    expect(deleteAccount.mock.calls).toEqual([["111111"], ["123456"]])
+    expect(onDeleted).toHaveBeenCalledTimes(1)
   })
 
   it("signs out once the account is gone", async () => {

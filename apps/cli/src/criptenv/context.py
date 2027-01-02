@@ -15,12 +15,23 @@ from criptenv.crypto.keys import derive_master_key
 from criptenv.vault.database import get_db, init_schema, close_db
 from criptenv.vault import queries
 from criptenv.session import SessionManager, get_or_create_auth_key
-from criptenv.api.client import CriptEnvClient
+from criptenv.api.client import CriptEnvAPIError, CriptEnvClient
 
 
 def run_async(coro):
     """Run an async coroutine from a sync Click command."""
     return asyncio.run(coro)
+
+
+def run_with_second_factor(call):
+    """Run `call(None)`. When the account has 2FA on and the server asks for the code, prompt for it and run
+    `call(code)`. The code can come through a pipe too."""
+    try:
+        return run_async(call(None))
+    except CriptEnvAPIError as error:
+        if error.code != "TWO_FACTOR_REQUIRED":
+            raise
+    return run_async(call(click.prompt("Code from your authenticator app (or a backup code)").strip()))
 
 
 def _get_master_password() -> str:

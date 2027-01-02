@@ -1,4 +1,4 @@
-import { request } from './client';
+import { request, twoFactorHeaders } from './client';
 import type { Plan } from './me';
 import type {
   Project,
@@ -49,7 +49,7 @@ export const projectsApi = {
     return request('POST', `/api/v1/projects/${id}/vault/rekey`, body);
   },
 
-  delete(id: string): Promise<void> {
-    return request('DELETE', `/api/v1/projects/${id}`);
+  delete(id: string, twoFactorCode?: string): Promise<void> {
+    return request('DELETE', `/api/v1/projects/${id}`, undefined, undefined, twoFactorHeaders(twoFactorCode));
   },
 };

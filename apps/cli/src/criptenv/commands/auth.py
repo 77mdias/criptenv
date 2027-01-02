@@ -3,7 +3,7 @@
 import click
 import getpass
 
-from criptenv.context import cli_context, run_async
+from criptenv.context import cli_context, run_async, run_with_second_factor
 
 
 @click.group("auth")
@@ -105,7 +105,7 @@ def profile_delete(force: bool):
 
     with cli_context(require_auth=True) as (db, _mk, client):
         try:
-            result = run_async(client.delete_account())
+            result = run_with_second_factor(client.delete_account)
             # Clear local session data
             from criptenv.vault.queries import delete_all_sessions
             import asyncio

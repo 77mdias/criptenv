@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### API, web e CLI: excluir conta e projeto pede o código do 2FA — 2027-01-02
+
+- **Quem tem 2FA ativo** confirma com o código do autenticador, ou um código de backup, para excluir a conta ou um projeto. Já era assim ao excluir um segredo no painel. Quem não tem 2FA não vê diferença.
+- **CLI:** `profile delete` e `projects delete` pedem o código quando o servidor exige. **A CLI até a 0.3.0 não sabe pedir** e recebe uma recusa: nesse caso, use o painel.
+
 ### API e web: excluir projeto, conta e token de CI — 2027-01-02
 
 - **Corrigido:** um projeto que já teve rotação, data de validade ou sessão de CI não podia ser excluído; uma conta dona de qualquer projeto também não; nem um token de CI já usado. O banco recusava, porque sobravam linhas apontando para o que saía.

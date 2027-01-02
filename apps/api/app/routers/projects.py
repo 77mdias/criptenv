@@ -24,6 +24,7 @@ from app.services import secret_versions
 from app.services.vault_service import VaultService
 from app.middleware.auth import AuthContext, get_current_auth_context, get_current_user
 from app.middleware.api_key_auth import require_api_key_project
+from app.middleware.second_factor import require_second_factor
 from app.models.user import User
 
 router = APIRouter(prefix="/api/v1/projects", tags=["Projects"])
@@ -397,6 +398,8 @@ async def delete_project(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Project not found"
         )
+
+    await require_second_factor(request, current_user, db)
 
     await audit_service.log(
         action="project.deleted",

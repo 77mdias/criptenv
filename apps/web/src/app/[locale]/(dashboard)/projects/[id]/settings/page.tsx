@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/card";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PermissionDialog } from "@/components/shared/permission-dialog";
+import { SecondFactorField, useSecondFactor } from "@/components/shared/second-factor";
 import { PasswordStrengthMeter, VaultPasswordLossWarning } from "@/components/shared/vault-password-guide";
 import { environmentsApi, peekCached, projectsApi, vaultApi } from "@/lib/api";
 import { CITokensPanel } from "@/components/shared/ci-tokens-panel";
@@ -86,6 +87,7 @@ export default function SettingsPage() {
   const [confirmNewVaultPassword, setConfirmNewVaultPassword] = useState("");
   const [deleteConfirm, setDeleteConfirm] = useState("");
   const [deleting, setDeleting] = useState(false);
+  const deleteFactor = useSecondFactor();
   const [permissionOpen, setPermissionOpen] = useState(true);
 
   useEffect(() => {
@@ -134,11 +136,10 @@ export default function SettingsPage() {
   };
 
   const handleDelete = async () => {
-    if (deleteConfirm !== project?.name) return;
+    if (deleteConfirm !== project?.name || !deleteFactor.ready || deleting) return;
     try {
       setDeleting(true);
-      await projectsApi.delete(projectId);
-      router.push("/projects");
+      if (await deleteFactor.run((code) => projectsApi.delete(projectId, code))) router.push("/projects");
     } catch (err) {
       setError(err instanceof Error ? err.message : t("general.deleteError"));
     } finally {
@@ -438,11 +439,12 @@ export default function SettingsPage() {
               placeholder={project?.name}
             />
           </div>
+          <SecondFactorField factor={deleteFactor} disabled={deleting} onEnter={() => void handleDelete()} />
           <Button
             variant="danger"
             onClick={handleDelete}
             loading={deleting}
-            disabled={deleteConfirm !== project?.name}
+            disabled={deleteConfirm !== project?.name || !deleteFactor.ready}
             icon={Trash2}
           >
             {t("general.danger.delete")}
