@@ -26,6 +26,7 @@ import { SecretsErrorBanner } from "./_components/secrets-error-banner"
 import { SecretsHeader } from "./_components/secrets-header"
 import { SecretsLoadingState } from "./_components/secrets-loading-state"
 import { UnlockedVaultPanel } from "./_components/unlocked-vault-panel"
+import { ProductionGateDialog, useProductionGate } from "./production-gate"
 import { useProjectSecrets } from "./use-project-secrets"
 
 interface SecretsClientProps {
@@ -37,6 +38,7 @@ export function SecretsClient({ projectId }: SecretsClientProps) {
   const tProduction = useTranslations("secrets.production")
   const { state, actions } = useProjectSecrets(projectId)
   const productionName = isProductionEnvironment(state.activeEnv) ? state.activeEnvName : undefined
+  const gate = useProductionGate()
   const canManageSecrets = canWriteProjectSecrets(state.project?.current_user_role)
   const [permissionOpen, setPermissionOpen] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<DecryptedSecret | null>(null)
@@ -119,6 +121,36 @@ export function SecretsClient({ projectId }: SecretsClientProps) {
     return actions.importSecrets(
       imported.map((secret) => ({ ...secret, kind: kinds.has(secret.key) ? kinds.get(secret.key) : "secret" })),
     )
+  }
+
+  // A child environment shows production values too, when it inherits them.
+  const isProductionValue = (secret?: DecryptedSecret) =>
+    Boolean(productionName) || isProductionEnvironment({ name: secret?.inheritedFrom ?? "" })
+  const authorize = (production: boolean, ...access: Parameters<typeof actions.authorizeAccess>) =>
+    !production
+      ? actions.authorizeAccess(...access)
+      : new Promise<boolean>((resolve) =>
+          gate.ask(
+            (confirmed) =>
+              void confirmed.then(
+                async () => resolve(await actions.authorizeAccess(...access)),
+                () => undefined, // the dialog stays open for another try
+              ),
+            () => resolve(false),
+          ),
+        )
+  const reveal = (secret: DecryptedSecret) => authorize(isProductionValue(secret), "secret.revealed", secret.key)
+  const copy = (secret: DecryptedSecret) => {
+    if (isProductionValue(secret)) gate.ask((confirmed) => void actions.copySecret(secret, confirmed))
+    else void actions.copySecret(secret)
+  }
+
+  // Saved over, an inherited value becomes the child's own, which is not production: from there it would be
+  // shown and copied without the password.
+  const edit = (secret: DecryptedSecret) => {
+    if (secret.inheritedFrom && isProductionValue(secret)) {
+      gate.ask((confirmed) => void confirmed.then(() => actions.openEditForm(secret), () => undefined))
+    } else actions.openEditForm(secret)
   }
 
   const clearSelection = () => setSelection({ environmentId: null, keys: [] })
@@ -260,7 +292,7 @@ export function SecretsClient({ projectId }: SecretsClientProps) {
         <UnlockedVaultPanel
           // A new environment starts with every value hidden.
           key={state.activeEnv?.id}
-          onReveal={(secret) => actions.authorizeAccess("secret.revealed", secret.key)}
+          onReveal={reveal}
           secrets={listedSecrets}
           total={state.secretsWithExpiration.length}
           query={query}
@@ -278,8 +310,8 @@ export function SecretsClient({ projectId }: SecretsClientProps) {
           onSelectAllChange={handleSelectAll}
           onClearSelection={clearSelection}
           onBulkDelete={guardedBulkDelete}
-          onCopy={actions.copySecret}
-          onEdit={actions.openEditForm}
+          onCopy={copy}
+          onEdit={edit}
           onDelete={setDeleteTarget}
           onCreate={guardedCreate}
           onRotate={setRotateTarget}
@@ -299,7 +331,7 @@ export function SecretsClient({ projectId }: SecretsClientProps) {
         )}
         canManageSecrets={canManageSecrets}
         historyVersion={state.vaultVersion}
-        onCopy={actions.copySecret}
+        onCopy={copy}
         onRotate={setRotateTarget}
         onSetExpiration={actions.openExpirationModal}
         onClose={closeDetails}
@@ -310,7 +342,7 @@ export function SecretsClient({ projectId }: SecretsClientProps) {
         initialValue={state.editingSecret}
         loading={state.saving || state.vaultLoading}
         productionName={productionName}
-        onReveal={(key) => actions.authorizeAccess("secret.revealed", key)}
+        onReveal={() => (state.editingSecret ? reveal(state.editingSecret) : Promise.resolve(false))}
         onOpenChange={actions.setFormOpen}
         onSubmit={actions.saveSecret}
       />
@@ -403,6 +435,12 @@ export function SecretsClient({ projectId }: SecretsClientProps) {
           setRotateTarget(null)
         }}
       />
+      <ProductionGateDialog
+        waiting={gate.waiting}
+        vaultConfig={state.project?.vault_config}
+        onClose={gate.close}
+        onWrongPassword={actions.reportUnlockFailure}
+      />
       <PermissionDialog open={permissionOpen} onOpenChange={setPermissionOpen} />
       <ImportModal
         open={state.importOpen}
@@ -425,7 +463,7 @@ export function SecretsClient({ projectId }: SecretsClientProps) {
       <ExportModal
         open={state.exportOpen}
         onOpenChange={actions.setExportOpen}
-        authorize={() => actions.authorizeAccess("vault.exported")}
+        authorize={() => authorize(state.visibleSecrets.some(isProductionValue), "vault.exported")}
         secrets={state.visibleSecrets}
       />
     </div>

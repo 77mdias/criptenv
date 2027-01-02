@@ -10,8 +10,11 @@ interface CryptoState {
   keyMaterial: CryptoKey | null
   vaultProof: string | null
   isUnlocked: boolean
-  unlockedAt: string | null
+  /** When the vault password was last typed (ms): production asks for it again after a while. */
+  passwordAt: number | null
   unlockProject: (projectId: string, keyMaterial: CryptoKey, vaultProof: string) => void
+  /** The password was typed again and checked, with the vault already open. */
+  confirmPassword: () => void
   clearSession: () => void
 }
 
@@ -20,21 +23,22 @@ export const useCryptoStore = create<CryptoState>((set) => ({
   keyMaterial: null,
   vaultProof: null,
   isUnlocked: false,
-  unlockedAt: null,
+  passwordAt: null,
   unlockProject: (projectId, keyMaterial, vaultProof) =>
     set({
       projectId,
       keyMaterial,
       vaultProof,
       isUnlocked: true,
-      unlockedAt: new Date().toISOString(),
+      passwordAt: Date.now(),
     }),
+  confirmPassword: () => set({ passwordAt: Date.now() }),
   clearSession: () =>
     set({
       projectId: null,
       keyMaterial: null,
       vaultProof: null,
       isUnlocked: false,
-      unlockedAt: null,
+      passwordAt: null,
     }),
 }))

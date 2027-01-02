@@ -29,6 +29,15 @@ exportar, a tela registra o evento **antes**: se o registro falha, o valor não 
 rede, portanto, não dá acesso sem rastro pela tela. Desbloqueio, bloqueio e senha errada são registrados sem
 travar a pessoa.
 
+## Produção pede a senha de novo
+
+Revelar, copiar ou exportar um valor de produção, inclusive um herdado num ambiente filho, pede a senha do
+cofre se ela foi digitada há mais de 5 minutos. Protege uma tela esquecida aberta. Não protege contra quem roda
+código na página: a chave já está na memória. Sobrescrever um valor herdado de produção também pede, porque ele
+viraria um valor próprio do filho. Editar um valor da própria produção, sincronizar e a CLI não pedem.
+
+Conta como produção o ambiente chamado `production`, `prod`, `producao`, `produccion` ou `live`. Nomes como `prod-eu` ou `prd` não são reconhecidos.
+
 ## O que a trilha prova
 
 - **Um evento presente** prova que alguém autenticado como aquela pessoa pediu aquela ação naquele horário.
