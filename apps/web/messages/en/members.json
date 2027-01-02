@@ -57,6 +57,7 @@
     "description": "{name} becomes the owner and you stay as an admin. The project's limits and features follow that person's plan. The vault password does not change. Only {name} can hand the project back.",
     "confirm": "Hand it over",
     "done": "Done: the project now belongs to {name}. You are still an admin.",
+    "notAccepted": "{name} is in the project without having accepted an invite. Remove and invite by email; once the invite is accepted, you can hand the project over.",
     "planFull": "{name} already uses every project of the plan. A project has to be freed, or the plan changed, first.",
     "error": "Could not hand over the project. Nothing changed."
   },

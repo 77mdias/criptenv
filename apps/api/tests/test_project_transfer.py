@@ -1,4 +1,10 @@
-"""Handing a project to one of its members: who can, what changes, and what refuses it."""
+"""Handing a project to one of its members: who can, what changes, and what refuses it.
+
+On Postgres too with CRIPTENV_RUN_DB_INTEGRATION=1 (CI's e2e job), where the race tests run."""
+import asyncio
+import os
+from datetime import datetime, timedelta, timezone
+from hashlib import sha256
 from uuid import uuid4
 
 import pyotp
@@ -12,12 +18,20 @@ from app.middleware.second_factor import TWO_FACTOR_HEADER
 from app.models.audit import AuditLog
 from app.models.member import ProjectMember
 from app.models.project import Project
-from app.models.user import User
+from app.models.user import Session, User
 from app.services.email_service import EmailService
+from app.services.project_service import ProjectService
 from main import app
 from tests.billing_fakes import make_user
 
 pytestmark = pytest.mark.asyncio
+NOW = datetime.now(timezone.utc)
+on_postgres = pytest.mark.skipif(os.getenv("CRIPTENV_RUN_DB_INTEGRATION") != "1", reason="SQLite has no row locks")
+
+
+@pytest.fixture
+def factory(enforced_factory):
+    return enforced_factory
 
 
 @pytest_asyncio.fixture
@@ -26,10 +40,10 @@ async def world(client, factory, monkeypatch):
         pass
 
     w = World()
-    w.ana, w.bia, w.caio, w.eve = (make_user() for _ in range(4))
+    w.ana, w.bia, w.caio, w.eve = make_user(plan="pro"), make_user(), make_user(), make_user()
     w.project = Project(id=uuid4(), owner_id=w.ana.id, name="<b>loja</b>", slug="loja", settings={})
     w.members = {
-        user.id: ProjectMember(id=uuid4(), project_id=w.project.id, user_id=user.id, role=role)
+        user.id: ProjectMember(id=uuid4(), project_id=w.project.id, user_id=user.id, role=role, accepted_at=NOW)
         for user, role in ((w.ana, "owner"), (w.bia, "viewer"), (w.caio, "admin"))
     }
     async with factory() as db:
@@ -44,7 +58,9 @@ async def world(client, factory, monkeypatch):
         # Production commits after the answer is sent: only what the route committed by itself counts here.
         async with factory() as db:
             yield db
-            await db.rollback()
+            await (db.commit() if w.late_commit else db.rollback())
+
+    w.late_commit = False  # True for the other routes a test goes through
 
     app.dependency_overrides[get_db] = db_without_late_commit  # the client fixture clears it
     w.act_as = lambda user: app.dependency_overrides.__setitem__(get_current_user, lambda: user)
@@ -132,13 +148,20 @@ async def test_it_takes_a_project_slot_of_the_new_owner(world, factory):
     assert await world.roles() == before and world.mails == []
 
 
-async def test_with_2fa_on_it_asks_for_the_code(world, factory):
+async def test_with_2fa_on_it_asks_for_the_code(client, world, factory):
     secret = pyotp.random_base32()
     async with factory() as db:
         ana = await db.get(User, world.ana.id)
         ana.two_factor_enabled, ana.two_factor_secret = True, secret.encode()
         await db.commit()
     world.act_as(ana)
+    # A CLI session is asked too, unlike when it pushes secrets.
+    token = "cli-session-" + "x" * 40
+    async with factory() as db:
+        db.add(Session(id=uuid4(), user_id=ana.id, token=sha256(token.encode()).hexdigest(), client="cli",
+                       expires_at=NOW + timedelta(days=1), last_accessed_at=NOW))
+        await db.commit()
+    client.headers["Authorization"] = f"Bearer {token}"
     refused = await world.transfer(world.bia)
     assert (refused.status_code, refused.json()["detail"]["code"]) == (403, "TWO_FACTOR_REQUIRED")
     assert (await world.roles())[0] == world.ana.id
@@ -152,3 +175,79 @@ async def test_a_mail_that_fails_does_not_undo_it(world, monkeypatch):
     monkeypatch.setattr(EmailService, "_send", down)
     assert (await world.transfer(world.bia)).status_code == 200
     assert (await world.roles())[0] == world.bia.id
+
+
+async def test_not_to_somebody_who_never_accepted_an_invite(client, world, factory):
+    """POST /members adds anyone by id, without asking them: a project is not pushed onto them that way."""
+    world.late_commit = True
+    added = await client.post(f"/api/v1/projects/{world.project.id}/members", json={"user_id": str(world.eve.id), "role": "admin"})
+    response = await client.post(
+        f"/api/v1/projects/{world.project.id}/transfer", json={"member_id": added.json()["id"]})
+    assert response.status_code == 409 and "never accepted an invite" in response.json()["detail"]
+    assert (await world.roles())[0] == world.ana.id
+
+
+@on_postgres  # SQLite drops the time zone, and accepting compares dates
+async def test_accepting_an_invite_is_what_counts(client, world):
+    world.late_commit = True
+    invite = (await client.post(f"/api/v1/projects/{world.project.id}/invites", json={"email": world.eve.email, "role": "viewer"})).json()
+    world.act_as(world.eve)
+    assert (await client.post(f"/api/v1/projects/{world.project.id}/invites/{invite['id']}/accept")).status_code == 200
+    listed = (await client.get(f"/api/v1/projects/{world.project.id}/members")).json()["members"]
+    [eve] = [m for m in listed if m["user_id"] == str(world.eve.id)]
+    assert eve["accepted_at"]
+
+
+async def test_a_refusal_gives_the_backup_code_back(client, world, factory):
+    async with factory() as db:
+        ana = await db.get(User, world.ana.id)
+        ana.two_factor_enabled, ana.two_factor_secret = True, pyotp.random_base32().encode()
+        ana.two_factor_backup_codes = [sha256(b"AB12CD34").hexdigest()]
+        db.add_all([Project(id=uuid4(), owner_id=world.bia.id, name=f"p{n}", slug=f"p{n}", settings={}) for n in range(3)])
+        await db.commit()
+    world.act_as(ana)
+    code = {TWO_FACTOR_HEADER: "AB12CD34"}
+    assert (await world.transfer(world.bia, code)).status_code == 402
+    assert (await world.transfer(world.caio, code)).status_code == 200
+
+
+async def test_the_mail_keeps_a_name_in_its_own_line(world, factory, monkeypatch):
+    async with factory() as db:
+        (await db.get(Project, world.project.id)).name = "loja\n\nYour account is locked"
+        await db.commit()
+    sent = []
+    monkeypatch.setattr(EmailService, "_send", lambda self, to, subject, html, text=None: sent.append(text))
+    assert (await world.transfer(world.bia)).status_code == 200
+    assert sent and all("loja Your account is locked passou" in text for text in sent)
+
+
+@on_postgres
+@pytest.mark.parametrize("meanwhile", ["role", "removal", "deletion", "second transfer"])
+async def test_what_comes_during_a_transfer_waits_and_sees_the_new_owner(client, world, monkeypatch, meanwhile):
+    """An admin changes or removes the member, or the owner deletes the project, while it changes hands."""
+    base = f"/api/v1/projects/{world.project.id}"
+    bia = f"{base}/members/{world.members[world.bia.id].id}"
+    real = ProjectService.transfer
+    late = []
+
+    async def slow(self, *args):
+        result = await real(self, *args)
+        if not late:
+            late.append(None)
+            if meanwhile in ("role", "removal"):
+                world.act_as(world.caio)
+            late[0] = asyncio.create_task({
+                "role": lambda: client.patch(bia, json={"role": "viewer"}),
+                "removal": lambda: client.delete(bia),
+                "deletion": lambda: client.delete(base),
+                "second transfer": lambda: world.transfer(world.caio),
+            }[meanwhile]())
+            await asyncio.sleep(0.4)
+            assert not late[0].done()
+        return result
+
+    monkeypatch.setattr(ProjectService, "transfer", slow)
+    assert (await world.transfer(world.bia)).status_code == 200
+    assert (await late[0]).status_code == (400 if meanwhile in ("role", "removal") else 404)
+    assert await world.roles() == (
+        world.bia.id, {world.ana.id: "admin", world.bia.id: "owner", world.caio.id: "admin"})

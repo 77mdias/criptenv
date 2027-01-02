@@ -57,6 +57,7 @@
     "description": "{name} se queda con el proyecto y tú sigues como administrador. Los límites y funciones del proyecto siguen el plan de esa persona. La contraseña del vault no cambia. Solo {name} podrá devolver el proyecto.",
     "confirm": "Pasar el proyecto",
     "done": "Listo: el proyecto ahora es de {name}. Sigues como administrador.",
+    "notAccepted": "{name} está en el proyecto sin haber aceptado una invitación. Quita a la persona del equipo e invítala por correo; cuando la acepte, podrás pasar el proyecto.",
     "planFull": "{name} ya usa todos los proyectos de su plan. Antes hay que liberar un proyecto o cambiar de plan.",
     "error": "No se pudo pasar el proyecto. Nada cambió."
   },

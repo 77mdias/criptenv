@@ -15,6 +15,7 @@ from app.services.billing_service import billing_enabled
 from app.services.environment_access import hidden_ids, hidden_ids_for_credential
 from app.services.plan_limits import PlanLimits
 from app.services.project_service import ProjectService
+from app.strategies.exceptions import MemberNotAccepted
 from app.services.audit_service import AuditService
 from app.services.email_service import EmailService
 from app.schemas.project import (
@@ -375,11 +376,15 @@ async def transfer_project(
         detail="Project or member not found, or insufficient permissions"
     )
     project_service = ProjectService(db)
+    await project_service.lock(project_id)
     if not await project_service.check_user_access(current_user.id, project_id, "owner"):
         raise not_found
     await require_second_factor(request, current_user, db)
 
-    transferred = await project_service.transfer(project_id, current_user.id, payload.member_id)
+    try:
+        transferred = await project_service.transfer(project_id, current_user.id, payload.member_id)
+    except MemberNotAccepted as e:
+        raise HTTPException(status_code=e.status_code, detail=e.detail)
     if transferred is None:
         raise not_found
     project, new_owner = transferred
@@ -424,6 +429,7 @@ async def delete_project(
             detail="Invalid project ID"
         )
 
+    await project_service.lock(project_uuid)
     member = await project_service.check_user_access(current_user.id, project_uuid, "owner")
     if not member:
         raise HTTPException(

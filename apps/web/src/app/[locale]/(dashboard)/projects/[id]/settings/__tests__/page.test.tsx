@@ -1,8 +1,11 @@
 import { screen, waitFor } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import { renderWithIntl } from "@/test/render-with-intl"
 import settingsPtBR from "@messages/pt-BR/settings.json"
+import { useRouter } from "@/i18n/navigation"
 import SettingsPage from "../page"
 import { peekCached, projectsApi } from "@/lib/api"
+import { ApiError } from "@/lib/api/client"
 
 const mockProject = {
   id: "project-1",
@@ -14,11 +17,10 @@ const mockProject = {
   updated_at: "2026-01-01T00:00:00Z",
 }
 
-const mockPush = jest.fn()
+let mockUser: { two_factor_enabled: boolean } | null = null
 
 jest.mock("next/navigation", () => ({
   useParams: () => ({ id: "project-1" }),
-  useRouter: () => ({ push: mockPush }),
 }))
 
 jest.mock("@/lib/api", () => ({
@@ -63,7 +65,7 @@ jest.mock("@/lib/crypto", () => ({
 }))
 
 jest.mock("@/stores/auth", () => ({
-  useAuthStore: (selector: (state: { user: null }) => unknown) => selector({ user: null }),
+  useAuthStore: (selector: (state: { user: unknown }) => unknown) => selector({ user: mockUser }),
 }))
 
 jest.mock("@/components/shared/ci-tokens-panel", () => ({
@@ -113,5 +115,35 @@ describe("SettingsPage project role gate", () => {
 
     await waitFor(() => expect(screen.getByText("Configurações restritas")).toBeInTheDocument())
     expect(screen.queryByText("Project alert settings controls")).not.toBeInTheDocument()
+  })
+
+  it("offers to delete the project to its owner only: an admin would just be refused", async () => {
+    const project = { ...mockProject, current_user_role: "admin" as const }
+    mockPeekCached.mockReturnValue(project)
+    mockProjectsGet.mockResolvedValue(project)
+    renderWithIntl(<SettingsPage />, { messages: { settings: settingsPtBR } })
+    await screen.findByText("Project alert settings controls")
+    expect(screen.queryByRole("button", { name: "Deletar projeto" })).not.toBeInTheDocument()
+  })
+
+  it("asks for the 2FA code to delete, and stays on the page when it is wrong", async () => {
+    mockUser = { two_factor_enabled: true }
+    const remove = jest.mocked(projectsApi.delete)
+    remove.mockRejectedValueOnce(new ApiError("no", 403, { detail: { code: "TWO_FACTOR_INVALID" } })).mockResolvedValueOnce(undefined)
+    renderWithIntl(<SettingsPage />, { messages: { settings: settingsPtBR } })
+
+    await userEvent.type(await screen.findByPlaceholderText("Project One"), "Project One")
+    const button = screen.getByRole("button", { name: "Deletar projeto" })
+    expect(button).toBeDisabled()
+    await userEvent.type(screen.getByLabelText("Código de verificação"), "111111")
+    await userEvent.click(button)
+    expect(await screen.findByText(/Código inválido/)).toBeInTheDocument()
+    expect(useRouter().push).not.toHaveBeenCalled()
+
+    await userEvent.type(screen.getByLabelText("Código de verificação"), "123456")
+    await userEvent.click(button)
+    expect(remove.mock.calls).toEqual([["project-1", "111111"], ["project-1", "123456"]])
+    await waitFor(() => expect(useRouter().push).toHaveBeenCalledWith("/projects"))
+    mockUser = null
   })
 })

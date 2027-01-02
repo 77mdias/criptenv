@@ -213,6 +213,7 @@ async def update_member(
             detail="Invalid ID"
         )
 
+    await project_service.lock(project_uuid)  # the project may be changing hands right now
     member = await project_service.check_user_access(current_user.id, project_uuid, "admin")
     if not member:
         raise HTTPException(
@@ -281,6 +282,7 @@ async def remove_member(
             detail="Invalid ID"
         )
 
+    await project_service.lock(project_uuid)  # the project may be changing hands right now
     member = await project_service.check_user_access(current_user.id, project_uuid, "admin")
     if not member:
         raise HTTPException(

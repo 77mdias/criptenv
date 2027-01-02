@@ -52,6 +52,38 @@ async def factory():
 
 
 @pytest_asyncio.fixture
+async def enforced_factory():
+    """`factory` with foreign keys enforced, which SQLite ignores by default. A module opts in by overriding
+    `factory` with it. With CRIPTENV_RUN_DB_INTEGRATION=1 (CI's e2e job) it is Postgres."""
+    from urllib.parse import urlparse
+
+    from sqlalchemy import event, text
+    from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+    from sqlalchemy.pool import NullPool
+
+    import main  # noqa: F401  (registers every model on Base.metadata)
+    from app.database import Base
+
+    if os.getenv("CRIPTENV_RUN_DB_INTEGRATION") == "1":
+        from app.config import settings
+
+        url = urlparse(settings.async_database_url)
+        assert url.hostname in {"localhost", "127.0.0.1"} and "test" in url.path
+        engine = create_async_engine(settings.async_database_url, poolclass=NullPool)
+    else:
+        pytest.importorskip("aiosqlite")
+        engine = create_async_engine("sqlite+aiosqlite://")
+        event.listen(engine.sync_engine, "connect", lambda raw, _: raw.execute("PRAGMA foreign_keys=ON"))
+    async with engine.begin() as conn:
+        if engine.dialect.name == "postgresql":
+            await conn.execute(text('CREATE EXTENSION IF NOT EXISTS "citext"'))
+            await conn.run_sync(Base.metadata.drop_all)
+        await conn.run_sync(Base.metadata.create_all)
+    yield async_sessionmaker(engine, expire_on_commit=False)
+    await engine.dispose()
+
+
+@pytest_asyncio.fixture
 async def db_session(factory):
     async with factory() as db:
         yield db

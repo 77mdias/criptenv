@@ -584,6 +584,8 @@ Need help? Visit {settings.FRONTEND_URL}/support
     def send_project_transferred(
         self, to: str, *, project_name: str, new_owner: str, previous_owner: str
     ) -> Optional[dict]:
+        # One line each: a name with line breaks could pass for a paragraph of this e-mail.
+        project_name, new_owner, previous_owner = (" ".join(name.split()) for name in (project_name, new_owner, previous_owner))
         return self._send_bilingual(
             to, "Um projeto do CriptEnv mudou de dono / A CriptEnv project has a new owner",
             [f"O projeto {project_name} passou de {previous_owner} para {new_owner}.",

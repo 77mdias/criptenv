@@ -14,7 +14,7 @@ import { PermissionDialog } from "@/components/shared/permission-dialog";
 import { RolePicker } from "@/components/shared/role-picker";
 import { isPlanFull, PlanUsage } from "@/components/shared/plan-usage";
 import { membersApi, peekCached, projectsApi } from "@/lib/api";
-import { isPlanLimitError, twoFactorRefusal } from "@/lib/api/client";
+import { ApiError, isPlanLimitError, twoFactorRefusal } from "@/lib/api/client";
 import type { Plan } from "@/lib/api/me";
 import {
   canInviteProjectMembers,
@@ -344,6 +344,7 @@ export default function MembersPage() {
       setError(
         isPlanLimitError(err)
           ? t("transfer.planFull", { name })
+          : err instanceof ApiError && err.status === 409 ? t("transfer.notAccepted", { name })
           : err instanceof Error ? err.message : t("transfer.error"),
       );
     } finally {

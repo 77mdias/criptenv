@@ -17,6 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **O projeto segue o plano do novo dono** e ocupa um dos projetos dele. Se o plano estiver cheio, a transferência é recusada (402). O que passar dos outros limites continua lá, como já acontece ao descer de plano.
 - **Os dois recebem um e-mail**, e a ação fica na auditoria (`project.transferred`).
 - **Excluir a conta** ganha essa saída para quem é dono de projeto com outros membros.
+- **Só para quem aceitou um convite.** `POST /members` adiciona alguém sem perguntar; essa pessoa não pode receber o projeto até aceitar um convite. A migração `20270102_0024` preenche `accepted_at` de quem já tinha aceitado.
+- **Mudar papel, remover membro, excluir e transferir** esperam um pelo outro. Ao mesmo tempo, podiam deixar o projeto sem dono.
+- **Configurações:** "Deletar projeto" só aparece para o dono. Um administrador via a opção e recebia erro.
 - API: `POST /api/v1/projects/{id}/transfer`.
 - **Corrigido no celular:** em Equipe, os botões no fim da linha de cada membro ficavam fora do cartão.
 

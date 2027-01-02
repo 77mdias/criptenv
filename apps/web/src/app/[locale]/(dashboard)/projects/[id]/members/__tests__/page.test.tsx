@@ -151,6 +151,14 @@ describe("MembersPage ownership transfer", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
   })
 
+  it("says what to do about somebody who never accepted an invite", async () => {
+    transfer.mockRejectedValue(new ApiError("never accepted", 409, {}))
+    renderWithIntl(<MembersPage />)
+    await userEvent.click(await crown())
+    await confirm()
+    expect(await screen.findByText(/Bia entrou no projeto sem aceitar um convite/)).toBeInTheDocument()
+  })
+
   it("keeps the dialog open to ask for the 2FA code", async () => {
     transfer.mockRejectedValueOnce(new ApiError("code", 403, { detail: { code: "TWO_FACTOR_REQUIRED" } }))
     renderWithIntl(<MembersPage />)

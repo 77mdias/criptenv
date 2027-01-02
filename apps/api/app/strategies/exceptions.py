@@ -54,6 +54,13 @@ class BillingConflict(DomainError):
         super().__init__(detail, status_code=409)
 
 
+class MemberNotAccepted(DomainError):
+    """409: the person was added to the project directly and never accepted an invite."""
+
+    def __init__(self):
+        super().__init__("This person never accepted an invite to the project, so it cannot be handed to them", 409)
+
+
 class AccountOwnsSharedProjects(DomainError):
     """409: deleting the account would delete projects that other people use. `projects` is [{id, name}]."""
 

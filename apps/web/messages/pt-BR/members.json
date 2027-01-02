@@ -57,6 +57,7 @@
     "description": "{name} fica com o projeto, e você continua como administrador. Os limites e recursos do projeto seguem o plano dessa pessoa. A senha do cofre não muda. Só {name} poderá devolver o projeto.",
     "confirm": "Passar o projeto",
     "done": "Pronto: o projeto agora é de {name}. Você continua como administrador.",
+    "notAccepted": "{name} entrou no projeto sem aceitar um convite. Remova da equipe e convide por e-mail; quando o convite for aceito, dá para passar o projeto.",
     "planFull": "{name} já usa todos os projetos do plano. É preciso liberar um projeto ou mudar de plano antes.",
     "error": "Não foi possível passar o projeto. Nada mudou."
   },
